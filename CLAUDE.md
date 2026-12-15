@@ -83,8 +83,8 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 
 Branch rules (GitHub rulesets, repo settings > Rules) for `3.0.x` and other `*.*.x` branches (and the legacy `develop`):
 
-- `*.*.x [all]` applies to everyone, admins included, with no bypass: changes only via PR, **squash-merge only**, required check `BCG-Gamma.pytools`, no force-push or deletion, plus CodeQL, secret scanning, license scanning and Copilot review. Nobody pushes directly to `3.0.x`.
-- `*.*.x [admin exceptions]` adds 1 approving review, code-owner review, resolved review threads and linear history. Only the repository Admin role may bypass it, and only through a PR (bypass mode "pull request"), so repo admins can merge without approval; maintainers and non-admin org owners cannot.
+- `*.*.x [all]` applies to everyone, admins included, with no bypass: changes only via PR, **squash-merge only**, required check `BCG-Gamma.pytools`, no force-push or deletion, plus CodeQL, secret scanning and Copilot review. Nobody pushes directly to `3.0.x`.
+- `*.*.x [admin exceptions]` adds 1 approving review, code-owner review, resolved review threads, linear history and license compliance (the enterprise license policy allows only licenses that are not stricter than Apache-2.0, e.g. MIT and BSD but no GPL/LGPL/MPL). Only the repository Admin role may bypass it, and only through a PR (bypass mode "pull request"), so repo admins can merge without approval; maintainers and non-admin org owners cannot.
 - `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed), which is why step 4 can use a merge commit.
 
 ## Conventions
