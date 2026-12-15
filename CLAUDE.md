@@ -79,9 +79,13 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 2. Create `dev/<version>` from the baseline branch, and `release/<version>` from the **tag of the previous release** (e.g. `release/3.0.3` from tag `3.0.2`). The pipeline checks that the package version matches the `dev/` or `release/` branch suffix; a pipeline run on the freshly created `release/<version>` fails this check until the dev PR is merged.
 3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the pip package to TestPyPI first, since PyPI versions are immutable.
 4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to anaconda.org (`bcgx`) and PyPI. This is irreversible; always confirm before merging.
-5. Merge `release/<version>` back into the baseline branch, then bump the version there towards the next release.
+5. Merge `release/<version>` back into the baseline branch via a PR, which is **squash-merged** because `3.0.x` allows no other merge method (see below), then bump the version there towards the next release.
 
-`3.0.x` is a protected branch: merging requires an approval (or admin override).
+Branch rules (GitHub rulesets, repo settings > Rules) for `3.0.x` and other `*.*.x` branches (and the legacy `develop`):
+
+- `*.*.x [all]` applies to everyone, admins included, with no bypass: changes only via PR, **squash-merge only**, required check `BCG-Gamma.pytools`, no force-push or deletion, plus CodeQL, secret scanning, license scanning and Copilot review. Nobody pushes directly to `3.0.x`.
+- `*.*.x [admin exceptions]` adds 1 approving review, code-owner review, resolved review threads and linear history. Only the repository Admin role may bypass it, and only through a PR (bypass mode "pull request"), so repo admins can merge without approval; maintainers and non-admin org owners cannot.
+- `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed), which is why step 4 can use a merge commit.
 
 ## Conventions
 
