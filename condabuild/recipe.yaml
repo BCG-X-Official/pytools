@@ -41,6 +41,9 @@ tests:
   - requirements:
       run:
         - pytest ~= 8.2
+        # tox.ini sets the coverage report options of pytest, which only pytest-cov
+        # recognizes
+        - pytest-cov ~= 6.2
     script:
       env:
         # the test environment does not inherit the environment of the build
