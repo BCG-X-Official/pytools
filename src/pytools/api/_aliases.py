@@ -9,7 +9,7 @@ import re
 import typing
 from collections.abc import Collection, Iterable
 from importlib import import_module
-from types import FunctionType
+from types import FunctionType, ModuleType
 from typing import Any, ForwardRef, TypeGuard, get_type_hints
 
 import typing_extensions
@@ -116,7 +116,9 @@ def get_public_alias_name(alias: object) -> str | None:
 
     A type alias is exported if it is declared with ``TypeAliasType`` (see
     :func:`is_type_alias_type`), and the public module of the module that defines it
-    (see :func:`public_module_prefix`) exports it under its own name.
+    (see :func:`public_module_prefix`) exports it under its own name: the name does not
+    start with an underscore, the module has the alias as an attribute of that name,
+    and the module's ``__all__`` declaration, if defined, lists the name.
 
     :param alias: the object to look up
     :return: the fully qualified public name of the alias, e.g.,
@@ -135,7 +137,7 @@ def get_public_alias_name(alias: object) -> str | None:
     except (ValueError, ImportError):
         return None
 
-    if getattr(module, name, None) is not alias:
+    if not _is_exported(module, name) or getattr(module, name, None) is not alias:
         return None
     return f"{public_module}.{name}"
 
@@ -144,11 +146,11 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
     """
     Get the type aliases exported by a public module.
 
-    These are the public attributes of the module (or the names listed in its
-    ``__all__``, if defined) for which :func:`get_public_alias_name` returns a name
-    within the module, i.e., type aliases declared with ``TypeAliasType`` that are
-    defined in the public module or one of its private submodules, and exported under
-    their own name.
+    These are the exported names of the module (the names listed in its ``__all__``
+    declaration if defined, otherwise its attributes whose names do not start with an
+    underscore) for which :func:`get_public_alias_name` returns a name within the
+    module, i.e., type aliases declared with ``TypeAliasType`` that are defined in the
+    public module or one of its private submodules, and exported under their own name.
 
     :param public_module: the full name of the public module, e.g., ``pytools.repr``
     :return: the exported type aliases by name, in alphabetical order
@@ -158,11 +160,8 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
     except ImportError:
         return {}
 
-    names: Iterable[str] = getattr(module, "__all__", None) or (
-        name for name in vars(module) if not name.startswith("_")
-    )
     aliases: dict[str, object] = {}
-    for name in sorted(names):
+    for name in sorted(filter(lambda name: _is_exported(module, name), vars(module))):
         obj = getattr(module, name, None)
         if get_public_alias_name(obj) == f"{public_module}.{name}":
             aliases[name] = obj
@@ -220,6 +219,15 @@ def update_forward_references(
 #
 # Private auxiliary functions
 #
+
+
+def _is_exported(module: ModuleType, name: str) -> bool:
+    # check whether a module exports the given name: the name must be public, and
+    # listed in the module's __all__ declaration if the module has one, even if empty
+    if name.startswith("_"):
+        return False
+    all_: Iterable[str] | None = getattr(module, "__all__", None)
+    return all_ is None or name in all_
 
 
 def _resolve_annotations(

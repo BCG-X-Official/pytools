@@ -58,6 +58,9 @@ class Holder:
     #: a pair of integers
     pair: _IntPair
 
+    #: a reference of the class to itself, which validation must not descend into
+    holder_type: "type[Holder] | None" = None
+
     def __init__(self, pair: Pair[int], data: JsonLike) -> None:
         """
         :param pair: a pair of integers
@@ -95,6 +98,9 @@ class Holder:
             :return: this object
             """
             return self
+
+
+Holder.holder_type = Holder
 
 
 def first(pair: Pair[T]) -> T:

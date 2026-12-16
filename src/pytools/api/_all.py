@@ -214,7 +214,10 @@ def _validate_module_all(
                 errors.append(
                     f"listed in __all__ but defined in module {obj_module}: {name}"
                 )
-        elif is_type_alias_type(obj) and obj.__name__ != name:
+
+        # checked independently of the above, so that allowing an imported alias
+        # does not permit exporting it under a different name
+        if is_type_alias_type(obj) and obj.__name__ != name:
             errors.append(
                 f"type alias {obj.__name__} is listed in __all__ under a different "
                 f"name: {name}"
@@ -247,9 +250,15 @@ def _validate_annotations(obj: object, *, module_name: str) -> Iterator[str]:
     if isinstance(obj, type):
         yield from _resolve(obj, localns=None)
         localns = dict(vars(obj))
+        nested_prefix = f"{obj.__qualname__}."
         for member in vars(obj).values():
             if isinstance(member, type):
-                if member.__module__ == module_name:
+                # only descend into classes defined inside this class; other
+                # class-valued attributes, e.g., a reference of the class to itself,
+                # would lead to infinite recursion
+                if member.__module__ == module_name and member.__qualname__.startswith(
+                    nested_prefix
+                ):
                     yield from _validate_annotations(member, module_name=module_name)
             else:
                 for function in _iter_member_functions(member):

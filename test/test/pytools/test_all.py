@@ -135,6 +135,16 @@ def test_allowed_exceptions() -> None:
     assert f"allowed exceptions that are not needed: {module}.NotAConstant" in message
 
 
+def test_allowed_import_of_renamed_alias() -> None:
+    """
+    Test that an allowed imported alias must keep its name.
+    """
+    module = f"{INVALID}._renamed_import"
+    message = _all_errors(allow_imported_definitions=[f"{module}.P"])
+    assert f"defined in module {VALID}._aliases: P" not in message
+    assert "type alias Pair is listed in __all__ under a different name: P" in message
+
+
 def test_invalid_annotations() -> None:
     """
     Test that all unresolvable annotations are reported together.
@@ -186,6 +196,21 @@ def test_alias_module() -> None:
         "StrAlias": StrAlias,
     }
     assert get_public_aliases(f"{VALID}.does_not_exist") == {}
+
+
+def test_alias_not_exported() -> None:
+    """
+    Test that aliases that a public module does not export have no public name.
+
+    This applies to aliases missing from an ``__all__`` declaration, even an empty one,
+    and to private aliases.
+    """
+    from .all_fixtures.invalid import hidden  # noqa: PLC0415
+
+    hidden_module = f"{INVALID}.hidden"
+    assert get_public_alias_name(hidden.Hidden) is None
+    assert get_public_alias_name(hidden._Private) is None  # noqa: SLF001
+    assert get_public_aliases(hidden_module) == {}
 
 
 def test_renamed_alias() -> None:
