@@ -355,12 +355,22 @@ def test_matrix_colors_degenerate_data(values: npt.NDArray[Any]) -> None:
     assert len(_cells(ax)) == 4
 
 
+@pytest.mark.filterwarnings("error::RuntimeWarning")
 def test_matrix_colors_ignore_infinite_values() -> None:
     """
     Test that the color range spans the finite values only.
+
+    Infinite values get the colors at the ends of the range, without numerical
+    warnings.
     """
-    style, _ = _draw_default(np.array([[1.0, 2.0, np.inf], [-np.inf, 3.0, np.nan]]))
+    style, ax = _draw_default(np.array([[1.0, 2.0, np.inf], [-np.inf, 3.0, np.nan]]))
     assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (1.0, 3.0)
+
+    # cells are listed column by column: 1, -inf, 2, 3, inf, nan
+    colormap = style.colors.colormap
+    cells = _cells(ax)
+    assert np.allclose(cells[1].get_facecolor(), colormap(0.0))
+    assert np.allclose(cells[4].get_facecolor(), colormap(1.0))
 
 
 def test_matrix_colors_do_not_depend_on_the_previous_matrix() -> None:
