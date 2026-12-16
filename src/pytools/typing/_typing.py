@@ -319,9 +319,10 @@ def _walk_bases(
         return
 
     # Map bases to original bases
-    base_to_orig = {
-        get_origin(base_): base_
+    base_to_orig: dict[type, type] = {
+        origin_: base_
         for base_ in get_generic_bases(generic_instance=subclass)
+        if (origin_ := get_origin(base_)) is not None
     }
     # Get substitutions
     base_bindings = {
