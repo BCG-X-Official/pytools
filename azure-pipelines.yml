@@ -20,7 +20,7 @@ schedules:
     displayName: Nightly full build
     branches:
       include:
-        - 3.0.x
+        - 3.1.x
 
 resources:
   repositories:
@@ -28,7 +28,7 @@ resources:
       type: github
       endpoint: BCG-X-Official
       name: BCG-X-Official/pytools
-      ref: 3.0.x
+      ref: 3.1.x
 
 variables:
   # Short branch name for convenience (works for PRs & non-PRs)

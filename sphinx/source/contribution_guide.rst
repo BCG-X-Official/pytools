@@ -292,7 +292,7 @@ The ``sphinx/source`` folder contains:
 
 
 The two key scripts are ``make.py`` and ``conf.py``. The base configuration for the
-these scripts can be found in `pytools/sphinx <https://github.com/BCG-X-Official/pytools/tree/3.0.x/sphinx/base>`_.
+these scripts can be found in `pytools/sphinx <https://github.com/BCG-X-Official/pytools/tree/3.1.x/sphinx/base>`_.
 The reason for this is to minimise code given the standardization of the documentation
 build across multiple packages
 
@@ -349,7 +349,7 @@ The build process for the PyPI and conda distributions uses the following key
 files:
 
 - ``make.py``: generic Python script for package builds. Most configuration is imported
-  from pytools `make.py <https://github.com/BCG-X-Official/pytools/blob/3.0.x/make.py>`__
+  from pytools `make.py <https://github.com/BCG-X-Official/pytools/blob/3.1.x/make.py>`__
   which is a build script that wraps the package build, as well as exposing the matrix
   dependency definitions specified in the ``pyproject.toml`` as environment variables
 - ``pyproject.toml``: metadata for PyPI, build settings, package dependencies, and the
@@ -426,7 +426,7 @@ Azure DevOps CI/CD
 
 This project uses `Azure DevOps <https://dev.azure.com/>`_ for CI/CD pipelines.
 The pipelines are defined in the ``azure-pipelines.yml`` file. They run on pushes to
-the baseline branch (e.g., ``3.0.x``) and to ``release/*`` branches, on pull requests
+the baseline branch (e.g., ``3.1.x``) and to ``release/*`` branches, on pull requests
 targeting either, and nightly on the baseline branch. Pushing to a ``dev/*`` branch
 does not start a pipeline by itself; the pipeline runs once a pull request is opened.
 The pipeline is divided into the following stages:
@@ -452,13 +452,13 @@ Before initiating the release process, please ensure the version number
 in ``src/pytools/__init__.py`` is correct and the format conforms to semantic
 versioning, and that ``RELEASE_NOTES.rst`` is complete. If the version needs to be
 corrected/bumped then open a PR for the change and merge it into the baseline branch
-(e.g., ``3.0.x``) before going any further.
+(e.g., ``3.1.x``) before going any further.
 
 The release process has the following key steps:
 
 - Create a new release branch from the tag of the latest release named
   ``release/<version>`` where ``<version>`` is the version number of the new release
-- Create a new branch from the baseline branch (e.g., ``3.0.x``) named
+- Create a new branch from the baseline branch (e.g., ``3.1.x``) named
   ``dev/<version>`` where ``<version>`` is the version number of the new release
 - Opening a PR to merge ``dev/<version>`` onto ``release/<version>``.
   This will automatically run all conda/pip build tests via Azure Pipelines, and
