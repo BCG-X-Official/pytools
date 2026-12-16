@@ -17,7 +17,7 @@ from typing import Any, Generic, Self, TypeVar, cast
 
 import joblib
 
-from pytools.api import AllTracker, as_tuple, inheritdoc
+from pytools.api import as_tuple, inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -43,13 +43,6 @@ T = TypeVar("T")
 T_JobRunner = TypeVar("T_JobRunner", bound="JobRunner")
 T_Job_Result = TypeVar("T_Job_Result")
 T_Queue_Result = TypeVar("T_Queue_Result")
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -404,6 +397,3 @@ class CompositeQueue(JobQueue[T_Job_Result, list[T_Job_Result]], Generic[T_Job_R
 
     def __len__(self) -> int:
         return sum(len(queue) for queue in self.queues)
-
-
-__tracker.validate()

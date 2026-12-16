@@ -11,8 +11,6 @@ from typing import Any
 import numpy.typing as npt
 import pandas as pd
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 
@@ -21,13 +19,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["CharacterMatrix", "format_table"]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -270,6 +261,3 @@ def _layout_rows(
         )
         for row in rows
     )
-
-
-__tracker.validate()

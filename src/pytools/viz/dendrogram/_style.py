@@ -15,7 +15,7 @@ from matplotlib.colors import LogNorm
 from typing_extensions import override
 
 from .base import DendrogramStyle
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.text import CharacterMatrix
 from pytools.viz import ColorbarMatplotStyle, MatplotStyle, TextStyle
 from pytools.viz.color import MatplotColorScheme, RgbaColor
@@ -41,13 +41,6 @@ __all__ = [
     "DendrogramMatplotStyle",
     "DendrogramReportStyle",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -539,6 +532,3 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     @property
     def __weight_column(self) -> int:
         return self._label_width - DendrogramReportStyle._WEIGHT_COLUMN_WIDTH
-
-
-__tracker.validate()

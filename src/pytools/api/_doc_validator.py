@@ -13,7 +13,6 @@ from re import Pattern
 from types import FunctionType, ModuleType
 from typing import Any, TypeVar
 
-from ._alltracker import AllTracker
 from ._api import as_tuple
 from .doc import (
     APIDefinition,
@@ -42,12 +41,6 @@ __all__ = ["DocValidator"]
 T_NamedElementDefinition = TypeVar(
     "T_NamedElementDefinition", bound=NamedElementDefinition[Any]
 )
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -257,6 +250,3 @@ class DocValidator:
             )
             if not module_path[module_path.rfind(".") + 1 :].startswith("_")
         ]
-
-
-__tracker.validate()

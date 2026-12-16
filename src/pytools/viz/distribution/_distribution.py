@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .base import ECDF, ECDFStyle, XYSeries
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.viz import Drawer, MatplotStyle
 
 try:
@@ -31,13 +31,6 @@ __all__ = [
     "ECDFDrawer",
     "ECDFMatplotStyle",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -268,6 +261,3 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
                 else XYSeries(x=x[far_out_mask], y=y[far_out_mask])
             ),
         )
-
-
-__tracker.validate()

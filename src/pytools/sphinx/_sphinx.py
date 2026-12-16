@@ -8,8 +8,6 @@ import logging
 from abc import ABCMeta, abstractmethod
 from typing import Any
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 
@@ -33,13 +31,6 @@ __all__ = [
 
 #: Mock type declaration: Sphinx application object.
 Sphinx = Any
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -452,5 +443,3 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
 #
 # validate __all__
 #
-
-__tracker.validate()

@@ -12,7 +12,7 @@ from collections.abc import MutableMapping
 from typing import ClassVar, Generic, TypeVar
 from weakref import WeakValueDictionary
 
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.expression.base import AtomicExpression
 from pytools.meta import SingletonMeta
 
@@ -34,13 +34,6 @@ __all__ = [
 #
 
 T_Literal = TypeVar("T_Literal", bool, int, float, complex, str, bytes)
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -153,6 +146,3 @@ class Epsilon(AtomicExpression[None], metaclass=_EpsilonMeta):
     def text_(self) -> str:
         """See superclass."""
         return ""
-
-
-__tracker.validate()

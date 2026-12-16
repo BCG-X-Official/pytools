@@ -10,8 +10,6 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Callable
 from typing import Any, Generic, TypeVar, cast, overload
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 #
@@ -32,13 +30,6 @@ __all__ = [
 T_Self = TypeVar("T_Self")
 T_Data = TypeVar("T_Data")
 T_Callable = TypeVar("T_Callable", bound=Callable[..., Any])
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -162,6 +153,3 @@ def fitted_only(
         return decorated(self, *args, **kwargs)
 
     return cast("T_Callable", _wrapper)
-
-
-__tracker.validate()

@@ -10,8 +10,6 @@ import textwrap
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from pytools.api._alltracker import AllTracker
-
 log = logging.getLogger(__name__)
 
 
@@ -29,12 +27,6 @@ __all__ = [
     "inheritdoc",
     "subsdoc",
 ]
-
-
-#
-# The AllTracker, used to check that __all__ includes all publicly defined symbols
-#
-__tracker = AllTracker(globals())
 
 
 def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
@@ -196,8 +188,6 @@ def appenddoc(
 
     return _decorator
 
-
-__tracker.validate()
 
 #
 # Auxiliary functions

@@ -12,7 +12,7 @@ from inspect import Signature
 from types import FunctionType, ModuleType
 from typing import Generic, TypeVar
 
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -43,13 +43,6 @@ T_Type = TypeVar("T_Type", bound=type | FunctionType)
 # Type constants
 #
 NoneType = type(None)
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -396,6 +389,3 @@ class HasTypeHints(DocTest):
             errors.append("missing type annotation for return value")
 
         return errors
-
-
-__tracker.validate()

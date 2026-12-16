@@ -50,20 +50,22 @@ Docs: `sphinx/make.py` (delegates to `sphinx/base/make_base.py`).
 
 ## Architecture
 
-### Public/private module pattern and `AllTracker`
+### Public/private module pattern and `__all__`
 
-This is the central convention of the codebase. Each subpackage (`api`, `data`, `expression`, `viz`, ...) implements everything in private underscore-prefixed modules (e.g. `_alltracker.py`, `_matplot.py`). Each private module:
+This is the central convention of the codebase. Each subpackage (`api`, `data`, `expression`, `viz`, ...) implements everything in private underscore-prefixed modules (e.g. `_aliases.py`, `_matplot.py`). Each private module declares `__all__ = [...]` near the top, listing every public class, function and type alias it defines, and the package's `__init__.py` does `from ._x import *`. Helpers that are needed in the module but not exported get a leading underscore.
 
-1. creates `__all__ = [...]` and a module-level `__tracker = AllTracker(globals())` near the top, before any public definitions;
-2. ends with `__tracker.validate()` to verify that every public definition is listed in `__all__`.
+Nothing is checked at import time. Two helpers in `pytools.api` (`src/pytools/api/_all.py`) check the convention, and `test/test/pytools/test_all.py` runs them on the whole package:
 
-The package's `__init__.py` then does `from ._x import *`. `pytools.api.AllTracker` (in `src/pytools/api/_alltracker.py`) enforces this: it rejects unlisted public definitions, exported global constants, and re-exported imports unless explicitly allowed via `allow_global_constants` / `allow_imported_definitions`. It also resolves forward type references in annotations via `update_forward_references` (using `typing.get_type_hints`), which is sensitive to Python version changes. When adding public symbols, follow this pattern, or imports will fail at module load.
+- `validate__all__declarations(pytools)` reports, for every module at once, public definitions missing from `__all__`, names listed but not defined or listed twice, global constants (objects without `__module__`), definitions imported from other modules (except `typing`/`types`), and type aliases exported under a name other than their own. Exceptions are granted by fully qualified name through the `allow_global_constants` / `allow_imported_definitions` keywords in the test call, never in the module. The helper fails on exceptions that are no longer needed.
+- `validate_annotations(pytools)` runs `typing.get_type_hints` on every exported class (including its methods, properties and nested classes) and function, so annotations must resolve at runtime. This is why ruff's `TC003` is ignored and annotation-only imports stay out of `if TYPE_CHECKING:` blocks. The Sphinx docs build resolves forward references at the same point, through `UpdateForwardReferences`.
 
-**Import style.** `__init__.py` files contain only star imports from private modules or packages in the same folder (`from ._x import *`), and star imports are used nowhere else. Other files may use relative imports for modules in the same folder (`from ._x import y`, `from .x import y`); imports of parent packages and of other packages are absolute (`from pytools.api import AllTracker`). Ruff's `TID252` bans the parent-relative imports; `test/test/pytools/test_import_style.py` enforces the rest.
+**Type aliases.** An exported type alias is declared with `typing_extensions.TypeAliasType`, in call form, since the `type X = ...` statement needs Python 3.12: `Pair = TypeAliasType("Pair", tuple[T, T], type_params=(T,))`, and for a recursive alias `JsonLike = TypeAliasType("JsonLike", str | list["JsonLike"] | None)`. Such an alias belongs to its defining module, can be specialised (`Pair[int]`), is not expanded by `get_type_hints`, and is documented by `DocumentTypeAliases` and linked by `format_type_alias`, both of which find it by its `__module__` and `__name__` (`pytools.api.is_type_alias_type`, `get_public_alias_name`, `get_public_aliases`). Private aliases can stay plain assignments or `X: TypeAlias = ...`.
+
+**Import style.** `__init__.py` files contain only star imports from private modules or packages in the same folder (`from ._x import *`), and star imports are used nowhere else. Other files may use relative imports for modules in the same folder (`from ._x import y`, `from .x import y`); imports of parent packages and of other packages are absolute (`from pytools.api import inheritdoc`). Ruff's `TID252` bans the parent-relative imports; `test/test/pytools/test_import_style.py` enforces the rest.
 
 ### Subpackages
 
-- `api` — decorators (`@subsdoc`, `@inheritdoc`, `@appenddoc`, ...), runtime validation helpers, `AllTracker`, and the docstring validator.
+- `api` — decorators (`@subsdoc`, `@inheritdoc`, `@appenddoc`, ...), runtime validation helpers, the `__all__` and annotation validators, type alias lookup, and the docstring validator.
 - `expression` — composable expression objects (atomic/composite/operator) with pluggable formatters (`formatter/`) and `repr/`.
 - `viz` — MVC framework: drawers/styles render the same model as matplotlib, HTML, notebook or plain text; `viz/dendrogram` builds on it.
 - `data` — linkage trees, matrices, simulated classification/regression data, taxonomy.

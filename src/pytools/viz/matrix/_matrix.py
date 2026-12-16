@@ -19,7 +19,7 @@ from matplotlib.patches import Rectangle
 from matplotlib.ticker import FixedLocator, Formatter, FuncFormatter, NullLocator
 
 from .base import MatrixStyle
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.data import Matrix
 from pytools.viz import ColorbarMatplotStyle, Drawer, TextStyle
 from pytools.viz.color import MatplotColorScheme, RgbColor
@@ -49,13 +49,6 @@ __all__ = [
 #
 
 T = TypeVar("T")
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -604,6 +597,3 @@ class MatrixDrawer(Drawer[Matrix[Any], MatrixStyle]):
     def _draw(self, data: Matrix[Any]) -> None:
         # draw the matrix
         self.style.draw_matrix(data.values, names=data.names, weights=data.weights)
-
-
-__tracker.validate()

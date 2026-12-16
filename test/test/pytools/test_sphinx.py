@@ -698,7 +698,8 @@ def test_type_alias_documentation() -> None:
     assert text.startswith("Module docstring.\n")
     assert "Type aliases" in text
     assert (
-        ".. py:data:: JsonLike\n   :module: pytools.repr\n   :type: TypeAlias" in text
+        ".. py:data:: JsonLike\n   :module: pytools.repr\n   :type: TypeAliasType"
+        in text
     )
     assert (
         "   :value: str | int | float | bool | list[JsonLike] | dict[str, JsonLike]"
@@ -721,7 +722,7 @@ def test_type_alias_documentation() -> None:
 
 def test_type_alias_substitution() -> None:
     """
-    Test that exported aliases are replaced by forward references to themselves.
+    Test that exported aliases are kept as they are, to be documented by name.
     """
 
     def substitute_type_vars(
@@ -730,13 +731,10 @@ def test_type_alias_substitution() -> None:
         # recurse into the type arguments, as the callers of the function do
         return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
 
-    # the alias is not descended into, but replaced by a reference to its name
+    # the alias is not descended into, and type hints keep it as it is
     substitute = substitute_type_vars(dict[str, JsonLike])
-    (_, alias_ref) = typing.get_args(substitute)
-    assert isinstance(alias_ref, ForwardRef)
-    assert alias_ref.__forward_arg__ == "JsonLike"
+    assert typing.get_args(substitute)[1] is JsonLike
 
-    # type hints resolve the reference to the alias object itself
     def f() -> dict[str, JsonLike]:  # pragma: no cover
         raise NotImplementedError
 

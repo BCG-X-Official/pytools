@@ -27,7 +27,7 @@ from pytools.expression.composite import (
     UnaryOperation,
 )
 from pytools.expression.formatter import PythonExpressionFormatter
-from pytools.expression.formatter._python import InfixForm, TextualForm
+from pytools.expression.formatter._python import _InfixForm, _TextualForm
 from pytools.expression.operator import BinaryOperator, UnaryOperator
 
 log = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ def test_expression_formatting() -> None:
     e = Call(Id.f, (1 | Lit(2)) >> Lit("x") % Id.x, abc=-Lit(5))
 
     expr_1 = e * (e + e + e - e * e)
-    form_1 = TextualForm.from_expression(expr_1)
+    form_1 = _TextualForm.from_expression(expr_1)
     repr_1 = PythonExpressionFormatter(single_line=True).to_text(expr_1)
     assert len(form_1) == len(repr_1), f"length of {repr_1}"
 
@@ -171,7 +171,7 @@ def test_expression() -> None:
     ]
 
     for expression, expected_str in expressions:
-        representation = TextualForm.from_expression(expression)
+        representation = _TextualForm.from_expression(expression)
         assert len(representation) == len(expected_str), f"length of {representation}"
         assert str(representation) == expected_str
         assert len(
@@ -619,4 +619,4 @@ def test_infix_form_padding() -> None:
     Test that infix forms reject unknown padding modes.
     """
     with pytest.raises(ValueError, match=r"arg infix_padding must be one of"):
-        InfixForm(infix="+", infix_padding="invalid")
+        _InfixForm(infix="+", infix_padding="invalid")

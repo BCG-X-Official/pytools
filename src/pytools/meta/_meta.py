@@ -11,8 +11,6 @@ from abc import ABCMeta
 from typing import Any
 from weakref import ReferenceType
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 
@@ -24,13 +22,6 @@ __all__ = [
     "SingletonABCMeta",
     "SingletonMeta",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -90,6 +81,3 @@ class SingletonABCMeta(SingletonMeta, ABCMeta):
     """
     Convenience metaclass combining :class:`.SingletonMeta` and :class:`~abc.ABCMeta`.
     """
-
-
-__tracker.validate()

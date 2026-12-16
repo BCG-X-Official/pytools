@@ -13,7 +13,7 @@ from typing import Any, Final, NamedTuple
 
 from typing_extensions import override
 
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.expression import Expression, ExpressionAlias, ExpressionFormatter
 from pytools.expression.atomic import Epsilon
 from pytools.expression.base import (
@@ -36,7 +36,7 @@ __all__ = ["PythonExpressionFormatter"]
 #
 
 
-class FormattingConfig(NamedTuple):
+class _FormattingConfig(NamedTuple):
     """
     The parameters to use for formatting an expression.
     """
@@ -50,7 +50,7 @@ class FormattingConfig(NamedTuple):
 
 
 @dataclass
-class IndentedLine:
+class _IndentedLine:
     """
     An indented line of text.
     """
@@ -60,44 +60,44 @@ class IndentedLine:
     #: the text in this line
     text: str
 
-    def prepend(self, text: str) -> IndentedLine:
+    def prepend(self, text: str) -> _IndentedLine:
         """
         Add the given text to the start of this indented line.
 
         :param text: the text to add
         :return: a copy of this indented line, with the text added
         """
-        return IndentedLine(indent=self.indent, text=text + self.text)
+        return _IndentedLine(indent=self.indent, text=text + self.text)
 
-    def append(self, text: str) -> IndentedLine:
+    def append(self, text: str) -> _IndentedLine:
         """
         Add the given text to the end of this indented line.
 
         :param text: the text to add
         :return: a copy of this indented line, with the text added
         """
-        return IndentedLine(indent=self.indent, text=self.text + text)
+        return _IndentedLine(indent=self.indent, text=self.text + text)
 
-    def __add__(self, other: str) -> IndentedLine:
+    def __add__(self, other: str) -> _IndentedLine:
         return self.append(text=other)
 
-    def __radd__(self, other: str) -> IndentedLine:
+    def __radd__(self, other: str) -> _IndentedLine:
         return self.prepend(text=other)
 
     def __len__(self) -> int:
         return len(self.text)
 
 
-class TextualForm:
+class _TextualForm:
     """
     A hierarchical textual representation of an expression.
     """
 
     #: the default formatting configuration for rendering textual forms
-    DEFAULT_FORMAT = FormattingConfig()
+    DEFAULT_FORMAT = _FormattingConfig()
 
     @staticmethod
-    def from_expression(expression: Expression) -> TextualForm:
+    def from_expression(expression: Expression) -> _TextualForm:
         """
         Generate a textual form for the given expression.
 
@@ -105,17 +105,17 @@ class TextualForm:
         :return: the resulting textual form
         """
         if expression is Epsilon():
-            return EMPTY_FORM
+            return _EMPTY_FORM
         if isinstance(expression, AtomicExpression):
-            return AtomicForm(expression)
+            return _AtomicForm(expression)
         if isinstance(expression, BracketedExpression):
-            return BracketedForm.from_bracketed_expression(expression)
+            return _BracketedForm.from_bracketed_expression(expression)
         if isinstance(expression, InfixExpression):
-            return InfixForm.from_infix_expression(expression)
+            return _InfixForm.from_infix_expression(expression)
         if isinstance(expression, PrefixExpression):
-            return PrefixForm.from_prefix_expression(expression)
+            return _PrefixForm.from_prefix_expression(expression)
         if isinstance(expression, ExpressionAlias):
-            return TextualForm.from_expression(expression.expression_)
+            return _TextualForm.from_expression(expression.expression_)
         msg = f"unknown expression type: {type(expression)}"
         raise TypeError(msg)
 
@@ -126,7 +126,7 @@ class TextualForm:
         """
         return False
 
-    def to_text(self, config: FormattingConfig = DEFAULT_FORMAT) -> str:
+    def to_text(self, config: _FormattingConfig = DEFAULT_FORMAT) -> str:
         """
         Render this textual form as a string.
 
@@ -147,11 +147,11 @@ class TextualForm:
     @abstractmethod
     def to_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int = 0,
         leading_characters: int = 0,
         trailing_characters: int = 0,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """
         Generate a list of indented lines from this textual form.
 
@@ -174,7 +174,7 @@ class TextualForm:
 
     def encapsulate(
         self, *, condition: bool = True, single_line: bool = True
-    ) -> TextualForm:
+    ) -> _TextualForm:
         """
         Return this form encapsulated in round parentheses.
 
@@ -184,7 +184,7 @@ class TextualForm:
         :return: the resulting form depending on the condition
         """
         return (
-            BracketedForm(
+            _BracketedForm(
                 brackets=BracketPair.ROUND, subform=self, single_line=single_line
             )
             if condition
@@ -199,7 +199,7 @@ class TextualForm:
         return self.to_text()
 
 
-class EmptyForm(TextualForm):
+class _EmptyForm(_TextualForm):
     """
     An empty form representing the _epsilon_ expression.
     """
@@ -207,31 +207,31 @@ class EmptyForm(TextualForm):
     @override
     def to_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int = 0,
         leading_characters: int = 0,
         trailing_characters: int = 0,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
         return []
 
-    to_lines.__doc__ = TextualForm.to_lines.__doc__
+    to_lines.__doc__ = _TextualForm.to_lines.__doc__
 
     def to_single_line(self) -> str:
         """See superclass."""
         return ""
 
-    to_single_line.__doc__ = TextualForm.to_single_line.__doc__
+    to_single_line.__doc__ = _TextualForm.to_single_line.__doc__
 
     def __len__(self) -> int:
         """See superclass."""
         return 0
 
 
-EMPTY_FORM = EmptyForm()
+_EMPTY_FORM = _EmptyForm()
 
 
-class AtomicForm(TextualForm):
+class _AtomicForm(_TextualForm):
     """
     A textual representation of an atomic expression.
     """
@@ -242,28 +242,28 @@ class AtomicForm(TextualForm):
     @override
     def to_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int = 0,
         leading_characters: int = 0,
         trailing_characters: int = 0,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
-        return [IndentedLine(indent=indent, text=self.to_single_line())]
+        return [_IndentedLine(indent=indent, text=self.to_single_line())]
 
-    to_lines.__doc__ = TextualForm.to_lines.__doc__
+    to_lines.__doc__ = _TextualForm.to_lines.__doc__
 
     def to_single_line(self) -> str:
         """See superclass."""
         return self.text
 
-    to_single_line.__doc__ = TextualForm.to_single_line.__doc__
+    to_single_line.__doc__ = _TextualForm.to_single_line.__doc__
 
     def __len__(self) -> int:
         return len(self.text)
 
 
 @inheritdoc(match="""See superclass.""")
-class ComplexForm(TextualForm, metaclass=ABCMeta):
+class _ComplexForm(_TextualForm, metaclass=ABCMeta):
     """
     Base class of non-atomic forms.
     """
@@ -276,11 +276,11 @@ class ComplexForm(TextualForm, metaclass=ABCMeta):
 
     def to_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int = 0,
         leading_characters: int = 0,
         trailing_characters: int = 0,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
         if (
             leading_characters
@@ -295,16 +295,16 @@ class ComplexForm(TextualForm, metaclass=ABCMeta):
                 leading_characters=leading_characters,
                 trailing_characters=trailing_characters,
             )
-        return [IndentedLine(indent=indent, text=self.to_single_line())]
+        return [_IndentedLine(indent=indent, text=self.to_single_line())]
 
     @abstractmethod
     def to_multiple_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int,
         leading_characters: int,
         trailing_characters: int,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """
         Convert this representation to multiple lines.
 
@@ -320,7 +320,7 @@ class ComplexForm(TextualForm, metaclass=ABCMeta):
 
 
 @inheritdoc(match="""See superclass.""")
-class BracketedForm(ComplexForm):
+class _BracketedForm(_ComplexForm):
     """
     A hierarchical textual representation of a complex expression.
     """
@@ -328,7 +328,7 @@ class BracketedForm(ComplexForm):
     def __init__(
         self,
         brackets: BracketPair,
-        subform: TextualForm,
+        subform: _TextualForm,
         *,
         single_line: bool = True,
         trailing_comma: bool = False,
@@ -355,16 +355,16 @@ class BracketedForm(ComplexForm):
         self.trailing_comma = trailing_comma
 
     @staticmethod
-    def from_bracketed_expression(expression: BracketedExpression) -> BracketedForm:
+    def from_bracketed_expression(expression: BracketedExpression) -> _BracketedForm:
         """
         Make a bracketed from for the given bracketed expression.
 
         :param expression: the bracketed expression to convert
         :return: the resulting bracketed form
         """
-        return BracketedForm(
+        return _BracketedForm(
             brackets=expression.brackets_,
-            subform=TextualForm.from_expression(expression.subexpression_),
+            subform=_TextualForm.from_expression(expression.subexpression_),
             # a tuple with a single element needs a comma to distinguish it from a
             # parenthesized expression
             trailing_comma=(
@@ -385,11 +385,11 @@ class BracketedForm(ComplexForm):
     @override
     def to_multiple_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int,
         leading_characters: int,
         trailing_characters: int,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
         subform_lines = self.subform.to_lines(
             config=config,
@@ -400,19 +400,21 @@ class BracketedForm(ComplexForm):
         if self.trailing_comma:
             subform_lines[-1] = subform_lines[-1].append(",")
         return [
-            IndentedLine(indent=indent, text=self.brackets.opening),
+            _IndentedLine(indent=indent, text=self.brackets.opening),
             *subform_lines,
-            IndentedLine(indent=indent, text=self.brackets.closing),
+            _IndentedLine(indent=indent, text=self.brackets.closing),
         ]
 
 
 @inheritdoc(match="""See superclass.""")
-class PrefixForm(ComplexForm):
+class _PrefixForm(_ComplexForm):
     """
     A hierarchical textual representation of a complex expression.
     """
 
-    def __init__(self, prefix: TextualForm, separator: str, body: TextualForm) -> None:
+    def __init__(
+        self, prefix: _TextualForm, separator: str, body: _TextualForm
+    ) -> None:
         """
         :param prefix: the prefix form
         :param separator: characters separating the prefix from the subform
@@ -425,20 +427,20 @@ class PrefixForm(ComplexForm):
         self.body = body
 
     @staticmethod
-    def from_prefix_expression(expression: PrefixExpression) -> TextualForm:
+    def from_prefix_expression(expression: PrefixExpression) -> _TextualForm:
         """
         Create a prefixed form from the given prefix expression.
 
         :param expression: the prefix expression for which to create a prefixed form
         """
         prefix = expression.prefix_
-        prefix_form = TextualForm.from_expression(prefix).encapsulate(
+        prefix_form = _TextualForm.from_expression(prefix).encapsulate(
             condition=prefix.precedence_ < expression.precedence_
         )
 
         body = expression.body_
         encapsulate_body = body.precedence_ < expression.precedence_
-        body_form = TextualForm.from_expression(body)
+        body_form = _TextualForm.from_expression(body)
 
         body_form = body_form.encapsulate(
             condition=encapsulate_body or body_form.needs_multi_line_encapsulation,
@@ -451,7 +453,7 @@ class PrefixForm(ComplexForm):
         if len(body_form) and separator[-1:].isalpha():
             separator += " "
 
-        return PrefixForm(prefix=prefix_form, separator=separator, body=body_form)
+        return _PrefixForm(prefix=prefix_form, separator=separator, body=body_form)
 
     @property
     def needs_multi_line_encapsulation(self) -> bool:
@@ -466,13 +468,13 @@ class PrefixForm(ComplexForm):
 
     def to_multiple_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int,
         leading_characters: int,
         trailing_characters: int,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
-        prefix_lines: list[IndentedLine] = self.prefix.to_lines(
+        prefix_lines: list[_IndentedLine] = self.prefix.to_lines(
             config=config,
             indent=indent,
             leading_characters=leading_characters,
@@ -498,7 +500,7 @@ class PrefixForm(ComplexForm):
 
 
 @inheritdoc(match="""See superclass.""")
-class InfixForm(ComplexForm):
+class _InfixForm(_ComplexForm):
     """
     A hierarchical textual representation of a complex expression.
     """
@@ -513,25 +515,25 @@ class InfixForm(ComplexForm):
         self,
         infix: str = "",
         infix_padding: str = PADDING_BOTH,
-        subforms: tuple[TextualForm, ...] = (),
+        subforms: tuple[_TextualForm, ...] = (),
     ) -> None:
         """
         :param infix: the infix operator separating the subforms
         :param infix_padding: the padding mode for the infix operator
         :param subforms: the subforms
         """  # noqa: D205
-        if infix_padding not in InfixForm.__PADDING_SPACES:
+        if infix_padding not in _InfixForm.__PADDING_SPACES:
             msg = (
                 f"arg infix_padding must be one of "
-                f"{', '.join(map(repr, InfixForm.__PADDING_SPACES))}, "
+                f"{', '.join(map(repr, _InfixForm.__PADDING_SPACES))}, "
                 f"but is {infix_padding!r}"
             )
             raise ValueError(msg)
 
-        if infix_padding is InfixForm.PADDING_RIGHT:
+        if infix_padding is _InfixForm.PADDING_RIGHT:
             subforms = tuple(
                 subform.encapsulate(
-                    condition=isinstance(subform, InfixForm), single_line=False
+                    condition=isinstance(subform, _InfixForm), single_line=False
                 )
                 for subform in subforms
             )
@@ -540,7 +542,7 @@ class InfixForm(ComplexForm):
             length=(
                 sum(len(inner_representation) for inner_representation in subforms)
                 + max(len(subforms) - 1, 0)
-                * (len(infix) + (InfixForm.__PADDING_SPACES[infix_padding]))
+                * (len(infix) + (_InfixForm.__PADDING_SPACES[infix_padding]))
             )
         )
 
@@ -549,7 +551,7 @@ class InfixForm(ComplexForm):
         self.subforms = subforms
 
     @staticmethod
-    def from_infix_expression(expression: InfixExpression) -> TextualForm:
+    def from_infix_expression(expression: InfixExpression) -> _TextualForm:
         """
         Create a infix form from the given infix expression.
 
@@ -559,11 +561,11 @@ class InfixForm(ComplexForm):
         subexpressions = expression.subexpressions_
         n_subexpressions = len(subexpressions)
         if n_subexpressions == 1:
-            return TextualForm.from_expression(subexpressions[0])
+            return _TextualForm.from_expression(subexpressions[0])
 
         last_subexpression = n_subexpressions - 1
         subforms = tuple(
-            TextualForm.from_expression(subexpression).encapsulate(
+            _TextualForm.from_expression(subexpression).encapsulate(
                 condition=(
                     subexpression.precedence_ < expression.precedence_
                     if pos == 0
@@ -587,17 +589,17 @@ class InfixForm(ComplexForm):
         infix = expression.infix_
 
         infix_padding = (
-            InfixForm.PADDING_RIGHT
+            _InfixForm.PADDING_RIGHT
             if infix in [BinaryOperator.COMMA, BinaryOperator.COLON]
             else (
-                InfixForm.PADDING_NONE
+                _InfixForm.PADDING_NONE
                 if infix
                 in [BinaryOperator.DOT, BinaryOperator.SLICE, BinaryOperator.NONE]
-                else InfixForm.PADDING_BOTH
+                else _InfixForm.PADDING_BOTH
             )
         )
 
-        return InfixForm(
+        return _InfixForm(
             infix=infix.symbol, infix_padding=infix_padding, subforms=subforms
         )
 
@@ -610,9 +612,9 @@ class InfixForm(ComplexForm):
         """See superclass."""
         if self.infix:
             infix_padding = self.infix_padding
-            if infix_padding is InfixForm.PADDING_NONE:
+            if infix_padding is _InfixForm.PADDING_NONE:
                 infix = self.infix
-            elif infix_padding is InfixForm.PADDING_RIGHT:
+            elif infix_padding is _InfixForm.PADDING_RIGHT:
                 infix = f"{self.infix} "
             else:
                 # PADDING_BOTH; all other padding modes are rejected by the constructor
@@ -624,15 +626,15 @@ class InfixForm(ComplexForm):
 
     def to_multiple_lines(
         self,
-        config: FormattingConfig,
+        config: _FormattingConfig,
         indent: int,
         leading_characters: int,
         trailing_characters: int,
-    ) -> list[IndentedLine]:
+    ) -> list[_IndentedLine]:
         """See superclass."""
-        subforms: tuple[TextualForm, ...] = self.subforms
+        subforms: tuple[_TextualForm, ...] = self.subforms
 
-        result: list[IndentedLine] = []
+        result: list[_IndentedLine] = []
 
         if len(subforms) == 1:
             result.extend(
@@ -648,9 +650,9 @@ class InfixForm(ComplexForm):
             last_idx = len(subforms) - 1
             infix = self.infix
 
-            lines: list[IndentedLine]
+            lines: list[_IndentedLine]
 
-            if self.infix_padding is InfixForm.PADDING_RIGHT:
+            if self.infix_padding is _InfixForm.PADDING_RIGHT:
                 len_infix = len(infix)
                 for idx, inner_representation in enumerate(subforms):
                     lines = inner_representation.to_lines(
@@ -669,7 +671,7 @@ class InfixForm(ComplexForm):
 
                     result.extend(lines)
             else:
-                if self.infix_padding is InfixForm.PADDING_BOTH:
+                if self.infix_padding is _InfixForm.PADDING_BOTH:
                     infix += " "
 
                 len_infix = len(infix)
@@ -690,7 +692,7 @@ class InfixForm(ComplexForm):
                         if lines:
                             lines[0] = infix + lines[0]
                         else:
-                            lines = [IndentedLine(indent=indent, text=infix)]
+                            lines = [_IndentedLine(indent=indent, text=infix)]
 
                     result.extend(lines)
 
@@ -700,8 +702,6 @@ class InfixForm(ComplexForm):
 #
 # Public classes
 #
-
-__tracker = AllTracker(globals())
 
 
 @inheritdoc(match="""See superclass.""")
@@ -724,13 +724,13 @@ class PythonExpressionFormatter(ExpressionFormatter):
         :param single_line: if ``False``, include line breaks to keep the width within
             maximum bounds (default: ``False``)
         """  # noqa: D205
-        self._config = FormattingConfig(
+        self._config = _FormattingConfig(
             max_width=max_width, indent_width=indent_width, single_line=single_line
         )
 
     def to_text(self, expression: Expression) -> str:
         """See superclass."""
-        form = TextualForm.from_expression(expression)
+        form = _TextualForm.from_expression(expression)
 
         # if the outermost form needs multiline encapsulation, do it
         form = form.encapsulate(
@@ -738,6 +738,3 @@ class PythonExpressionFormatter(ExpressionFormatter):
         )
 
         return form.to_text(self._config)
-
-
-__tracker.validate()

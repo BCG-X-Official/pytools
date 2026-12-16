@@ -11,8 +11,6 @@ from typing import Any, Self, TypeAlias, cast, overload
 
 from matplotlib.colors import to_rgb
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 
@@ -43,12 +41,6 @@ __all__ = [
 # Type aliases
 #
 TupleRgb: TypeAlias = tuple[float, float, float]
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -296,8 +288,6 @@ def _channels_from_args(
 
 
 # check consistency of __all__
-
-__tracker.validate()
 
 
 #

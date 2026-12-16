@@ -1,0 +1,263 @@
+# Copyright (C) 2019-2026 Boston Consulting Group
+
+"""
+Tests for the validation of ``__all__`` declarations and type annotations.
+
+Also tests type aliases declared with ``TypeAliasType``.
+"""
+
+import re
+import sys
+import typing
+from typing import Any, TypeVar, cast, get_args, get_origin, get_type_hints
+
+import pytest
+
+import pytools
+from .all_fixtures import invalid, valid
+from .all_fixtures.valid import (
+    Holder,
+    JsonLike,
+    Later,
+    Pair,
+    StrAlias,
+    first,
+    make_later,
+    swap,
+)
+from pytools.api import (
+    get_public_alias_name,
+    get_public_aliases,
+    is_type_alias_type,
+    validate__all__declarations,
+    validate_annotations,
+)
+from pytools.sphinx.util import format_type_alias
+from pytools.sphinx.util._util import (
+    _format_alias_definition,
+    _substitute_generic_type_arguments,
+)
+
+VALID = valid.__name__
+INVALID = invalid.__name__
+
+
+#
+# Validation of pytools itself
+#
+
+
+def test_pytools_all_declarations() -> None:
+    """
+    Test that the ``__all__`` declarations of all pytools modules are complete.
+    """
+    validate__all__declarations(pytools)
+
+
+def test_pytools_annotations() -> None:
+    """
+    Test that the type annotations of the public pytools API can be resolved.
+    """
+    validate_annotations(pytools)
+
+
+#
+# Validation of __all__ declarations
+#
+
+
+def test_valid_package() -> None:
+    """
+    Test that a package following the conventions passes both validations.
+
+    The package includes generic, recursive and string type aliases, an alias imported
+    under a different name, and a module using ``from __future__ import annotations``.
+    """
+    validate__all__declarations(valid)
+    validate_annotations(valid)
+
+
+def test_single_module() -> None:
+    """
+    Test that a module that is not a package can be validated on its own.
+    """
+    from .all_fixtures.valid import _aliases  # noqa: PLC0415
+
+    validate__all__declarations(_aliases)
+    validate_annotations(_aliases)
+
+
+def _all_errors(**kwargs: Any) -> str:
+    # get the error message for the invalid package
+    with pytest.raises(ValueError, match=r"^invalid __all__ declarations:") as e:
+        validate__all__declarations(invalid, **kwargs)
+    return str(e.value)
+
+
+def test_invalid_declarations() -> None:
+    """
+    Test that all violations of all modules are reported together.
+    """
+    message = _all_errors()
+    module = f"{INVALID}._declarations"
+    for expected in (
+        f"module {module}:",
+        "listed more than once in __all__: listed_twice",
+        "missing from __all__: NotListed",
+        "listed in __all__ but not defined: Undefined",
+        "global constant listed in __all__: CONSTANT",
+        "listed in __all__ but defined in module collections: OrderedDict",
+        # the same alias object exported under a second name
+        "type alias Alias is listed in __all__ under a different name: Renamed",
+    ):
+        assert expected in message, expected
+
+    # the module with the unresolvable annotations has a valid __all__ declaration
+    assert f"{INVALID}._annotations" not in message
+
+
+def test_allowed_exceptions() -> None:
+    """
+    Test that constants and imported definitions can be allowed by name.
+
+    Allowed exceptions that are not needed are reported.
+    """
+    module = f"{INVALID}._declarations"
+    message = _all_errors(
+        allow_global_constants=[f"{module}.CONSTANT"],
+        allow_imported_definitions=[f"{module}.OrderedDict"],
+    )
+    assert "CONSTANT" not in message
+    assert "OrderedDict" not in message
+    assert "missing from __all__: NotListed" in message
+
+    message = _all_errors(allow_global_constants=[f"{module}.NotAConstant"])
+    assert f"allowed exceptions that are not needed: {module}.NotAConstant" in message
+
+
+def test_invalid_annotations() -> None:
+    """
+    Test that all unresolvable annotations are reported together.
+    """
+    with pytest.raises(ValueError, match=r"^unresolvable type annotations:") as e:
+        validate_annotations(invalid)
+    message = str(e.value)
+    module = f"{INVALID}._annotations"
+    assert re.search(rf"{re.escape(module)}\.broken: NameError: .*Decimal", message)
+    assert re.search(
+        rf"{re.escape(module)}\.Broken\.method: NameError: .*Undefined", message
+    )
+
+
+#
+# Type aliases declared with TypeAliasType
+#
+
+
+def test_generic_alias() -> None:
+    """
+    Test that a generic alias can be specialised, and remains identifiable.
+    """
+    assert is_type_alias_type(Pair)
+    assert not is_type_alias_type(Pair[int])
+    assert get_origin(Pair[int]) is Pair
+    assert get_args(Pair[int]) == (int,)
+
+    # the alias is specialised at import time, and kept in the resolved annotations
+    assert get_type_hints(Holder)["pair"] == Pair[int]
+    assert get_type_hints(Holder.__init__)["pair"] == Pair[int]
+    assert get_origin(get_type_hints(first)["pair"]) is Pair
+
+
+def test_alias_module() -> None:
+    """
+    Test that an alias belongs to the module that declares it.
+
+    This holds regardless of the alias's value, e.g., a ``tuple``.
+    """
+    assert Pair.__module__ == f"{VALID}._aliases"
+    assert get_public_alias_name(Pair) == f"{VALID}.Pair"
+    assert get_public_alias_name(Pair[int]) is None
+    assert get_public_alias_name(tuple[int, int]) is None
+    assert get_public_alias_name(Holder) is None
+    assert get_public_aliases(VALID) == {
+        "JsonLike": JsonLike,
+        "Pair": Pair,
+        "StrAlias": StrAlias,
+    }
+    assert get_public_aliases(f"{VALID}.does_not_exist") == {}
+
+
+def test_renamed_alias() -> None:
+    """
+    Test that an alias imported under a different name is known by its own name.
+    """
+    hints = get_type_hints(swap)
+    assert hints["pair"] == Pair[int]
+    assert get_origin(hints["return"]) is Pair
+
+    # the documentation refers to the alias by its qualified name, independently of
+    # the name under which the documenting module imported it
+    assert format_type_alias(get_origin(hints["pair"]), None) == (
+        f":py:data:`~{VALID}.Pair`"
+    )
+    assert "P" not in get_public_aliases(VALID)
+
+
+def test_recursive_alias() -> None:
+    """
+    Test that a recursive alias is kept by name in resolved annotations.
+    """
+    assert get_type_hints(Holder.__init__)["data"] is JsonLike
+    assert _format_alias_definition(JsonLike.__value__) == (
+        "str | int | list[JsonLike] | dict[str, JsonLike] | None"
+    )
+
+
+def test_string_alias() -> None:
+    """
+    Test that an alias whose value is given as a string is kept by name.
+    """
+    text_property = vars(Holder)["text"]
+    assert isinstance(text_property, property)
+    assert get_type_hints(text_property.fget)["return"] is StrAlias
+    assert _format_alias_definition(StrAlias.__value__) == "int | str"
+
+
+def test_future_annotations() -> None:
+    """
+    Test that lazily evaluated annotations resolve to the aliases.
+    """
+    hints = get_type_hints(make_later)
+    assert hints == {"pair": Pair[int], "data": JsonLike, "return": Later}
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 12), reason="typing.TypeAliasType requires Python 3.12"
+)
+def test_typing_type_alias_type() -> None:
+    """
+    Test that aliases declared with ``typing.TypeAliasType`` are recognised, too.
+    """
+    Alias = typing.TypeAliasType("Alias", int)  # type: ignore[attr-defined,unused-ignore] # noqa: N806
+    assert is_type_alias_type(Alias)
+
+
+def test_alias_substitution() -> None:
+    """
+    Test that the Sphinx type variable substitution keeps aliases as they are.
+    """
+
+    def substitute_type_vars(
+        type_expression: type[Any] | TypeVar,
+    ) -> type[Any] | TypeVar:
+        # recurse into the type arguments, as the callers of the function do
+        return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
+
+    def substitute(type_expression: object) -> object:
+        return substitute_type_vars(cast("type[Any]", type_expression))
+
+    assert substitute(JsonLike) is JsonLike
+    (_, value) = get_args(substitute(dict[str, JsonLike]))
+    assert value is JsonLike
+    assert substitute(Pair[int]) == Pair[int]

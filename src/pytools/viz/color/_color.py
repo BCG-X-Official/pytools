@@ -15,7 +15,7 @@ from matplotlib import cm
 from matplotlib.colors import Colormap, LinearSegmentedColormap
 
 from ._rgb import _RGBA_CHANNELS, _RGB_CHANNELS, RgbColor, RgbaColor
-from pytools.api import AllTracker, inheritdoc, validate_element_types, validate_type
+from pytools.api import inheritdoc, validate_element_types, validate_type
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 from pytools.meta import SingletonABCMeta
@@ -39,12 +39,6 @@ __all__ = [
 
 # noinspection PyTypeChecker
 T_Color = TypeVar("T_Color", RgbColor, RgbaColor)
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -440,5 +434,3 @@ ColorScheme.DEFAULT_DARK = FacetDarkColorScheme()
 ColorScheme.DEFAULT = ColorScheme.DEFAULT_LIGHT
 
 # check consistency of __all__
-
-__tracker.validate()

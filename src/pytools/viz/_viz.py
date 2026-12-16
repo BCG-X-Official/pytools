@@ -20,7 +20,7 @@ from multiprocessing import Lock
 from typing import Any, Generic, Self, TypeVar, cast
 
 from .color import ColorScheme
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -38,13 +38,6 @@ T = TypeVar("T")
 T_Model = TypeVar("T_Model")
 T_Style = TypeVar("T_Style", bound="DrawingStyle")
 T_ColorScheme = TypeVar("T_ColorScheme", bound=ColorScheme)
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -371,6 +364,3 @@ class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
         :meta public:
         :param data: the data to be rendered
         """
-
-
-__tracker.validate()
