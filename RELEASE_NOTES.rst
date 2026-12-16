@@ -26,8 +26,8 @@ Python |nbsp| 3.11.
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
   it no longer falls back to expanded type aliases with older versions
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
-  matrix contains infinite values; they are now drawn with the colors at the ends of
-  the color range
+  matrix contains infinite values, including in float32 data; they are now drawn with
+  the colors at the ends of the color range
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage

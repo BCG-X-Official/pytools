@@ -373,6 +373,24 @@ def test_matrix_colors_ignore_infinite_values() -> None:
     assert np.allclose(cells[4].get_facecolor(), colormap(1.0))
 
 
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_matrix_colors_infinite_values_with_float32_data() -> None:
+    """
+    Test that infinite values in float32 data get the end colors.
+
+    This holds even if the limits of the normalization are beyond the range of float32.
+    """
+    _, ax = plt.subplots()
+    style = MatrixMatplotStyle(ax=ax, colormap_normalize=Normalize(vmin=0, vmax=1e40))
+    _draw_default(np.array([[1.0, np.inf], [-np.inf, 2.0]], dtype=np.float32), style)
+
+    colormap = style.colors.colormap
+    cells = _cells(ax)
+    # cells are listed column by column: 1, -inf, inf, 2
+    assert np.allclose(cells[1].get_facecolor(), colormap(0.0))
+    assert np.allclose(cells[2].get_facecolor(), colormap(1.0))
+
+
 def test_matrix_colors_do_not_depend_on_the_previous_matrix() -> None:
     """
     Test that a style reused for a matrix without values forgets the previous range.
