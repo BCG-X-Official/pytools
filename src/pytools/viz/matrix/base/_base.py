@@ -57,8 +57,9 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param title: the title of the matrix
         :param name_labels: the labels for the row and column axes
         :param weight_label: the label for the `weight` axis
-        :param value_range: the minimum and maximum of the defined matrix values,
-            or ``None`` if no values are defined; styles can use this to scale colors
+        :param value_range: the minimum and maximum of the finite matrix values, or
+            ``None`` if there are none or the values are not numeric; styles can use
+            this to scale colors
         :param kwargs: additional drawer-specific arguments
         """
         super().start_drawing(title=title, **kwargs)

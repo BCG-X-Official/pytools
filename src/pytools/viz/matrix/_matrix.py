@@ -97,8 +97,11 @@ def _column_tick_params(column_names: npt.NDArray[Any] | None) -> dict[str, Any]
 
 
 def _value_range(values: npt.NDArray[Any]) -> tuple[float, float] | None:
-    # get the minimum and maximum of the defined values, or None if there are none
-    defined_values = values[~np.isnan(values)]
+    # get the minimum and maximum of the finite values, or None if there are none or
+    # the values are not numeric, e.g., mixed values that only a text style can render
+    if values.dtype.kind not in "biuf":
+        return None
+    defined_values = values[np.isfinite(values)]
     if defined_values.size == 0:
         return None
     return float(defined_values.min()), float(defined_values.max())
@@ -117,7 +120,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
     Numerical values of matrix cells are rendered as colors from a color map,
     with a color bar attached as a legend.
     Unless a color normalization is specified, the colors are scaled linearly to the
-    range of the defined matrix values.
+    range of the finite matrix values.
 
     Matrix cells will be annotated with their values if a *cell format* is specified.
     Cell formats can be defined in different ways:
@@ -368,9 +371,13 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         # Scale the colors to the range of the data unless a normalization was
         # specified. This must happen before the superclass creates the color bar,
         # which would otherwise set the limits to the defaults 0 and 1.
-        if self._scale_colors_to_data and value_range is not None:
-            self.colormap_normalize = Normalize(
-                vmin=value_range[0], vmax=value_range[1]
+        if self._scale_colors_to_data:
+            # without a range, start from a default normalization rather than keep
+            # the limits of a previous drawing
+            self.colormap_normalize = (
+                Normalize()
+                if value_range is None
+                else Normalize(vmin=value_range[0], vmax=value_range[1])
             )
 
         super().start_drawing(

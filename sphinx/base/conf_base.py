@@ -225,7 +225,6 @@ def _connect_callbacks(app: Sphinx) -> None:
         CollapseModulePathsInDocstring,
         CollapseModulePathsInSignature,
         CollapseModulePathsInXRef,
-        DocumentTypeAliases,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
         ResolveTypeVariables,
@@ -258,6 +257,17 @@ def _connect_callbacks(app: Sphinx) -> None:
     ).connect(app=app)
 
     RenamePrivateArguments().connect(app=app)
+
+    _connect_document_type_aliases(app=app)
+
+
+def _connect_document_type_aliases(app: Sphinx) -> None:
+    # Document the type aliases exported by the package, if the version of pytools
+    # supports them; see _document_type_aliases()
+    try:
+        from pytools.sphinx.util import DocumentTypeAliases  # noqa: PLC0415
+    except ImportError:
+        return
 
     DocumentTypeAliases().connect(app=app)
 

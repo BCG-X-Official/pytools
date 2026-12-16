@@ -19,6 +19,7 @@ from collections.abc import (
 from collections.abc import AsyncIterable as AsyncIterable_typing
 from collections.abc import AsyncIterator as AsyncIterator_typing
 from collections.abc import Set as AbstractSet
+from types import NoneType
 from typing import Any, Generic, Never, TypeVar
 
 import pytest
@@ -413,6 +414,9 @@ def test_issubclass_generic_builtin_containers(
         (MyList, Iterable, [Iterable[int]]),
         (tuple[int, ...], Sequence, [Sequence[int]]),
         (tuple[int, str], Iterable, [Iterable[int | str]]),
+        (tuple[int, None], Iterable, [Iterable[int | None]]),
+        (tuple[None, None], Iterable, [Iterable[NoneType]]),  # type: ignore[nonetype-type]
+        (tuple["MyList", int], Iterable, [Iterable[typing.Union["MyList", int]]]),
         (list, Iterable, [Iterable[Any]]),
         (dict, Mapping, [Mapping[Any, Any]]),
         (list[int], Iterable, [Iterable[int]]),

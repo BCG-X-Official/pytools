@@ -143,6 +143,12 @@ def test_invalid_dict_repr() -> None:
     with pytest.raises(ValueError, match="Invalid object representation"):
         from_dict_with_x(object())
 
+    # the payload of a nested dict is not a mapping
+    payloads: list[object] = [[], None, 1, "a"]
+    for payload in payloads:
+        with pytest.raises(ValueError, match="Invalid object representation"):
+            from_dict_with_x({"dict": payload})
+
 
 def test_invalid_source_object() -> None:
     """

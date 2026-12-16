@@ -6,10 +6,8 @@ Implementation of unions.
 
 from __future__ import annotations
 
-import functools
 import itertools
 import logging
-import operator
 import typing
 from collections.abc import (
     AsyncGenerator,
@@ -350,7 +348,8 @@ def _get_special_case_args(origin: type, args: tuple[Any, ...]) -> tuple[Any, ..
             # a tuple of variable length has a single element type
             return args[:1]
         # a tuple of fixed length is a sequence of the union of its element types
-        return (functools.reduce(operator.or_, args),)
+        # typing.Union also accepts None and forward references as strings, unlike |
+        return (typing.Union[args],)  # noqa: UP007 (see above)
     return args
 
 

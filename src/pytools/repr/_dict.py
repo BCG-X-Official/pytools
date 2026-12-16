@@ -222,23 +222,7 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
         raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
     if isinstance(obj, Mapping):
         if len(obj) == 1:
-            try:
-                dict_ = obj[KEY_DICT]
-            except KeyError:
-                msg = (
-                    f"Expected key {KEY_DICT!r} in object representation but got: "
-                    f"{obj!r}"
-                )
-                raise ValueError(msg) from None
-            for key in dict_:
-                if not isinstance(key, str):
-                    # JSON only has string keys, so this is malformed data, not an
-                    # argument of the wrong type: ValueError, like for every other
-                    # invalid representation in this function. (to_dict raises a
-                    # TypeError for the same keys, as there they come from the caller.)
-                    msg = f"Mapping keys must be strings, but got: {key!r}"
-                    raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
-            return {k: _from_json_like(v) for k, v in dict_.items()}
+            return _from_json_like_dict(obj)
         # a two-element list is the representation of an object: (class name, dict)
         if len(obj) == 2:  # noqa: PLR2004
             return HasDictRepr.from_dict(obj, **kwargs)
@@ -248,6 +232,29 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
         return list(map(_from_json_like, iter(obj)))
     msg = f"Invalid object representation: {obj}"
     raise ValueError(msg)
+
+
+def _from_json_like_dict(obj: Mapping[Any, Any]) -> dict[str, object]:
+    # helper function to convert the representation of a mapping, i.e., a mapping
+    # with the single key KEY_DICT, to the original mapping
+    try:
+        dict_ = obj[KEY_DICT]
+    except KeyError:
+        msg = f"Expected key {KEY_DICT!r} in object representation but got: {obj!r}"
+        raise ValueError(msg) from None
+    if not isinstance(dict_, Mapping):
+        # malformed data, not an argument of the wrong type, see _from_json_like()
+        msg = f"Invalid object representation: {obj!r}"
+        raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
+    for key in dict_:
+        if not isinstance(key, str):
+            # JSON only has string keys, so this is malformed data, not an argument
+            # of the wrong type: ValueError, like for every other invalid
+            # representation. (to_dict raises a TypeError for the same keys, as there
+            # they come from the caller.)
+            msg = f"Mapping keys must be strings, but got: {key!r}"
+            raise ValueError(msg)  # noqa: TRY004 (malformed data, see above)
+    return {k: _from_json_like(v) for k, v in dict_.items()}
 
 
 def _check_key(key: object) -> str:

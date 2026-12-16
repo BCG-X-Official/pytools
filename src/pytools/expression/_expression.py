@@ -506,7 +506,7 @@ def make_expression(value: object, *, strict: bool = False) -> Expression:
       :meth:`~.HasExpressionRepr.to_expression`
     - Python literals (:class:`bool`, :class:`int`, :class:`float`, :class:`complex`,
       :class:`str`, :class:`bytes`) are converted to :class:`Lit` expressions; numpy
-      scalars are first converted to the equivalent Python literals
+      scalars are first converted to the equivalent Python literals where they exist
     - ``None`` and ``...`` are converted to :class:`Id` expressions
     - Python tuples, lists, sets, and dictionaries are converted to equivalent
       expressions, and all elements are converted to expressions recursively
@@ -565,7 +565,14 @@ def _from_expression_repr(
 def _from_numpy_scalar(value: np.generic, element: _ElementConverter) -> Expression:
     # numpy scalars are not necessarily instances of the Python types they resemble,
     # e.g., np.int64 is not an int; convert them to the equivalent Python literals
-    return element(value.item())
+    item = value.item()
+    if isinstance(item, np.generic):
+        # item() keeps the numpy type where no Python type preserves the precision,
+        # e.g., for np.longdouble; converting it again would recurse indefinitely
+        from .atomic import Lit
+
+        return Lit(item)  # type: ignore[type-var]
+    return element(item)
 
 
 def _from_literal(

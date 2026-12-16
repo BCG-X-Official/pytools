@@ -5,6 +5,7 @@ Tests for package pytools.viz.matrix.
 """
 
 from collections.abc import Iterator
+from io import StringIO
 from typing import Any
 
 import matplotlib as mpl
@@ -24,6 +25,7 @@ from pytools.data import Matrix
 from pytools.viz.matrix import (
     MatrixDrawer,
     MatrixMatplotStyle,
+    MatrixReportStyle,
     PercentageMatrixMatplotStyle,
 )
 
@@ -351,3 +353,44 @@ def test_matrix_colors_degenerate_data(values: npt.NDArray[Any]) -> None:
     """
     _, ax = _draw_default(values)
     assert len(_cells(ax)) == 4
+
+
+@pytest.mark.filterwarnings("ignore:overflow encountered:RuntimeWarning")
+def test_matrix_colors_ignore_infinite_values() -> None:
+    """
+    Test that infinite values do not contribute to the range of the colors.
+    """
+    style, _ = _draw_default(np.array([[1.0, 2.0], [np.inf, -np.inf]]))
+    norm = style.colormap_normalize
+    assert (norm.vmin, norm.vmax) == (1.0, 2.0)
+
+
+def test_matrix_colors_are_reset_for_data_without_range() -> None:
+    """
+    Test that a reused style does not keep the color range of the previous matrix.
+    """
+    style, _ = _draw_default(VALUES)
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (
+        1.0,
+        6.0,
+    )
+
+    undefined = np.full((2, 2), np.nan)
+    _draw_default(undefined, style)
+    fresh_style, _ = _draw_default(undefined)
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (
+        fresh_style.colormap_normalize.vmin,
+        fresh_style.colormap_normalize.vmax,
+    )
+
+
+def test_matrix_report_with_mixed_values() -> None:
+    """
+    Test that the text report renders matrices with values that are not numbers.
+    """
+    out = StringIO()
+    values = np.array([[1, None], ["x", 2.5]], dtype=object)
+    MatrixDrawer(style=MatrixReportStyle(out=out)).draw(
+        data=Matrix(values), title="Test"
+    )
+    assert "x" in out.getvalue()

@@ -357,6 +357,23 @@ def test_make_expression_numpy_scalars() -> None:
         assert type(expression.value_) in (bool, int, float, complex, str, bytes)
 
 
+def test_make_expression_numpy_scalars_without_python_equivalent() -> None:
+    """
+    Test that numpy scalars without an equivalent Python type are kept as they are.
+
+    For ``np.longdouble`` and ``np.clongdouble``, ``item()`` returns a numpy scalar
+    again to preserve the precision.
+    """
+    for value in [np.longdouble(1.5), np.clongdouble(1 + 2j)]:
+        expression = make_expression(value)
+        assert isinstance(expression, Lit)
+        assert expression.value_ == value
+        assert type(expression.value_) is type(value)
+
+    expression = make_expression([np.longdouble(2.5)])
+    assert isinstance(expression, ListLiteral)
+
+
 class _Unsupported:
     """
     An object that has no expression representation.
