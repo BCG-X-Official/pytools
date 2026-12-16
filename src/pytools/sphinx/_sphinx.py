@@ -114,10 +114,10 @@ class SphinxCallback(metaclass=ABCMeta):
         listener_id: int
 
         if priority is None:
-            listener_id = app.connect(event=self.event, callback=self)
+            listener_id = int(app.connect(event=self.event, callback=self))
         else:
-            listener_id = app.connect(
-                event=self.event, callback=self, priority=priority
+            listener_id = int(
+                app.connect(event=self.event, callback=self, priority=priority)
             )
 
         self._app = app

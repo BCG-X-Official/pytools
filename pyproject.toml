@@ -92,7 +92,7 @@ typing_inspect = "~=0.7"
 typing_extensions = "~=4.3"
 
 [tool.black]
-required-version = '26.10.1'
+required-version = '26.12.0'
 line-length = 88
 target_version = ['py311']
 include = '\.pyi?$'
