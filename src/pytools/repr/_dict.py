@@ -10,7 +10,7 @@ import logging
 from abc import ABCMeta
 from collections.abc import Iterable, Mapping
 from importlib import import_module
-from typing import Any, Self, TypeVar, final
+from typing import Any, Self, final
 
 from typing_extensions import TypeAliasType
 
@@ -24,14 +24,6 @@ __all__ = [
     "HasDictRepr",
     "JsonLike",
 ]
-
-#
-# Type variables
-#
-
-
-T_Class = TypeVar("T_Class", bound="HasDictRepr")
-
 
 #
 # Constants
