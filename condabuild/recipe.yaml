@@ -24,6 +24,7 @@ requirements:
     - pandas          ${{ env.get('FACET_V_PANDAS') }}
     - python          ${{ env.get('FACET_V_PYTHON') }}
     - scipy           ${{ env.get('FACET_V_SCIPY') }}
+    - typing_extensions ${{ env.get('FACET_V_TYPING_EXTENSIONS') }}
     - typing_inspect  ${{ env.get('FACET_V_TYPING_INSPECT') }}
 
 tests:
@@ -40,6 +41,9 @@ tests:
   - requirements:
       run:
         - pytest ~= 8.2
+        # tox.ini sets the coverage report options of pytest, which only pytest-cov
+        # recognizes
+        - pytest-cov ~= 6.2
     script:
       env:
         # the test environment does not inherit the environment of the build
