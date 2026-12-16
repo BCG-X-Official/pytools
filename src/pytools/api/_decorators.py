@@ -6,7 +6,7 @@ import logging
 import re
 import textwrap
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from pytools.api._alltracker import AllTracker
 
@@ -202,10 +202,12 @@ def _get_docstring(obj: Any) -> str:
 
     docstring: str
 
+    # cast the docstrings, which are of type Any, to keep the declared type of the
+    # variable
     try:
-        docstring = obj.__func__.__doc__
+        docstring = cast(str, obj.__func__.__doc__)
     except AttributeError:
-        docstring = obj.__doc__
+        docstring = cast(str, obj.__doc__)
 
     return docstring
 
