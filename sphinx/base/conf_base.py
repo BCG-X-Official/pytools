@@ -9,9 +9,9 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import functools
 import logging
-import os
 import shutil
 import sys
+from pathlib import Path
 from typing import Any
 
 from make_util import get_package_version
@@ -21,9 +21,9 @@ logging.basicConfig(level=logging.INFO)
 _log = logging.getLogger(name=__name__)
 
 # this is the directory that contains all required repos
-_dir_conf_base = os.path.dirname(os.path.abspath(__file__))
-_dir_sphinx = os.path.dirname(_dir_conf_base)
-_dir_src = os.path.join(os.path.dirname(_dir_sphinx), "src")
+_dir_conf_base = Path(__file__).absolute().parent
+_dir_sphinx = _dir_conf_base.parent
+_dir_src = _dir_sphinx.parent / "src"
 
 
 # noinspection PyShadowingNames
@@ -38,9 +38,7 @@ def set_config(
     Add required modules to the python path, and set custom configuration options.
     """
     globals_["project"] = project
-    globals_["version"] = str(
-        get_package_version(package_path=os.path.join(_dir_src, project))
-    )
+    globals_["version"] = str(get_package_version(package_path=_dir_src / project))
 
     if html_logo:
         globals_["html_logo"] = html_logo
@@ -49,7 +47,8 @@ def set_config(
     if intersphinx_mapping:
         _update_intersphinx_mapping(intersphinx_mapping)
 
-    module_path = _dir_src
+    # sys.path entries must be strings
+    module_path = str(_dir_src)
     if module_path not in sys.path:
         # noinspection PyUnboundLocalVariable
         sys.path.insert(0, module_path)
@@ -195,10 +194,9 @@ html_context = {"default_mode": "light"}
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 # only reference the project's own static folder if it exists
-html_static_path = [
-    p for p in ["_static"] if os.path.isdir(os.path.join(_dir_sphinx, "source", p))
-]
-html_logo = os.path.join("_static", "gamma_logo.jpg")
+# Sphinx expects configuration values of type str
+html_static_path = [p for p in ["_static"] if (_dir_sphinx / "source" / p).is_dir()]
+html_logo = str(Path("_static", "gamma_logo.jpg"))
 
 # Class documentation to include docstrings both global to the class, and from __init__
 autoclass_content = "both"
@@ -264,20 +262,20 @@ def _connect_callbacks(app: Sphinx) -> None:
 
 def _add_custom_css_and_js(app: Sphinx) -> None:
     # add custom css and js files, and copy them to the build/html/_static folder
-    css_rel_paths = [os.path.join("css", "gamma.css")]
-    js_rel_paths = [os.path.join("js", "gamma.js"), os.path.join("js", "versions.js")]
+    css_rel_paths = [Path("css", "gamma.css")]
+    js_rel_paths = [Path("js", "gamma.js"), Path("js", "versions.js")]
 
     for css in css_rel_paths:
-        app.add_css_file(filename=css)
+        app.add_css_file(filename=str(css))
 
     for js in js_rel_paths:
-        app.add_js_file(filename=js)
+        app.add_js_file(filename=str(js))
 
-    src_root = os.path.join(_dir_sphinx, "base", "_static")
-    dst_html = os.path.join(_dir_sphinx, "build", "html", "_static")
+    src_root = _dir_sphinx / "base" / "_static"
+    dst_html = _dir_sphinx / "build" / "html" / "_static"
     for rel_path in css_rel_paths + js_rel_paths:
-        dst_dir = os.path.join(dst_html, os.path.dirname(rel_path))
-        os.makedirs(dst_dir, exist_ok=True)
-        src_file = os.path.join(src_root, rel_path)
+        dst_dir = dst_html / rel_path.parent
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        src_file = src_root / rel_path
         print(f"copying {src_file} to {dst_dir}")
         shutil.copy(src=src_file, dst=dst_dir)

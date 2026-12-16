@@ -4,26 +4,33 @@
 Utility functions for sphinx and package builds.
 """
 
+# make.py imports this module, and the projects that share make.py run it with the
+# Python version of their own build matrix, which can be older than the Python
+# versions supported by pytools; postponed evaluation of annotations keeps the type
+# hints below compatible with Python 3.9
+from __future__ import annotations
+
 import os
 import re
 import sys
+from pathlib import Path
 
 from packaging import version as pkg_version
 
 RE_VERSION_DECLARATION = re.compile(r"\b__version__\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
 
 
-def get_package_version(package_path: str) -> pkg_version.Version:
+def get_package_version(package_path: str | os.PathLike[str]) -> pkg_version.Version:
     """
     Retrieve the package version for the project from ``__init__.py``.
 
     :param package_path: the root directory of the package
     """
-    init_path = os.path.abspath(os.path.join(package_path, "__init__.py"))
+    init_path = Path(package_path, "__init__.py").absolute()
 
     print(f"Retrieving package version from {init_path}", file=sys.stderr)
 
-    with open(init_path) as init_file:
+    with init_path.open() as init_file:
         init_lines = init_file.readlines()
 
     matches = {

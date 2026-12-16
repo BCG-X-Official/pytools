@@ -180,19 +180,13 @@ ban-relative-imports = "parents"
 # the Sphinx events they handle, which we cannot change
 "src/pytools/sphinx/_sphinx.py" = ["PLR0917", "FBT001"]
 
-# PTH (use pathlib instead of os.path): the build scripts below are shared with sklearndf
-# and facet, which download sphinx/base at build time and reuse make.py through a sibling
-# checkout; their paths flow into environment variables, sys.path and subprocess
-# arguments as strings, so converting them to pathlib needs to be coordinated across
-# all three projects
-#
 # T201 (print): the build scripts are command-line tools that report progress, usage and
 # errors on stdout/stderr
 #
 # INP001 (implicit-namespace-package): the folders under sphinx/ hold standalone scripts
 # that are run directly or downloaded by other projects, and must not become packages
-"make.py" = ["PTH", "T201"]
-"sphinx/**" = ["PTH", "T201", "INP001"]
+"make.py" = ["T201"]
+"sphinx/**" = ["T201", "INP001"]
 
 [tool.ruff.lint.isort]
 known-local-folder = ["pytools", "test"]

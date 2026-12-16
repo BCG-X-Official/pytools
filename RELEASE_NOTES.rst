@@ -24,6 +24,8 @@ Python |nbsp| 3.11.
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage
+- BUILD: the build scripts shared with *sklearndf* and *facet* (``make.py`` and
+  ``sphinx/base``) now use :mod:`pathlib` instead of :mod:`os.path`
 - FIX: the Sphinx extension no longer mistakes the first annotated parameter of a
   method for ``self`` if ``self`` has no annotation; type variables in such
   signatures are now resolved against the class hierarchy instead of being replaced

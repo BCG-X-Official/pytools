@@ -54,28 +54,27 @@ def run_make(*, branch: str, working_directory: str) -> None:
             self.branch = branch
 
         def run(self) -> None:
-            import os
             import sys
+            from pathlib import Path
 
             for file_location in self.FILES_TO_LOAD:
                 self._load_file(*file_location)
 
-            make_path = os.path.realpath(
-                os.path.join(working_directory, *self.PATH_MAKE_BASE)
-            )
+            # sys.path entries must be strings
+            make_path = str(Path(working_directory, *self.PATH_MAKE_BASE).resolve())
             if make_path not in sys.path:
                 sys.path.insert(0, make_path)
 
         def _load_file(self, path: list[str], filename: str) -> None:
-            import os
             import time
+            from pathlib import Path
             from urllib import request
 
-            target_path = os.path.join(working_directory, *path)
-            target_file = os.path.join(target_path, filename)
+            target_path = Path(working_directory, *path)
+            target_file = target_path / filename
             if (
-                os.path.exists(target_file)
-                and os.path.getmtime(target_file) > time.time() - self.CACHE_LIFESPAN
+                target_file.exists()
+                and target_file.stat().st_mtime > time.time() - self.CACHE_LIFESPAN
             ):
                 # no need to refresh the file
                 return
@@ -89,9 +88,8 @@ def run_make(*, branch: str, working_directory: str) -> None:
             with request.urlopen(url) as response:  # noqa: S310
                 file_content = response.read()
 
-            os.makedirs(target_path, exist_ok=True)
-            with open(target_file, "wb") as f:
-                f.write(file_content)
+            target_path.mkdir(parents=True, exist_ok=True)
+            target_file.write_bytes(file_content)
 
     Bootstrapper(branch).run()
     from make_base import make

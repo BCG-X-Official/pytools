@@ -18,23 +18,21 @@ import sys
 import warnings
 import xml.etree.ElementTree as ET
 from abc import ABCMeta, abstractmethod
-from collections.abc import Collection, Iterator, Mapping
-from glob import glob
+from collections.abc import Collection, Mapping
 from http import HTTPStatus
+from pathlib import Path
 from traceback import print_exc
-from typing import Any, cast
+from typing import Any
 from urllib import request
 from urllib.error import HTTPError
 
 import toml
 from packaging.version import Version
 
-SCRIPT_DIR = os.path.abspath(os.path.dirname(__file__))
+SCRIPT_DIR = Path(__file__).absolute().parent
 
-sys.path.insert(
-    0,
-    os.path.normpath(os.path.join(SCRIPT_DIR, "sphinx", "base")),
-)
+# sys.path entries must be strings
+sys.path.insert(0, str(SCRIPT_DIR / "sphinx" / "base"))
 # noinspection PyUnresolvedReferences
 from make_util import get_package_version  # noqa: E402
 
@@ -68,8 +66,8 @@ DEP_MIN = "min"
 DEP_MAX = "max"
 KNOWN_DEPENDENCY_TYPES = {DEP_DEFAULT, DEP_MIN, DEP_MAX}
 
-CONDA_BUILD_PATH_SUFFIX = os.path.join("dist", "conda")
-TOX_BUILD_PATH_SUFFIX = os.path.join("dist", "tox")
+CONDA_BUILD_PATH_SUFFIX = Path("dist", "conda")
+TOX_BUILD_PATH_SUFFIX = Path("dist", "tox")
 
 PKG_PYTHON = "python"
 
@@ -108,13 +106,13 @@ class Builder(metaclass=ABCMeta):
         # add the project roots path to the environment as a URI
 
         os.environ[FACET_PATH_URI_ENV] = (
-            f"file://{request.pathname2url(projects_root_path)}"
+            f"file://{request.pathname2url(str(projects_root_path))}"
         )
 
         # determine the package version of the project
 
-        project_root_path = os.path.abspath(os.path.join(projects_root_path, project))
-        src_root_path = os.path.join(project_root_path, "src", project)
+        project_root_path = (projects_root_path / project).absolute()
+        src_root_path = project_root_path / "src" / project
 
         package_version = str(get_package_version(package_path=src_root_path))
 
@@ -154,26 +152,24 @@ class Builder(metaclass=ABCMeta):
 
     @property
     @abstractmethod
-    def build_path_suffix(self) -> str:
+    def build_path_suffix(self) -> Path:
         """
         The path of the build output folder, relative to the root folder of the project.
         """
 
-    def make_build_path(self) -> str:
+    def make_build_path(self) -> Path:
         """
         Return the target build path for Conda or Tox build.
         """
-        return os.path.abspath(
-            os.path.join(
-                os.environ[FACET_PATH_ENV], self.project, self.build_path_suffix
-            )
-        )
+        return (
+            Path(os.environ[FACET_PATH_ENV], self.project) / self.build_path_suffix
+        ).absolute()
 
-    def make_local_pypi_index_path(self) -> str:
+    def make_local_pypi_index_path(self) -> Path:
         """
         Return the path of the local PyPi index for the given project.
         """
-        return os.path.join(self.make_build_path(), "simple")
+        return self.make_build_path() / "simple"
 
     def get_pyproject_toml(self) -> Mapping[str, Any]:
         """
@@ -182,11 +178,11 @@ class Builder(metaclass=ABCMeta):
         if self.pyproject_toml is not None:
             return self.pyproject_toml
 
-        pyproject_toml_path = os.path.join(
+        pyproject_toml_path = Path(
             os.environ[FACET_PATH_ENV], self.project, "pyproject.toml"
         )
         log(f"Reading build configuration from {pyproject_toml_path}")
-        with open(pyproject_toml_path) as f:
+        with pyproject_toml_path.open() as f:
             self.pyproject_toml = pyproject_toml = toml.load(f)
 
         return pyproject_toml
@@ -480,7 +476,7 @@ class CondaBuilder(Builder):
         """  # noqa: D205
         super().__init__(project, dependency_type)
 
-        if " " in self.projects_root_path:
+        if " " in str(self.projects_root_path):
             warnings.warn(
                 f"The build base path '{self.projects_root_path}' contains spaces – "
                 f"this causes issues with conda-build. "
@@ -497,7 +493,7 @@ class CondaBuilder(Builder):
         return B_CONDA
 
     @property
-    def build_path_suffix(self) -> str:
+    def build_path_suffix(self) -> Path:
         """
         The path of the conda build output folder, relative to the project root.
         """
@@ -520,12 +516,12 @@ class CondaBuilder(Builder):
         build_path = self.make_build_path()
         # purge pre-existing build directories
         package_dist_name = self.get_package_dist_name()
-        for obsolete_folder in glob(os.path.join(build_path, f"{package_dist_name}_*")):
+        for obsolete_folder in build_path.glob(f"{package_dist_name}_*"):
             log(f"Clean: Removing obsolete conda-build folder at: {obsolete_folder}")
             shutil.rmtree(obsolete_folder, ignore_errors=True)
 
         # remove broken packages
-        shutil.rmtree(os.path.join(build_path, "broken"), ignore_errors=True)
+        shutil.rmtree(build_path / "broken", ignore_errors=True)
 
     # overrides Builder.build(); conda-build reads the dependencies from the exposed
     # environment variables instead of the mapping; typing_extensions.override is not
@@ -538,13 +534,15 @@ class CondaBuilder(Builder):
             dependencies that have been exposed as environment variables
         """
         build_path = self.make_build_path()
-        export_environment_variable(name=CONDA_BUILD_PATH_ENV, value=build_path)
+        # environment variables and command line arguments (and shlex.join) take
+        # strings, not paths
+        export_environment_variable(name=CONDA_BUILD_PATH_ENV, value=str(build_path))
 
-        recipe_path = os.path.abspath(
-            os.path.join(os.environ[FACET_PATH_ENV], self.project, "condabuild")
-        )
+        recipe_path = Path(
+            os.environ[FACET_PATH_ENV], self.project, "condabuild"
+        ).absolute()
 
-        os.makedirs(build_path, exist_ok=True)
+        build_path.mkdir(parents=True, exist_ok=True)
 
         # We load packages from the following channels:
         channels = [
@@ -558,9 +556,9 @@ class CondaBuilder(Builder):
             "build",
             *(arg for channel in channels for arg in ("-c", channel)),
             "--output-dir",
-            build_path,
+            str(build_path),
             "--recipe",
-            recipe_path,
+            str(recipe_path),
         ]
 
         # Run the build command
@@ -597,7 +595,7 @@ class ToxBuilder(Builder):
         return B_TOX
 
     @property
-    def build_path_suffix(self) -> str:
+    def build_path_suffix(self) -> Path:
         """
         The path of the tox build output folder, relative to the project root.
         """
@@ -633,11 +631,11 @@ class ToxBuilder(Builder):
         """
         tox_env = "py3" if self.dependency_type == DEP_DEFAULT else "py3-custom-deps"
 
-        original_dir = os.getcwd()
+        original_dir = Path.cwd()
 
         try:
             build_path = self.make_build_path()
-            os.makedirs(build_path, exist_ok=True)
+            build_path.mkdir(parents=True, exist_ok=True)
             os.chdir(build_path)
 
             # create a copy of tox.ini, removing all lines that reference
@@ -654,7 +652,7 @@ class ToxBuilder(Builder):
             export_environment_variable("FACET_PYTHON_EXECUTABLE", python_exec)
 
             # run tox
-            build_cmd = ["tox", "-c", path_tox_ini, "-e", tox_env, "-v"]
+            build_cmd = ["tox", "-c", str(path_tox_ini), "-e", tox_env, "-v"]
             log(f"Build Command: {shlex.join(build_cmd)}")
             # the command and its arguments are composed from our own build
             # configuration, not from external input; the executable is looked up on
@@ -668,28 +666,27 @@ class ToxBuilder(Builder):
 
             pypi_index_path = self.make_local_pypi_index_path()
             project_dist_name = self.get_package_dist_name()
-            project_repo_path = os.path.join(pypi_index_path, project_dist_name)
-            project_index_html_path = os.path.join(project_repo_path, "index.html")
-            os.makedirs(project_repo_path, exist_ok=True)
+            project_repo_path = pypi_index_path / project_dist_name
+            project_index_html_path = project_repo_path / "index.html"
+            project_repo_path.mkdir(parents=True, exist_ok=True)
 
             package_glob = f"{project_dist_name}-*.tar.gz"
 
-            # copy all relevant packages into the index subfolder
-            for package in glob(package_glob):
+            # copy all relevant packages from the build path (the current working
+            # directory) into the index subfolder
+            for package in build_path.glob(package_glob):
                 shutil.copy(package, project_repo_path)
 
             # remove index.html, if exists already
-            if os.path.exists(project_index_html_path):
-                os.remove(project_index_html_path)
+            project_index_html_path.unlink(missing_ok=True)
 
             # create an index.html with entries for all existing packages
             package_file_links = [
-                f"<a href='{os.path.basename(package)}'>{os.path.basename(package)}</a>"
-                f"<br/>"
-                for package in glob(os.path.join(project_repo_path, package_glob))
+                f"<a href='{package.name}'>{package.name}</a><br/>"
+                for package in project_repo_path.glob(package_glob)
             ]
             # store index.html
-            with open(project_index_html_path, "w") as f:
+            with project_index_html_path.open("w") as f:
                 f.writelines(package_file_links)
 
             log(f"Local PyPi Index created at: {pypi_index_path}")
@@ -697,7 +694,7 @@ class ToxBuilder(Builder):
         finally:
             os.chdir(original_dir)
 
-    def _patch_tox_ini(self, exposed_version_variables: Collection[str]) -> str:
+    def _patch_tox_ini(self, exposed_version_variables: Collection[str]) -> Path:
         """
         Remove all lines from tox.ini that reference unexported environment variables.
 
@@ -705,17 +702,13 @@ class ToxBuilder(Builder):
             been exposed as environment variables
         :return: the path to the resulting temporary tox.ini file
         """
-        tox_ini_dir = os.path.join(os.environ[FACET_PATH_ENV], self.project)
+        tox_ini_dir = Path(os.environ[FACET_PATH_ENV], self.project)
 
         # get the path to tox.ini
-        tox_ini_path = os.path.abspath(
-            os.path.join(tox_ini_dir, ToxBuilder.FILE_TOX_INI)
-        )
+        tox_ini_path = (tox_ini_dir / ToxBuilder.FILE_TOX_INI).absolute()
 
         # create a temporary copy of tox.ini, with the prefix "tmp_" in the filename
-        tox_ini_tmp_path = os.path.abspath(
-            os.path.join(tox_ini_dir, ToxBuilder.FILE_TOX_INI_TMP)
-        )
+        tox_ini_tmp_path = (tox_ini_dir / ToxBuilder.FILE_TOX_INI_TMP).absolute()
 
         # get the list of all environment variables starting with the facet prefix
         print(
@@ -728,7 +721,7 @@ class ToxBuilder(Builder):
         # has not been exported
 
         removed_lines: list[str] = []
-        with open(tox_ini_path) as f_in, open(tox_ini_tmp_path, "w") as f_out:
+        with tox_ini_path.open() as f_in, tox_ini_tmp_path.open("w") as f_out:
             for line in f_in:
                 # get all environment variables referenced in the line
                 # these use the tox.ini `{env:` syntax and start with the
@@ -762,7 +755,7 @@ class ToxBuilder(Builder):
         return tox_ini_tmp_path
 
 
-def get_projects_root_path() -> str:
+def get_projects_root_path() -> Path:
     """
     Get the path of the folder that contains the working directories of the projects.
 
@@ -772,11 +765,10 @@ def get_projects_root_path() -> str:
     :return: the path of the projects root folder
     """
     if os.environ.get(FACET_PATH_ENV):
-        facet_path = os.environ[FACET_PATH_ENV]
-    else:
-        facet_path = os.path.abspath(os.path.join(SCRIPT_DIR, os.pardir))
-        export_environment_variable(name=FACET_PATH_ENV, value=facet_path)
+        return Path(os.environ[FACET_PATH_ENV])
 
+    facet_path = SCRIPT_DIR.parent
+    export_environment_variable(name=FACET_PATH_ENV, value=str(facet_path))
     return facet_path
 
 
@@ -786,10 +778,7 @@ def get_known_projects() -> set[str]:
 
     :return: the names of the folders in the projects root folder
     """
-    dir_entries: Iterator[os.DirEntry] = cast(
-        "Iterator[os.DirEntry]", os.scandir(get_projects_root_path())
-    )
-    return {dir_entry.name for dir_entry in dir_entries if dir_entry.is_dir()}
+    return {path.name for path in get_projects_root_path().iterdir() if path.is_dir()}
 
 
 def print_usage() -> None:

@@ -6,11 +6,12 @@ Configuration file for the Sphinx documentation builder.
 Receives majority of configuration from pytools conf_base.py
 """
 
-import os
 import sys
+from pathlib import Path
 
-_dir_base = os.path.join(os.path.dirname(os.path.dirname(__file__)), "base")
-sys.path.insert(0, _dir_base)
+_dir_base = Path(__file__).parent.parent / "base"
+# sys.path entries must be strings
+sys.path.insert(0, str(_dir_base))
 
 # conf_base can only be imported after the base folder was added to the path
 from conf_base import set_config  # noqa: E402
@@ -20,5 +21,6 @@ from conf_base import set_config  # noqa: E402
 set_config(
     globals(),
     project="pytools",
-    html_logo=os.path.join("_images", "gamma_pytools_logo.png"),
+    # Sphinx expects configuration values of type str
+    html_logo=str(Path("_images", "gamma_pytools_logo.png")),
 )

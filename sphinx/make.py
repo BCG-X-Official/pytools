@@ -5,13 +5,12 @@
 Make sphinx documentation using the makefile in pytools.
 """
 
-import os
 import sys
+from pathlib import Path
 
 if __name__ == "__main__":
-    sys.path.insert(
-        0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "base")
-    )
+    # sys.path entries must be strings
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "base"))
 
     from make_base import make
 
