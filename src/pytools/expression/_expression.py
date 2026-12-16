@@ -565,7 +565,14 @@ def _from_expression_repr(
 def _from_numpy_scalar(value: np.generic, element: _ElementConverter) -> Expression:
     # numpy scalars are not necessarily instances of the Python types they resemble,
     # e.g., np.int64 is not an int; convert them to the equivalent Python literals
-    return element(value.item())
+    item = value.item()
+    if isinstance(item, np.generic):
+        # item() returns another numpy scalar for np.longdouble and np.clongdouble to
+        # preserve their precision; render it as a literal to prevent infinite recursion
+        from .atomic import Lit
+
+        return Lit(item)  # type: ignore[type-var]
+    return element(item)
 
 
 def _from_literal(

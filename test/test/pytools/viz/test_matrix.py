@@ -4,6 +4,7 @@
 Tests for package pytools.viz.matrix.
 """
 
+import io
 from collections.abc import Iterator
 from typing import Any
 
@@ -24,6 +25,7 @@ from pytools.data import Matrix
 from pytools.viz.matrix import (
     MatrixDrawer,
     MatrixMatplotStyle,
+    MatrixReportStyle,
     PercentageMatrixMatplotStyle,
 )
 
@@ -351,3 +353,37 @@ def test_matrix_colors_degenerate_data(values: npt.NDArray[Any]) -> None:
     """
     _, ax = _draw_default(values)
     assert len(_cells(ax)) == 4
+
+
+def test_matrix_colors_ignore_infinite_values() -> None:
+    """
+    Test that the color range spans the finite values only.
+    """
+    style, _ = _draw_default(np.array([[1.0, 2.0, np.inf], [-np.inf, 3.0, np.nan]]))
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (1.0, 3.0)
+
+
+def test_matrix_colors_do_not_depend_on_the_previous_matrix() -> None:
+    """
+    Test that a style reused for a matrix without values forgets the previous range.
+    """
+    style, _ = _draw_default(VALUES)
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (1.0, 6.0)
+
+    previous_norm = style.colormap_normalize
+
+    MatrixDrawer(style=style).draw(data=Matrix(np.full((2, 2), np.nan)), title="Test")
+    assert style.colormap_normalize is not previous_norm
+    assert (style.colormap_normalize.vmin, style.colormap_normalize.vmax) == (0.0, 1.0)
+
+
+def test_matrix_report_with_non_numeric_values() -> None:
+    """
+    Test that mixed and nullable values can be rendered as a text report.
+    """
+    out = io.StringIO()
+    values = np.array([[1, None], ["a", 2.5]], dtype=object)
+    MatrixDrawer(style=MatrixReportStyle(out=out)).draw(
+        data=Matrix(values), title="Test"
+    )
+    assert "Test" in out.getvalue()

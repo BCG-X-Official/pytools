@@ -19,6 +19,7 @@ from collections.abc import (
 from collections.abc import AsyncIterable as AsyncIterable_typing
 from collections.abc import AsyncIterator as AsyncIterator_typing
 from collections.abc import Set as AbstractSet
+from types import NoneType
 from typing import Any, Generic, Never, TypeVar
 
 import pytest
@@ -466,6 +467,49 @@ def test_issubclass_generic_fixed_element_sequences(
     a sequence of integers; these element types are not part of the types themselves.
     """
     assert issubclass_generic(subclass, base) is expected
+
+
+@pytest.mark.parametrize(
+    ("subclass", "base", "expected"),
+    [
+        (list, list[Any], True),
+        (list, list[int], False),
+        (dict, dict[Any, Any], True),
+        (dict, dict[str, int], False),
+        (list, Sequence[Any], True),
+        (list, Sequence[int], False),
+    ],
+)
+def test_issubclass_generic_bare_generics(
+    subclass: type, base: object, *, expected: bool
+) -> None:
+    """
+    Test that the type arguments of bare generic classes count as ``Any``.
+    """
+    assert issubclass_generic(subclass, base) is expected
+
+
+class Item:
+    """The class that the forward references in the tests below refer to."""
+
+
+@pytest.mark.parametrize(
+    ("subclass", "expected"),
+    [
+        (tuple[None, None], [Sequence[NoneType]]),  # type: ignore[nonetype-type]
+        (tuple["Item", int], [Sequence[typing.Union["Item", int]]]),
+        (tuple[int, str], [Sequence[int | str]]),
+    ],
+)
+def test_get_generic_instance_tuples_with_none_and_forward_references(
+    subclass: type, expected: list[type]
+) -> None:
+    """
+    Test that the element type of a fixed-length tuple is built with ``Union``.
+
+    The ``|`` operator fails for ``None`` and for string forward references.
+    """
+    assert get_generic_instance(subclass, Sequence) == expected
 
 
 @pytest.mark.parametrize(

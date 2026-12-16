@@ -21,6 +21,10 @@ Python |nbsp| 3.11.
   worker processes on Python |nbsp| 3.11
 - BUILD: require :mod:`typing_extensions` |nbsp| 4.4 or later, which provides
   :func:`~typing_extensions.override`
+- BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py``, which is also
+  used to build the documentation of *sklearndf* and *facet*, now requires
+  *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
+  it no longer falls back to expanded type aliases with older versions
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage
@@ -55,7 +59,9 @@ Python |nbsp| 3.11.
   rather than a parenthesized expression; this also affects ``make_expression((1,))``
   and :class:`.TupleWithExpressionRepr`
 - FIX: :class:`.MatrixMatplotStyle` now scales the colors to the range of the matrix
-  values if no ``colormap_normalize`` is specified; previously, the limits of the
+  finite values if no ``colormap_normalize`` is specified; matrices with non-numeric
+  values, e.g., mixed or nullable data, have no value range and can still be rendered
+  as text reports; previously, the limits of the
   default ``Normalize`` object were set to 0 and 1 by the color bar, so all values
   above 1 were drawn in the same color; a specified ``colormap_normalize`` is used as
   it is
@@ -101,7 +107,8 @@ Python |nbsp| 3.11.
   identically but is a different expression, so it no longer compares equal to
   ``Lit(None)``, and numpy scalars are converted to the equivalent Python literals, so
   that numpy arrays render as ``array([1, 2])`` instead of
-  ``array([np.int64(1), np.int64(2)])``
+  ``array([np.int64(1), np.int64(2)])``; extended-precision scalars
+  (``np.longdouble``, ``np.clongdouble``) are rendered as numpy literals
 - API: the type hints of parameters that accept arbitrary objects, e.g., the operands
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted

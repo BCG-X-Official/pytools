@@ -6,10 +6,8 @@ Implementation of unions.
 
 from __future__ import annotations
 
-import functools
 import itertools
 import logging
-import operator
 import typing
 from collections.abc import (
     AsyncGenerator,
@@ -350,7 +348,7 @@ def _get_special_case_args(origin: type, args: tuple[Any, ...]) -> tuple[Any, ..
             # a tuple of variable length has a single element type
             return args[:1]
         # a tuple of fixed length is a sequence of the union of its element types
-        return (functools.reduce(operator.or_, args),)
+        return (typing.Union[args],)  # noqa: UP007 (`|` fails for None and str)
     return args
 
 
@@ -555,6 +553,9 @@ def _type_arguments_compatible(
         args: tuple[type, ...] = get_args(base_generic)
         # Get the type parameters of the base class
         base_params: tuple[TypeVar | EllipsisType, ...] = _get_origin_parameters(base)
+        if not args:
+            # a bare generic class, e.g., list, has the type arguments Any
+            args = (Any,) * len(base_params)
         # Get the type arguments of given base class
         base_args: tuple[type, ...] = get_args(base)
         # For each parameter and argument, check compatibility depending on the

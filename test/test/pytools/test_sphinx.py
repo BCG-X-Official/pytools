@@ -537,6 +537,30 @@ def test_rename_private_arguments() -> None:
     assert list(inspect.signature(function).parameters) == ["self", "__x", "y"]
 
 
+def test_rename_private_arguments_keyword_only_defaults() -> None:
+    """
+    Test that the defaults of keyword-only arguments follow the renamed arguments.
+
+    Otherwise, the signature shows the arguments as required, and calling the method
+    without them fails.
+    """
+
+    class Mangled:
+        # the double underscore is the subject of the test (name mangling)
+        def method(self, *, __x: int = 1, y: int = 2) -> int:
+            return __x + y
+
+    function = Mangled.method
+    assert function.__kwdefaults__ == {"_Mangled__x": 1, "y": 2}
+
+    _rename_private_arguments(function)
+
+    assert function.__kwdefaults__ == {"__x": 1, "y": 2}
+    parameters = inspect.signature(function).parameters
+    assert parameters["__x"].default == 1
+    assert Mangled().method() == 3
+
+
 def test_rename_private_arguments_public_names() -> None:
     """
     Test that methods without private names are left unchanged.

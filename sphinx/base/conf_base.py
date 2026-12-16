@@ -15,10 +15,15 @@ import sys
 from typing import Any
 
 from make_util import get_package_version
+from packaging import version as pkg_version
 from sphinx.application import Sphinx
 
 logging.basicConfig(level=logging.INFO)
 _log = logging.getLogger(name=__name__)
+
+# the oldest version of pytools that this configuration works with; it uses the
+# Sphinx extensions in pytools.sphinx.util, which are only available since this version
+_MIN_PYTOOLS_VERSION = pkg_version.Version("3.1")
 
 # this is the directory that contains all required repos
 _dir_conf_base = os.path.dirname(os.path.abspath(__file__))
@@ -55,6 +60,8 @@ def set_config(
         sys.path.insert(0, module_path)
         _log.info(f"added `{module_path}` to python paths")
 
+    _check_pytools_version()
+
     _document_type_aliases(globals_)
 
     # Update global variables
@@ -67,17 +74,26 @@ def _update_intersphinx_mapping(mapping: dict[str, tuple[str, str | None]]) -> N
     intersphinx_mapping.update(mapping)
 
 
+def _check_pytools_version() -> None:
+    # pytools is only importable after set_config() has added the package sources
+    # to the python path
+    import pytools  # noqa: PLC0415
+
+    # compare the release segment only, so that pre-releases of the minimum version,
+    # e.g., 3.1rc0, are accepted
+    installed = pkg_version.Version(pytools.__version__)
+    if installed.release < _MIN_PYTOOLS_VERSION.release:
+        msg = (
+            f"building the documentation requires pytools {_MIN_PYTOOLS_VERSION} or "
+            f"later, but version {installed} is installed"
+        )
+        raise RuntimeError(msg)
+
+
 def _document_type_aliases(globals_: dict[str, Any]) -> None:
     # Refer to the type aliases exported by the package by name in type hints, instead
-    # of expanding them. This requires a version of pytools that supports exported type
-    # aliases; otherwise, aliases are expanded in type hints.
-    try:
-        # pytools is only importable after set_config() has added the package
-        # sources to the python path
-        from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
-    except ImportError:
-        _log.info("type aliases will not be named: pytools version is too old")
-        return
+    # of expanding them
+    from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
 
     # Sphinx cannot cache configuration values that are functions, so we wrap the
     # formatter in a partial object

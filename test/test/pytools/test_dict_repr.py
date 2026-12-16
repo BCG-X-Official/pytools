@@ -199,6 +199,22 @@ def test_invalid_mapping_keys(invalid_key: object) -> None:
 
 
 @pytest.mark.parametrize(
+    argnames="invalid_payload", argvalues=[[], None, 1, "text", (1, 2)]
+)
+def test_invalid_dict_wrapper_payload(invalid_payload: object) -> None:
+    """
+    Test that a dict wrapper that does not hold a mapping is rejected.
+    """
+    with pytest.raises(ValueError, match="Expected a mapping"):
+        HasDictRepr.from_dict(
+            {
+                "cls": f"{__name__}.{C.__qualname__}",
+                "params": {"data": {"dict": invalid_payload}},
+            }
+        )
+
+
+@pytest.mark.parametrize(
     argnames="invalid_value", argvalues=[b"bytes", bytearray(b"bytes")]
 )
 def test_invalid_bytes(invalid_value: object) -> None:

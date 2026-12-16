@@ -357,6 +357,23 @@ def test_make_expression_numpy_scalars() -> None:
         assert type(expression.value_) in (bool, int, float, complex, str, bytes)
 
 
+def test_make_expression_numpy_extended_precision() -> None:
+    """
+    Test that extended-precision numpy scalars become literals.
+
+    Their ``item()`` method returns another numpy scalar to preserve the precision,
+    so they must not be converted again, which would recurse infinitely.
+    """
+    for scalar in (np.longdouble(1.5), np.clongdouble(1 + 2j)):
+        expression = make_expression(scalar)
+        assert isinstance(expression, Lit)
+        assert expression.value_ == scalar
+
+        # also as elements of an array
+        array_expression = make_expression(np.array([scalar, scalar]))
+        assert str(array_expression) == f"array([{scalar!r}, {scalar!r}])"
+
+
 class _Unsupported:
     """
     An object that has no expression representation.

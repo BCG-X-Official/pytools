@@ -1206,7 +1206,12 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
         # rename the private names in the annotations, if there are any
         annotations: dict[str, Any] | None = getattr(obj, "__annotations__", None)
         if annotations is not None:
-            self._rename_annotations(annotations, private_prefix)
+            self._rename_keys(annotations, private_prefix)
+
+        # rename the private names of keyword-only arguments in their defaults
+        kwdefaults: dict[str, Any] | None = getattr(obj, "__kwdefaults__", None)
+        if kwdefaults is not None:
+            self._rename_keys(kwdefaults, private_prefix)
 
         # rename the private names of arguments and variables in the code object
         code: CodeType | None = getattr(obj, "__code__", None)
@@ -1244,9 +1249,7 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
         return name
 
     @classmethod
-    def _rename_annotations(
-        cls, annotations: dict[str, Any], private_prefix: str
-    ) -> None:
+    def _rename_keys(cls, annotations: dict[str, Any], private_prefix: str) -> None:
         for name, annotation in list(annotations.items()):
             public_name = cls._public_name(name, private_prefix)
             if public_name != name:
