@@ -22,15 +22,21 @@ pytest test/test/pytools/test_api.py                # one file
 pytest test/test/pytools/test_api.py::test_name -s  # one test
 ```
 
-Lint / format / type check (all run via pre-commit; hook versions are pinned in `.pre-commit-config.yaml`):
+Lint / format / type check. **Run these through pre-commit**, which uses the pinned hook versions from `.pre-commit-config.yaml` and its own isolated environments; the `pytools-develop` conda env does not necessarily contain `mypy`, and a ruff/mypy from elsewhere may differ from the pinned versions:
 
 ```sh
-pre-commit run --all-files
-ruff check src test       # lint (select = ALL, minus rules that conflict with other rules; config in pyproject.toml)
+pre-commit run --all-files            # all hooks: ruff-check, ruff-format, file checks, mypy
+pre-commit run mypy --all-files       # a single hook by id (ruff-check, ruff-format, mypy, ...)
+pre-commit run --files path/a.py ...  # all hooks, only for the given files
+```
+
+The hooks wrap these tools; invoke them directly only if pre-commit is unavailable (config is in `pyproject.toml`):
+
+```sh
+ruff check src test       # lint (select = ALL, minus rules that conflict with other rules)
 ruff format src test      # formatter, line length 88
 mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
 ```
-
 Build (wrapper around rattler-build / tox that exports the `pyproject.toml` dependency matrices as `FACET_V_*` env vars):
 
 ```sh
