@@ -84,6 +84,8 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 
 `3.1.x` is a protected branch: merging requires an approval (or admin override).
 
+**Merging PRs.** PRs into the baseline branch are **squash-merged**, so the PR title and description become the commit message: write the description as a self-contained summary of the change, not as a guide to the individual commits. The only exception is the release: the `dev/<version>` -> `release/<version>` PR is merged with a merge commit (step 4 above). Merged PR branches are deleted automatically.
+
 ## Conventions
 
 - Docstrings use Sphinx/reST (`:param x:`, `:return:`), and cross-reference via `:class:`/`:func:` roles; the API docs are generated from them.
