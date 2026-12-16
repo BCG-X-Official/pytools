@@ -97,4 +97,3 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 - Docstrings use Sphinx/reST (`:param x:`, `:return:`), and cross-reference via `:class:`/`:func:` roles; the API docs are generated from them.
 - Release notes are in `RELEASE_NOTES.rst`.
 - Issues are managed on GitHub (`BCG-X-Official/pytools`), not in Jira: create and refer to issues there, e.g. with `gh issue create --repo BCG-X-Official/pytools --body-file ...`. Use `--body-file` and avoid writing `#<number>` for anything that is not a real issue or PR of the repository, since GitHub turns it into a link.
-- `.claude/` contains a project workflow (commands/skills for spec -> plan -> implement, Jira, PRs) and a coding-standards pack under `.claude/context/coding-standards/`; consult it via the `coding-standards` skill when asked to follow house standards.
