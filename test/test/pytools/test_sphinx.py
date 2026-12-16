@@ -423,7 +423,12 @@ def _class_name_with_generics(
         ),
         (
             int | str,
-            ":obj:`~types.UnionType` [:class:`int`, :class:`str`]",
+            # from Python 3.14, int | str is a typing.Union; before, a types.UnionType
+            (
+                ":obj:`~typing.Union` [:class:`int`, :class:`str`]"
+                if sys.version_info >= (3, 14)
+                else ":obj:`~types.UnionType` [:class:`int`, :class:`str`]"
+            ),
         ),
         (
             # typing.Optional is the type expression under test, not a style choice
