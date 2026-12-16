@@ -99,6 +99,17 @@ Branch rules (GitHub rulesets, repo settings > Rules) for `3.0.x` and other `*.*
 - `*.*.x [admin exceptions]` adds 1 approving review, code-owner review, resolved review threads and linear history. The repository Admin role is exempt from this ruleset (bypass mode "exempt", so the merge button works without a separate bypass step), so repo admins can merge without approval; maintainers and non-admin org owners are not exempt. `*.*.x [all]` still applies to admins, so merges remain PR-only and squash-only.
 - `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed), which is why step 4 can use a merge commit.
 
+**Catching up from a previous minor or major version.** Fixes land on the older baseline branch first (e.g. `3.0.x`) and must then be carried forward into the newer one (e.g. `3.1.x`). Do this with a real **merge commit**, not a squash or cherry-picks: a squash merge records no link to the older branch, so the same commits show up as missing again at the next catch-up and the conflict resolutions are repeated. Squash-only rules make this a repo-admin task, because a merge commit is blocked by the rulesets above. Procedure (done for `3.0.x` -> `3.1.x`, PR #397):
+
+1. Create a branch from the newer baseline, merge the older one into it, resolve conflicts, run the tests, push, and open a PR into the newer baseline: `git switch -c merge/3.0.x-into-3.1.x origin/3.1.x`, `git merge origin/3.0.x`. Wait until all required checks pass.
+2. Back up both `*.*.x` rulesets (`gh api repos/BCG-X-Official/pytools/rulesets/<id>`; ids from `gh api repos/BCG-X-Official/pytools/rulesets`), so that they can be restored exactly.
+3. Temporarily relax **both** rulesets: add `merge` to `allowed_merge_methods` of the `pull_request` rule in `*.*.x [all]` and in `*.*.x [admin exceptions]`, and remove the `required_linear_history` rule from `*.*.x [admin exceptions]`. This combination is the one that worked; with the allowed methods relaxed but linear history still required, GitHub rejects the merge with "Merge commits are not allowed on this repository", and a bypass actor on `*.*.x [all]` does not help (the changes were not tested individually beyond that, so keep all three). No bypass actor is needed.
+4. Merge as a repo admin with a merge commit: `gh pr merge <PR> --merge --admin`.
+5. **Restore both rulesets immediately** from the backup (`gh api -X PUT .../rulesets/<id> --input <file>`, with only `name`, `target`, `enforcement`, `conditions`, `rules` and `bypass_actors` in the file) and check with `gh api repos/BCG-X-Official/pytools/rules/branches/<branch>` that the rules are back to squash-only with linear history. While the rules are relaxed, nobody should merge anything else into a `*.*.x` branch.
+6. Check that the older branch is now an ancestor of the newer one: `git merge-base --is-ancestor origin/3.0.x origin/3.1.x`. The PR branch is deleted automatically.
+
+Take the route above only for catch-up merges. Ordinary PRs into any baseline branch stay squash-merged.
+
 ## Conventions
 
 - Docstrings use Sphinx/reST (`:param x:`, `:return:`), and cross-reference via `:class:`/`:func:` roles; the API docs are generated from them.
