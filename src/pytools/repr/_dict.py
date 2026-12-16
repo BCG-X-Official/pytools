@@ -10,7 +10,7 @@ import logging
 from abc import ABCMeta
 from collections.abc import Iterable, Mapping
 from importlib import import_module
-from typing import Any, Self, TypeAlias, TypeVar, final
+from typing import Any, Self, TypeAlias, final
 
 from pytools.api import AllTracker, get_init_params, inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
@@ -22,14 +22,6 @@ __all__ = [
     "HasDictRepr",
     "JsonLike",
 ]
-
-#
-# Type variables
-#
-
-
-T_Class = TypeVar("T_Class", bound="HasDictRepr")
-
 
 #
 # Constants

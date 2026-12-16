@@ -130,11 +130,11 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             **kwargs,
         )
 
-        # super().start_drawing() has verified that these arguments are not None
-        leaf_label = cast("str", leaf_label)
-        distance_label = cast("str", distance_label)
-        max_distance = cast("float", max_distance)
-        leaf_names = cast("Sequence[str]", leaf_names)
+        # super().start_drawing() has already rejected None arguments; we check again
+        # for the arguments we use, so that this method does not depend on it
+        if max_distance is None or leaf_names is None:
+            msg = "args max_distance and leaf_names must not be None"
+            raise ValueError(msg)
 
         colorbar = self.colorbar
         if colorbar is None:
@@ -489,8 +489,11 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         """
         super().start_drawing(title=title, leaf_names=leaf_names, **kwargs)
 
-        # super().start_drawing() has verified that arg leaf_names is not None
-        leaf_names = cast("Sequence[str]", leaf_names)
+        # super().start_drawing() has already rejected None arguments; we check again
+        # so that this method does not depend on it
+        if leaf_names is None:
+            msg = "arg leaf_names must not be None"
+            raise ValueError(msg)
 
         self._label_width = min(
             self.max_label_width,

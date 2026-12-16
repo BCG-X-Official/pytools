@@ -40,7 +40,6 @@ __all__ = [
 #
 
 T = TypeVar("T")
-T_JobRunner = TypeVar("T_JobRunner", bound="JobRunner")
 T_Job_Result = TypeVar("T_Job_Result")
 T_Queue_Result = TypeVar("T_Queue_Result")
 
