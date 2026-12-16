@@ -15,6 +15,9 @@ Python 3.10, and drops support for Python versions.
 ~~~~~~~~~~~~~~~
 
 - BUILD: the conda package now declares its dependency on :mod:`typing_extensions`
+- FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
+  matrix contains infinite values, including in float32 data; they are now drawn with
+  the colors at the ends of the color range
 
 *pytools* 3.0.3
 ~~~~~~~~~~~~~~~

@@ -178,9 +178,19 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         row_bounds = -np.array([0, *weights_rows]).cumsum()
         column_bounds = np.array([0, *weights_columns]).cumsum()
 
-        # calculate the colors based on the data
+        # Calculate the colors based on the data. Infinite values get the colors at
+        # the ends of the color range: replacing them with the largest float values
+        # would overflow in the color map. We promote the data to float64 first, since
+        # np.nan_to_num keeps the dtype and the limits of the normalization may not be
+        # representable as float32.
+        norm = self.colormap_normalize
         cell_colors = self.color_for_value(
-            np.nan_to_num(data.ravel(), nan=self.nan_substitute)
+            np.nan_to_num(
+                data.ravel().astype(np.float64, copy=False),
+                nan=self.nan_substitute,
+                posinf=norm.vmax if norm.vmax is not None else np.finfo(float).max,
+                neginf=norm.vmin if norm.vmin is not None else np.finfo(float).min,
+            )
         ).reshape((*data.shape, 4))
 
         # define hatch parameters
