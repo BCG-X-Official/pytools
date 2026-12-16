@@ -451,15 +451,15 @@ def issubclass_generic(subclass: object, base: object) -> bool:
     subclass = _normalize_type(subclass)
     base = _normalize_type(base)
 
-    # Get the non-generic origin of the base class
-    base_origin = _get_origin_type(
+    # Validate the base class and get its non-generic origin
+    base_type, base_origin = _resolve_type_like(
         base,
         expected="arg 2 must be a type, type-like, or tuple of types or type-likes",
     )
 
     # If the non-generic origin of the subclass is not a subclass of the non-generic
     # origin of the base class, the subclass cannot be a subclass of the base class
-    subclass_origin = _get_origin_type(
+    subclass_type, subclass_origin = _resolve_type_like(
         subclass, expected="arg 1 must be a type or type-like"
     )
     if not issubclass(subclass_origin, base_origin):
@@ -472,10 +472,9 @@ def issubclass_generic(subclass: object, base: object) -> bool:
             raise TypeError(msg)
         return True
 
-    # both are types or type-likes at this point, as verified above
     return _type_arguments_compatible(
-        _infer_generic_types(cast("type", subclass)),
-        _infer_generic_types(cast("type", base)),
+        _infer_generic_types(subclass_type),
+        _infer_generic_types(base_type),
         base_origin=base_origin,
     )
 
@@ -536,13 +535,15 @@ def _normalize_type(tp: object) -> object:
     return _replace_deprecated_type(tp)
 
 
-def _get_origin_type(tp: object, *, expected: str) -> type:
-    # get the non-generic origin of a type, or raise a TypeError if it is not a type
+def _resolve_type_like(tp: object, *, expected: str) -> tuple[type, type]:
+    # Verify that tp is a type or a type-like, i.e., a generic alias of a type such as
+    # list[int], and raise a TypeError otherwise. Return tp, annotated as a type as
+    # is the convention of this module for type-likes, and its non-generic origin.
     origin = get_origin(tp) or tp
     if not isinstance(origin, type):
         msg = f"isinstance_generic() {expected}, but got {tp!r}"
         raise TypeError(msg)
-    return origin
+    return cast("type", tp), origin
 
 
 def _type_arguments_compatible(

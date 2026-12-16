@@ -33,7 +33,6 @@ __all__ = ["Matrix"]
 # Type Variables
 #
 
-T_Matrix = TypeVar("T_Matrix", bound="Matrix[Any]")
 T_Number = TypeVar("T_Number", bound="np.number[Any]")
 
 #
