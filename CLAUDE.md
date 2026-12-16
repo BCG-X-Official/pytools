@@ -37,6 +37,7 @@ ruff check src test       # lint (select = ALL, minus rules that conflict with o
 ruff format src test      # formatter, line length 88
 mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
 ```
+
 Build (wrapper around rattler-build / tox that exports the `pyproject.toml` dependency matrices as `FACET_V_*` env vars):
 
 ```sh
@@ -86,11 +87,28 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 2. Create `dev/<version>` from the baseline branch, and `release/<version>` from the **tag of the previous release** (e.g. `release/3.0.3` from tag `3.0.2`). The pipeline checks that the package version matches the `dev/` or `release/` branch suffix; a pipeline run on the freshly created `release/<version>` fails this check until the dev PR is merged.
 3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the pip package to TestPyPI first, since PyPI versions are immutable.
 4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to anaconda.org (`bcgx`) and PyPI. This is irreversible; always confirm before merging.
-5. Merge `release/<version>` back into the baseline branch, then bump the version there towards the next release.
+5. Merge `release/<version>` back into the baseline branch via a PR, which is **squash-merged** because `3.0.x` allows no other merge method (see below), then bump the version there towards the next release.
 
 `3.1.x` is a protected branch: merging requires an approval (or admin override).
 
 **Merging PRs.** PRs into the baseline branch are **squash-merged**, so the PR title and description become the commit message: write the description as a self-contained summary of the change, not as a guide to the individual commits. The only exception is the release: the `dev/<version>` -> `release/<version>` PR is merged with a merge commit (step 4 above). Merged PR branches are deleted automatically.
+
+Branch rules (GitHub rulesets, repo settings > Rules) for `3.0.x` and other `*.*.x` branches (and the legacy `develop`):
+
+- `*.*.x [all]` applies to everyone, admins included, with no bypass: changes only via PR, **squash-merge only**, required check `BCG-Gamma.pytools`, no force-push or deletion, plus CodeQL, secret scanning and Copilot review. License compliance is not enforced by a repo ruleset; it is to be managed at the organization level (target policy: only licenses not stricter than Apache-2.0, e.g. MIT and BSD but no GPL/LGPL/MPL). Nobody pushes directly to `3.0.x`.
+- `*.*.x [admin exceptions]` adds 1 approving review, code-owner review, resolved review threads and linear history. The repository Admin role is exempt from this ruleset (bypass mode "exempt", so the merge button works without a separate bypass step), so repo admins can merge without approval; maintainers and non-admin org owners are not exempt. `*.*.x [all]` still applies to admins, so merges remain PR-only and squash-only.
+- `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed), which is why step 4 can use a merge commit.
+
+**Catching up from a previous minor or major version.** Fixes land on the older baseline branch first (e.g. `3.0.x`) and must then be carried forward into the newer one (e.g. `3.1.x`). Do this with a real **merge commit**, not a squash or cherry-picks: a squash merge records no link to the older branch, so the same commits show up as missing again at the next catch-up and the conflict resolutions are repeated. Squash-only rules make this a repo-admin task, because a merge commit is blocked by the rulesets above. Procedure (done for `3.0.x` -> `3.1.x`, PR #397):
+
+1. Create a branch from the newer baseline, merge the older one into it, resolve conflicts, run the tests, push, and open a PR into the newer baseline: `git switch -c merge/3.0.x-into-3.1.x origin/3.1.x`, `git merge origin/3.0.x`. Wait until all required checks pass.
+2. Back up both `*.*.x` rulesets (`gh api repos/BCG-X-Official/pytools/rulesets/<id>`; ids from `gh api repos/BCG-X-Official/pytools/rulesets`), so that they can be restored exactly.
+3. Temporarily relax **both** rulesets: add `merge` to `allowed_merge_methods` of the `pull_request` rule in `*.*.x [all]` and in `*.*.x [admin exceptions]`, and remove the `required_linear_history` rule from `*.*.x [admin exceptions]`. This combination is the one that worked; with the allowed methods relaxed but linear history still required, GitHub rejects the merge with "Merge commits are not allowed on this repository", and a bypass actor on `*.*.x [all]` does not help (the changes were not tested individually beyond that, so keep all three). No bypass actor is needed.
+4. Merge as a repo admin with a merge commit: `gh pr merge <PR> --merge --admin`.
+5. **Restore both rulesets immediately** from the backup (`gh api -X PUT .../rulesets/<id> --input <file>`, with only `name`, `target`, `enforcement`, `conditions`, `rules` and `bypass_actors` in the file) and check with `gh api repos/BCG-X-Official/pytools/rules/branches/<branch>` that the rules are back to squash-only with linear history. While the rules are relaxed, nobody should merge anything else into a `*.*.x` branch.
+6. Check that the older branch is now an ancestor of the newer one: `git merge-base --is-ancestor origin/3.0.x origin/3.1.x`. The PR branch is deleted automatically.
+
+Take the route above only for catch-up merges. Ordinary PRs into any baseline branch stay squash-merged.
 
 ## Conventions
 
