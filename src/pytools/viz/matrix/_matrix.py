@@ -267,8 +267,16 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         ax = self.ax
 
         # calculate the colors based on the data
+        # infinite values get the colors at the ends of the color range; replacing them
+        # with the largest float values would overflow in the color map
+        norm = self.colormap_normalize
         cell_colors = self.color_for_value(
-            np.nan_to_num(data.ravel(), nan=self.nan_substitute)
+            np.nan_to_num(
+                data.ravel(),
+                nan=self.nan_substitute,
+                posinf=norm.vmax if norm.vmax is not None else np.finfo(float).max,
+                neginf=norm.vmin if norm.vmin is not None else np.finfo(float).min,
+            )
         ).reshape((*data.shape, 4))
 
         # define hatch parameters
