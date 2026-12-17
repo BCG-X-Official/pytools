@@ -10,7 +10,7 @@ import logging
 import sys
 import typing
 from collections.abc import Iterable
-from types import MethodType
+from types import FunctionType, MethodType
 from typing import Any, ForwardRef, Generic, Protocol, TypeVar, cast
 
 import pytest
@@ -250,6 +250,29 @@ class Orphan(Generic[T, U]):
         raise NotImplementedError
 
 
+def _make_local_function() -> FunctionType:
+    # create a function inside another function, as decorators do, e.g., for the
+    # accessors of properties; its qualified name contains "<locals>"
+    def local(self: object, x: T) -> T:  # pragma: no cover
+        raise NotImplementedError
+
+    return cast("FunctionType", local)
+
+
+class Local(Generic[T, U]):
+    """
+    Generic class with a method that is defined inside another function.
+    """
+
+    method = _make_local_function()
+
+
+class IntStrLocal(Local[int, str]):
+    """
+    Subclass of :class:`Local` that binds both of its type parameters.
+    """
+
+
 class _ProcessInClass(Protocol):
     def __call__(self, cls: type[Any], obj: object, *, bound_method: bool) -> None: ...
 
@@ -390,6 +413,21 @@ def test_resolve_signature_unknown_defining_class(
         func.__qualname__ = qualname
 
     assert func.__annotations__ == {"x": T, "return": U}
+
+
+def test_resolve_signature_function_defined_in_function(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that a method defined inside another function is left alone.
+
+    Its qualified name contains ``<locals>``, so its defining class cannot be looked up
+    from its module, and there are no type variables of a class to bind.
+    """
+    method = IntStrLocal.method
+    assert method.__qualname__ == "_make_local_function.<locals>.local"
+    process_in_class(IntStrLocal, method, bound_method=False)
+    assert method.__annotations__ == {"self": object, "x": T, "return": T}
 
 
 def test_resolve_signature_unannotated_self(
