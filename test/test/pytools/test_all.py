@@ -359,3 +359,42 @@ def test_forward_references_in_class_namespace() -> None:
     finally:
         Holder.nested.__annotations__.clear()
         Holder.nested.__annotations__.update(original)
+
+
+def test_forward_references_in_class_annotations() -> None:
+    """
+    Test that only the annotations a class declares itself are resolved.
+
+    The annotations of base classes and of the metaclass are not copied into the
+    annotations of the class, and annotations that cannot be resolved in the class's
+    module are kept as they are: Sphinx autodoc adds the annotations of inherited
+    attributes to the annotations of a documented class, as strings taken from the
+    source code of the base class's module.
+    """
+
+    class Meta(type):
+        # cannot be resolved in this module
+        ref: "UndefinedInThisModule[Meta]"  # type: ignore[name-defined] # noqa: F821
+
+    class WithMeta(metaclass=Meta):
+        pass
+
+    class Base:
+        x: "Holder"
+
+    class Sub(Base):
+        y: "Holder"
+        c: "typing.ClassVar[int]" = 0
+
+    # an inherited annotation, as added by Sphinx autodoc
+    Sub.__annotations__["z"] = "UndefinedInThisModule[int]"
+
+    update_forward_references(WithMeta)
+    assert "ref" not in vars(WithMeta).get("__annotations__", {})
+
+    update_forward_references(Sub)
+    assert Sub.__annotations__ == {
+        "y": Holder,
+        "c": typing.ClassVar[int],
+        "z": "UndefinedInThisModule[int]",
+    }
