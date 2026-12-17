@@ -10,9 +10,11 @@ import logging
 from abc import ABCMeta
 from collections.abc import Iterable, Mapping
 from importlib import import_module
-from typing import Any, Self, TypeAlias, final
+from typing import Any, Self, final
 
-from pytools.api import AllTracker, get_init_params, inheritdoc
+from typing_extensions import TypeAliasType
+
+from pytools.api import get_init_params, inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 
@@ -33,20 +35,15 @@ KEY_DICT = "dict"
 
 
 #
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
-
-
-#
 # Type aliases
 #
 
 #: A JSON-like object: a string, number, boolean or ``None``, or a list or dictionary
 #: of JSON-like objects.
-JsonLike: TypeAlias = (
-    str | int | float | bool | list["JsonLike"] | dict[str, "JsonLike"] | None
+JsonLike = TypeAliasType(
+    "JsonLike",
+    # the value is a string, as mypy cannot resolve the recursive references otherwise
+    "str | int | float | bool | list[JsonLike] | dict[str, JsonLike] | None",
 )
 
 
@@ -256,6 +253,3 @@ def _check_key(key: object) -> str:
         return key
     msg = f"Mapping keys must be strings, but got: {key!r}"
     raise TypeError(msg)
-
-
-__tracker.validate()

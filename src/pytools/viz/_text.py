@@ -10,7 +10,7 @@ from abc import ABCMeta
 from typing import Any, TextIO
 
 from ._viz import DrawingStyle
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -20,13 +20,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["TextStyle"]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -87,6 +80,3 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
 
         finally:
             super().finalize_drawing(**kwargs)
-
-
-__tracker.validate()

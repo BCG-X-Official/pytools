@@ -16,7 +16,7 @@ from .base import (
     KeywordArgument,
     LambdaDefinition,
 )
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.expression import Expression, ExpressionAlias, make_expression
 from pytools.expression.atomic import Epsilon, Id
 from pytools.expression.base import (
@@ -55,13 +55,6 @@ __all__ = [
 
 T = TypeVar("T")
 T_Literal = TypeVar("T_Literal", bool, int, float, complex, str, bytes)
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -375,6 +368,3 @@ class Attr(BinaryOperation):
             super().__init__(BinaryOperator.DOT, sub[0], *(sub[1:]), attribute)
         else:
             super().__init__(BinaryOperator.DOT, obj, attribute)
-
-
-__tracker.validate()

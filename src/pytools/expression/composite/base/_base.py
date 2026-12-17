@@ -6,7 +6,7 @@ Implementation of :mod:`pytools.expression.composite.base`.
 
 import logging
 
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.expression import Expression
 from pytools.expression.atomic import Epsilon, Id
 from pytools.expression.base import SimplePrefixExpression
@@ -24,13 +24,6 @@ __all__ = [
     "KeywordArgument",
     "LambdaDefinition",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #

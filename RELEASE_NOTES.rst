@@ -19,8 +19,8 @@ Python |nbsp| 3.11.
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.11
 - BUILD: require :mod:`joblib` |nbsp| 1.2 or later; earlier versions cannot start
   worker processes on Python |nbsp| 3.11
-- BUILD: require :mod:`typing_extensions` |nbsp| 4.4 or later, which provides
-  :func:`~typing_extensions.override`
+- BUILD: require :mod:`typing_extensions` |nbsp| 4.6 or later, which provides
+  :func:`~typing_extensions.override` and :class:`~typing_extensions.TypeAliasType`
 - BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py``, which is also
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
@@ -116,15 +116,31 @@ Python |nbsp| 3.11.
   of :class:`.Expression` operators and the arguments of :func:`.is_list_like` and
   :func:`.issubclass_generic`, now use ``object`` instead of ``Any``; the accepted
   arguments are unchanged
-- API: :class:`.AllTracker` no longer substitutes exported type aliases with their
-  definitions when resolving forward references in annotations, so that generated
-  documentation refers to them by name; this permits exporting recursive type aliases.
-  Private type aliases are still substituted, except for recursive ones, for which
-  the tracker issues a warning. :func:`.update_forward_references` has a new
-  parameter ``keep_unresolved`` to support this
+- API: remove class ``AllTracker``, which validated the ``__all__`` declaration of
+  a module, and resolved the forward references in its annotations, when the module
+  was imported. Validation moves into unit tests: the extended
+  :func:`.validate__all__declarations` now also rejects global constants (including
+  class instances), plain type expressions, imported definitions and type aliases
+  exported under a different name (constants and imports can be allowed by name),
+  and reports all violations together; the new :func:`.validate_annotations`
+  checks that all annotations of a package's public API can be resolved. Forward
+  references are no longer resolved at import time, but by the Sphinx extension
+  :class:`~pytools.sphinx.util.UpdateForwardReferences`, which now also handles
+  functions and methods (resolved in the namespace of their class, including static
+  and class methods and properties), and is enabled in the shared ``conf_base.py``. Packages
+  that use ``AllTracker``, including *sklearndf* |nbsp| 2.4 and *facet* |nbsp| 2.2
+  and earlier, are not compatible with *pytools* |nbsp| 3.1
+- API: exported type aliases are now declared with
+  :class:`~typing_extensions.TypeAliasType`; such aliases can be specialised if they
+  are generic, are not expanded by :func:`typing.get_type_hints`, and are identified
+  by their module and name, so the documentation refers to them by name even where
+  they are imported under a different name. New function :func:`.is_type_alias_type`
+  recognises them. :func:`.update_forward_references` has a new parameter
+  ``keep_unresolved`` for names that should not be resolved
 - API: new type alias :class:`.JsonLike` in :mod:`pytools.repr` for recursive
-  JSON-like objects; :meth:`.HasDictRepr.to_dict` is now annotated as returning
-  ``dict[str, JsonLike]`` instead of ``dict[str, Any]``
+  JSON-like objects, declared with :class:`~typing_extensions.TypeAliasType`;
+  :meth:`.HasDictRepr.to_dict` is now annotated as returning ``dict[str, JsonLike]``
+  instead of ``dict[str, Any]``
 - API: :meth:`.HasDictRepr.to_dict` now raises a :class:`TypeError` for mappings with
   keys that are not strings, and for bytes-like objects, instead of passing them
   through, as neither can be represented in JSON; likewise, it now raises a
@@ -134,7 +150,8 @@ Python |nbsp| 3.11.
   previously, a mapping with a tuple or frozenset key raised a :class:`TypeError`,
   and bytes-like objects were passed through or converted to lists of integers
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
-  look up the type aliases exported by modules that use an :class:`.AllTracker`
+  look up the type aliases, declared with :class:`~typing_extensions.TypeAliasType`,
+  that public modules export
 - API: new function :func:`pytools.sphinx.util.format_type_alias` and class
   :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
   to exported type aliases by name, and list them in the module pages; the shared

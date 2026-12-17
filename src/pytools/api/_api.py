@@ -13,7 +13,6 @@ from typing import Any, TypeVar, cast, overload
 import numpy as np
 import pandas as pd
 
-from ._alltracker import AllTracker
 from ._decorators import subsdoc
 
 log = logging.getLogger(__name__)
@@ -40,12 +39,6 @@ T_Collection = TypeVar("T_Collection", list[Any], set[Any], tuple[Any, ...])
 T_Iterable = TypeVar("T_Iterable", bound=Iterable[Any])
 T_Type = TypeVar("T_Type", bound=type[Any])
 T_Callable = TypeVar("T_Callable", bound=Callable[..., Any])
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -509,6 +502,3 @@ def deprecation_warning(message: str, stacklevel: int = 1) -> None:
         msg = f"arg stacklevel={stacklevel} must be a positive integer"
         raise ValueError(msg)
     warnings.warn(message, FutureWarning, stacklevel=stacklevel + 1)
-
-
-__tracker.validate()

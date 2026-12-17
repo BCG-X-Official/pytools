@@ -10,7 +10,7 @@ from typing import Any, NamedTuple
 
 from ._style import DendrogramMatplotStyle, DendrogramReportStyle
 from .base import DendrogramStyle
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.data import LinkageTree
 from pytools.data.linkage import Node
 from pytools.viz import Drawer
@@ -23,13 +23,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["DendrogramDrawer"]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -155,6 +148,3 @@ class DendrogramDrawer(Drawer[LinkageTree, DendrogramStyle]):
             node=data.root, node_idx=0, weight_cumulative=0.0, width=data.max_distance
         )
         self.style.draw_leaf_labels(names=tree_info.names, weights=tree_info.weights)
-
-
-__tracker.validate()

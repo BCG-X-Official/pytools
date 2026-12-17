@@ -10,8 +10,6 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Mapping
 
-from pytools.api import AllTracker
-
 log = logging.getLogger(__name__)
 
 __all__ = [
@@ -19,8 +17,6 @@ __all__ = [
     "Operator",
     "UnaryOperator",
 ]
-
-__tracker = AllTracker(globals_=globals())
 
 
 class Operator(metaclass=ABCMeta):
@@ -242,5 +238,3 @@ _OPERATOR_PRECEDENCE: Mapping[Operator, int] = {
 }
 
 Operator.MAX_PRECEDENCE = len(__OPERATOR_PRECEDENCE_ORDER)
-
-__tracker.validate()

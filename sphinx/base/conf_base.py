@@ -247,6 +247,7 @@ def _connect_callbacks(app: Sphinx) -> None:
         ResolveTypeVariables,
         SkipIndirectImports,
         TrackCurrentClass,
+        UpdateForwardReferences,
     )
 
     AddInheritance(collapsible_submodules=intersphinx_collapsible_submodules).connect(
@@ -276,6 +277,8 @@ def _connect_callbacks(app: Sphinx) -> None:
     RenamePrivateArguments().connect(app=app)
 
     DocumentTypeAliases().connect(app=app)
+
+    UpdateForwardReferences().connect(app=app)
 
 
 def _add_custom_css_and_js(app: Sphinx) -> None:

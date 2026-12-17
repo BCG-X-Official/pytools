@@ -11,7 +11,6 @@ from typing import Any
 
 from typing_extensions import override
 
-from pytools.api import AllTracker
 from pytools.viz import DrawingStyle
 
 log = logging.getLogger(__name__)
@@ -21,13 +20,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["DendrogramStyle"]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -164,6 +156,3 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
             position index than the current one
         :param tree_height: the total height of the linkage tree
         """
-
-
-__tracker.validate()

@@ -12,12 +12,7 @@ import numpy.typing as npt
 import pandas as pd
 from scipy.linalg import toeplitz
 
-from pytools.api import AllTracker
-
 __all__ = ["sim_data"]
-
-
-__tracker = AllTracker(globals())
 
 
 # sim_data mirrors the many parameters of caret's twoClassSim; all but the first are
@@ -292,6 +287,3 @@ def _linear_predictor(
         lp += bin_coef * data["Binary1"]
 
     return lp
-
-
-__tracker.validate()

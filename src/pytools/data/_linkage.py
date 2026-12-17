@@ -19,7 +19,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .linkage import LeafNode, LinkageNode, Node
-from pytools.api import AllTracker, inheritdoc
+from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 
@@ -35,13 +35,6 @@ __all__ = ["LinkageTree"]
 #
 
 LinkageMatrix = npt.NDArray[np.float64]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -295,6 +288,3 @@ class LinkageTree(HasExpressionRepr):
             weight_label=self.weight_label,
             distance_label=self.distance_label,
         )
-
-
-__tracker.validate()

@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 
-from pytools.api import AllTracker, inheritdoc, validate_element_types, validate_type
+from pytools.api import inheritdoc, validate_element_types, validate_type
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 
@@ -34,12 +34,6 @@ __all__ = ["Matrix"]
 #
 
 T_Number = TypeVar("T_Number", bound="np.number[Any]")
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -472,6 +466,3 @@ def _arrays_equal_or_none(
     if b is None:
         return False
     return np.array_equal(a, b)
-
-
-__tracker.validate()

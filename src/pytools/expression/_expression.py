@@ -26,7 +26,7 @@ import numpy as np
 import numpy.typing as npt
 
 from .operator import BinaryOperator, UnaryOperator
-from pytools.api import AllTracker, as_list, inheritdoc
+from pytools.api import as_list, inheritdoc
 
 log = logging.getLogger(__name__)
 
@@ -49,13 +49,6 @@ __all__ = [
 #
 
 T = TypeVar("T")
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -754,6 +747,3 @@ class ExpressionAlias(Expression):
 
     def _eq_same_type(self, other: ExpressionAlias) -> bool:
         return self._expression.eq_(other._expression)
-
-
-__tracker.validate()

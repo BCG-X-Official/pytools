@@ -8,7 +8,6 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
 
-from pytools.api import AllTracker
 from pytools.viz import DrawingStyle
 
 log = logging.getLogger(__name__)
@@ -18,13 +17,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["ECDF", "ECDFStyle", "XYSeries"]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -113,6 +105,3 @@ class ECDFStyle(DrawingStyle, metaclass=ABCMeta):
         iqr_multiple_far: float | None,
     ) -> None:
         pass
-
-
-__tracker.validate()

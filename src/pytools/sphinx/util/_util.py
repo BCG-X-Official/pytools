@@ -35,10 +35,10 @@ import typing_inspect
 from typing_extensions import override
 
 from pytools.api import (
-    AllTracker,
     get_public_alias_name,
     get_public_aliases,
     inheritdoc,
+    is_type_alias_type,
     public_module_prefix,
     subsdoc,
     update_forward_references,
@@ -57,10 +57,13 @@ try:
     from docutils.nodes import Element, Text
     from sphinx.application import Sphinx
 except ImportError:
-    # ... otherwise mock them up
+    # ... otherwise mock them up; the mocks claim the modules of the classes they
+    # replace, so that they count as imported rather than defined in this module
 
     # noinspection PyMissingOrEmptyDocstring,PyUnusedLocal,SpellCheckingInspection
     class _Element:
+        __module__ = "docutils.nodes"
+
         children: list[Element]
         attributes: dict[str, Any]
 
@@ -74,13 +77,15 @@ except ImportError:
 
     # noinspection PyMissingOrEmptyDocstring,SpellCheckingInspection
     class _Text(_Element):
+        __module__ = "docutils.nodes"
+
         rawsource: str
 
         # noinspection SpellCheckingInspection
         def astext(self) -> str:  # type: ignore[empty-body]
             ...
 
-    Sphinx = type("Sphinx", (object,), {})
+    Sphinx = type("Sphinx", (object,), {"__module__": "sphinx.application"})
     Element = _Element
     Text = _Text
 
@@ -129,13 +134,6 @@ internal_function_or_method: type[Any] = type(iter)
 METHOD_TYPE_DYNAMIC = 0
 METHOD_TYPE_STATIC = 1
 METHOD_TYPE_CLASS = 2
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 @inheritdoc(match="""See superclass.""")
@@ -384,7 +382,7 @@ class CollapseModulePaths(metaclass=ABCMeta):
             try:
                 module = importlib.import_module(name=module_path)
                 item = vars(module)[item_name]
-                collapsed_path = item.__publicmodule__
+                collapsed_path = public_module_prefix(item.__module__)
             except KeyError:
                 pass
             except AttributeError:
@@ -1274,7 +1272,11 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
 
 class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
     """
-    A Sphinx autodoc process signature updating forward references in class docstrings.
+    A Sphinx autodoc process signature resolving forward references in annotations.
+
+    Resolves the forward references in the annotations of documented classes, including
+    their methods, and of documented functions, so that the documentation refers to
+    the referenced types; see :func:`.update_forward_references`.
     """
 
     @subsdoc(
@@ -1295,9 +1297,12 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
         signature: str | None,
         return_annotation: str | None,
     ) -> None:
-        if what == "class":
+        if what in ("class", "function", "method"):
+            # resolve a method together with the class that defines it, so that its
+            # annotations can refer to names in the class namespace
+            target = (_defining_class(obj) if what == "method" else None) or obj
             try:
-                update_forward_references(cast("type", obj))
+                update_forward_references(cast("type", target))
             except Exception:
                 # log.exception also logs the traceback
                 log.exception("failed to update forward references for %s", name)
@@ -1313,8 +1318,8 @@ def format_type_alias(annotation: object, config: object) -> str | None:  # noqa
     the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
     exported type aliases by name, instead of the types they stand for.
 
-    Only type aliases exported by modules that use an :class:`.AllTracker` are
-    recognised; see :func:`.get_public_alias_name`.
+    Only type aliases declared with ``TypeAliasType`` and exported by a public module
+    are recognised; see :func:`.get_public_alias_name`.
 
     :param annotation: the type annotation to format
     :param config: the Sphinx configuration object (not used)
@@ -1331,8 +1336,8 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     Document the type aliases exported by a module.
 
     Appends a section with an entry for each type alias to the docstring of the
-    module that exports it. Only type aliases exported by modules that use an
-    :class:`.AllTracker` are documented; see :func:`.get_public_aliases`.
+    module that exports it. Only type aliases declared with ``TypeAliasType`` are
+    documented; see :func:`.get_public_aliases`.
 
     Use :func:`format_type_alias` to refer to the documented aliases by name in type
     hints.
@@ -1362,8 +1367,8 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
                 [
                     f".. py:data:: {alias_name}",
                     f"   :module: {name}",
-                    "   :type: TypeAlias",
-                    f"   :value: {_format_alias_definition(alias)}",
+                    "   :type: TypeAliasType",
+                    f"   :value: {_format_alias_definition(_alias_value(alias))}",
                     "",
                 ]
             )
@@ -1377,10 +1382,8 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 
 
 #
-# validate __all__
+# Private auxiliary functions
 #
-
-__tracker.validate()
 
 
 _SPECIAL_ALIAS_NAMES: dict[object, str] = {
@@ -1390,8 +1393,33 @@ _SPECIAL_ALIAS_NAMES: dict[object, str] = {
 }
 
 
+def _defining_class(method: object) -> type | None:
+    # get the class that defines a method, by following the method's qualified name
+    # from its module; None if the class cannot be determined, e.g., for a method of
+    # a class defined inside a function
+    try:
+        container: object = sys.modules[getattr(method, "__module__", "")]
+        qualname: str = getattr(method, "__qualname__", "")
+    except KeyError:
+        return None
+
+    defining_class: type | None = None
+    for name in qualname.split(".")[:-1]:
+        container = getattr(container, name, None)
+        if not isinstance(container, type):
+            return None
+        defining_class = container
+    return defining_class
+
+
+def _alias_value(alias: object) -> object:
+    # get the value of a type alias declared with TypeAliasType
+    return alias.__value__ if is_type_alias_type(alias) else alias
+
+
 def _format_alias_definition(alias: object) -> str:
-    # format the definition of a type alias, referring to forward references by name
+    # format the definition of a type alias, referring to forward references and
+    # nested type aliases by name
     if isinstance(alias, ForwardRef):
         return alias.__forward_arg__
     if isinstance(alias, list):
@@ -1401,7 +1429,7 @@ def _format_alias_definition(alias: object) -> str:
 
     origin = typing.get_origin(alias)
     if origin is None:
-        # a class, or a forward reference given as a string
+        # a class, a type alias, or a forward reference given as a string
         return str(getattr(alias, "__name__", alias))
 
     args = list(map(_format_alias_definition, typing.get_args(alias)))
@@ -1441,13 +1469,11 @@ def _substitute_generic_type_arguments(
 ) -> type[Any] | TypeVar:
     # dynamically resolve type variables inside nested type expressions
 
-    alias_name = get_public_alias_name(type_expression)
-    if alias_name is not None:
-        # Exported type aliases are referred to by name in the documentation. If
-        # we kept the alias object, a later call to get_type_hints() would descend
-        # into it and replace it by an expanded copy, so we substitute a forward
-        # reference that resolves to the alias object itself.
-        return cast("type[Any]", ForwardRef(alias_name.rpartition(".")[2]))
+    if is_type_alias_type(type_expression):
+        # type aliases are referred to by name in the documentation; we keep the
+        # alias object, which get_type_hints() does not expand, and which does not
+        # depend on the name under which the documented module imported the alias
+        return cast("type[Any]", type_expression)
 
     type_args: tuple[list[type[Any] | TypeVar] | type[Any] | TypeVar, ...] = (
         typing.get_args(type_expression)

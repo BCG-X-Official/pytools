@@ -22,7 +22,7 @@ from matplotlib.ticker import Formatter
 
 from ._viz import ColoredStyle
 from .color import MatplotColorScheme, RgbaColor
-from pytools.api import AllTracker, as_list, inheritdoc
+from pytools.api import as_list, inheritdoc
 
 if TYPE_CHECKING:
     from matplotlib.legend import Legend
@@ -37,13 +37,6 @@ __all__ = [
     "ColorbarMatplotStyle",
     "MatplotStyle",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -366,6 +359,3 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
 
         # set the colorbar label
         cb.set_label(colorbar_label or "", color=fg_color)
-
-
-__tracker.validate()

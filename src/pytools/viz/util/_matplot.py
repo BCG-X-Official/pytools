@@ -12,7 +12,6 @@ from matplotlib.text import Text
 from matplotlib.ticker import Formatter
 from typing_extensions import override
 
-from pytools.api import AllTracker
 from pytools.meta import SingletonMeta
 
 log = logging.getLogger(__name__)
@@ -26,13 +25,6 @@ __all__ = [
     "FittedText",
     "PercentageFormatter",
 ]
-
-
-#
-# Ensure all symbols introduced below are included in __all__
-#
-
-__tracker = AllTracker(globals())
 
 
 #
@@ -176,5 +168,3 @@ class FittedText(
 
 
 # check consistency of __all__
-
-__tracker.validate()
