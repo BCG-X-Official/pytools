@@ -4,9 +4,13 @@
 """
 Check that the package version is consistent.
 
-The version is declared in two places, ``__version__`` in ``src/pytools/__init__.py``
-and ``version`` in ``pyproject.toml``. The build backend only knows the latter, and
-the former is what Sphinx and users see at runtime.
+The version is declared in two places, ``__version__`` in the ``__init__.py`` of the
+package and ``version`` in ``pyproject.toml``. The build backend only knows the
+latter, and the former is what Sphinx and users see at runtime.
+
+The package is the one that ``pyproject.toml`` names in
+``[tool.uv.build-backend] module-name`` (in ``module-root``, by default ``src``), so
+that this script works unchanged in all projects that use the same layout.
 
 This script verifies that both declarations agree and, optionally, that they also
 match the versions in
@@ -25,26 +29,47 @@ import tomllib
 import zipfile
 from email.parser import Parser
 from pathlib import Path
-from typing import cast
+from typing import Any, cast
 
 from packaging.version import InvalidVersion, Version
 
 ROOT = Path(__file__).resolve().parent.parent
-INIT_FILE = ROOT / "src" / "pytools" / "__init__.py"
 PYPROJECT_FILE = ROOT / "pyproject.toml"
+
+
+def _pyproject() -> dict[str, Any]:
+    with PYPROJECT_FILE.open("rb") as f:
+        return tomllib.load(f)
+
+
+def init_file() -> Path:
+    """
+    Get the path of the ``__init__.py`` file of the package.
+
+    :return: the path, as named by ``[tool.uv.build-backend]`` in ``pyproject.toml``
+    """
+    pyproject = _pyproject()
+    backend = pyproject.get("tool", {}).get("uv", {}).get("build-backend", {})
+    # uv_build's defaults: the normalized project name, in the src folder
+    module_name = backend.get(
+        "module-name", pyproject["project"]["name"].lower().replace("-", "_")
+    )
+    module_root = str(backend.get("module-root", "src"))
+    return ROOT / module_root / Path(*str(module_name).split(".")) / "__init__.py"
 
 
 def source_version() -> str:
     """
-    Get the ``__version__`` string literal declared in ``src/pytools/__init__.py``.
+    Get the ``__version__`` string literal in the ``__init__.py`` of the package.
 
     The module is parsed, not imported, so this works without installing the package.
 
     :return: the declared version
     :raises ValueError: if there is not exactly one plain string declaration
     """
+    path = init_file()
     versions: list[str] = []
-    for node in ast.parse(INIT_FILE.read_text(encoding="utf-8")).body:
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign | ast.AnnAssign):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if any(isinstance(t, ast.Name) and t.id == "__version__" for t in targets):
@@ -52,11 +77,11 @@ def source_version() -> str:
                 if not (
                     isinstance(value, ast.Constant) and isinstance(value.value, str)
                 ):
-                    msg = f"__version__ in {INIT_FILE} must be a plain string literal"
+                    msg = f"__version__ in {path} must be a plain string literal"
                     raise ValueError(msg)
                 versions.append(value.value)
     if len(versions) != 1:
-        msg = f"expected exactly one __version__ declaration in {INIT_FILE}"
+        msg = f"expected exactly one __version__ declaration in {path}"
         raise ValueError(msg)
     return versions[0]
 
@@ -67,8 +92,7 @@ def project_version() -> str:
 
     :return: the declared version
     """
-    with PYPROJECT_FILE.open("rb") as f:
-        return cast("str", tomllib.load(f)["project"]["version"])
+    return cast("str", _pyproject()["project"]["version"])
 
 
 def distribution_versions(dist_dir: Path) -> dict[str, str]:
@@ -165,8 +189,9 @@ def main() -> int:
 
     mismatches = {k: v for k, v in found.items() if not _same(v, expected)}
     if mismatches:
+        init_path = init_file().relative_to(ROOT)
         print(  # noqa: T201
-            f"ERROR: __version__ in src/pytools/__init__.py is {expected!r}, but "
+            f"ERROR: __version__ in {init_path} is {expected!r}, but "
             + ", ".join(f"{k} is {v!r}" for k, v in mismatches.items()),
             file=sys.stderr,
         )

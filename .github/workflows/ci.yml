@@ -1,0 +1,37 @@
+# CI/CD of pytools: calls the reusable workflow facet-ci.yml, which is specified in the
+# "GitHub Actions CI/CD" section of the contribution guide.
+
+name: CI
+
+on:
+  push:
+    branches: [3.1.x]
+    # release tags are named after the version, e.g., 3.1.0 or 3.1rc0; only
+    # repository admins can create them (tag ruleset "release tags 3.1+ [admins only]")
+    tags: ["[0-9]*"]
+  pull_request:
+    branches: [3.1.x]
+  # scheduled and manual runs only work once 3.1.x is the default branch
+  schedule:
+    - cron: "0 2 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # only cancel superseded runs of pull requests, never of branches or tags
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/facet-ci.yml
+    permissions:
+      # passed on only to the jobs that publish a release
+      contents: write
+    with:
+      baseline-branch: 3.1.x
+      # Azure Pipelines publishes releases until the switch-over to GitHub Actions
+      publish: false
+    secrets: inherit

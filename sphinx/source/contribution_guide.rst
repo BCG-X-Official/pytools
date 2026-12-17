@@ -477,3 +477,227 @@ released version until the next release PR changes it.
 
 The ``3.0.x`` branch and older branches still use the previous process with
 ``dev/<version>`` and ``release/<version>`` branches.
+
+
+GitHub Actions CI/CD
+--------------------
+
+.. note::
+
+    This section specifies the GitHub Actions workflow that will replace Azure
+    Pipelines. Until the switch-over described at the end of this section, it runs
+    alongside Azure Pipelines and does not publish anything; Azure Pipelines remains
+    the release pipeline.
+
+Goals
+~~~~~
+
+- Run all CI/CD for *pytools*, *sklearndf* and *facet* on GitHub, where the code,
+  the branch and tag rulesets, the releases and the documentation (GitHub Pages)
+  already are.
+- Maintain the workflow once, in *pytools*, as a
+  `reusable workflow <https://docs.github.com/en/actions/sharing-automations/reusing-workflows>`__
+  that all three projects call with a few parameters, in the same way as they share
+  the Sphinx build in ``sphinx/base``.
+- Keep the build and release behaviour of the Azure pipeline: tests with the lowest
+  and the highest allowed dependency versions, the version checks, releases by tag,
+  and the versioned documentation on GitHub Pages.
+- Exercise the release and documentation steps on every pull request, as a dry run,
+  so that a release does not run untested code for the first time.
+- Give the build and test jobs read-only access to the repository; only the jobs that
+  publish a release get write access.
+
+Workflow files
+~~~~~~~~~~~~~~
+
+``.github/workflows/facet-ci.yml``
+    The reusable workflow (``on: workflow_call``) with all jobs. *pytools* calls it
+    as ``./.github/workflows/facet-ci.yml``; *sklearndf* and *facet* call it as
+    ``BCG-X-Official/pytools/.github/workflows/facet-ci.yml@<pytools branch>``, e.g.,
+    ``@3.1.x``.
+
+``.github/workflows/ci.yml``
+    The calling workflow of *pytools*. It defines when the workflow runs, the
+    permissions, and the parameters of the reusable workflow. *sklearndf* and *facet*
+    each have an equivalent ``ci.yml``.
+
+Triggers
+~~~~~~~~
+
+The calling workflow runs on
+
+- pushes to the baseline branch (``3.1.x``),
+- pull requests targeting the baseline branch,
+- pushes of release tags, i.e., tags matching ``[0-9]*`` such as ``3.1.0`` or
+  ``3.1rc0``,
+- a nightly schedule on weekdays, and
+- manual runs (``workflow_dispatch``).
+
+GitHub runs scheduled workflows, and offers manual runs, only for the default branch
+of the repository. The default branch is currently ``3.0.x``, which does not have
+this workflow, so the nightly and the manual runs start working once ``3.1.x``
+becomes the default branch (see the switch-over below).
+
+Runs of the same pull request cancel each other, so that only the latest push is
+built; runs of branches and tags are never cancelled.
+
+Jobs
+~~~~
+
+All jobs run on ``ubuntu-latest`` and use `uv <https://docs.astral.sh/uv/>`__,
+installed with the ``astral-sh/setup-uv`` action. uv also installs the Python
+versions.
+
+``pre-commit``
+    Runs all pre-commit hooks on all files, with the Python version of the
+    ``tools-python`` input (the hooks expect Python 3.14).
+
+``test``
+    A matrix over the ``test-matrix`` input, by default Python 3.12 with the lowest
+    and Python 3.13 and 3.14 with the highest dependency versions that
+    ``pyproject.toml`` allows (uv's ``lowest-direct`` and ``highest`` resolutions).
+    Each job
+
+    #. checks for a release tag that the tag equals the package version
+       (``scripts/check_version.py --tag``), so that a mistyped tag fails fast,
+    #. runs the unit tests with coverage, and writes the coverage report to the job
+       summary,
+    #. builds the wheel and the sdist with ``uv build``, checks their version
+       (``scripts/check_version.py --dist``), and imports the package from the wheel
+       in a fresh environment.
+
+    The ``primary`` entry of the matrix uploads the wheel and the sdist as the
+    ``dist`` artifact, and the coverage and test reports.
+
+``docs``
+    Builds the documentation (``sphinx/make.py html``), merges it with the previous
+    versions from the ``github-pages`` branch (``sphinx/make.py
+    prepare_docs_deployment``) and uploads the result as the ``docs`` artifact. This
+    needs the full git history with all tags, from which the docs build determines the
+    released versions.
+
+``release-check``
+    Downloads the ``dist`` artifact and checks it as for a release: the version of
+    the artifacts (and, for a release tag, that the tag equals the version and that
+    the tagged commit is on the baseline branch), followed by ``uv publish
+    --dry-run``. Its outputs, the version and whether it is a pre-release, are used by
+    ``publish``.
+
+``ci-passed``
+    Succeeds if and only if ``pre-commit``, all ``test`` jobs, ``docs`` and
+    ``release-check`` succeeded. It is the only status check that the branch ruleset
+    requires (check name ``ci / ci-passed``), so the ruleset does not need to change
+    when jobs or matrix entries change.
+
+``publish``
+    Only for a release tag, and only if the ``publish`` input is ``true``. Runs in
+    the GitHub environment named by the ``pypi-environment`` input (default
+    ``pypi``), which can require a manual approval. Uploads the ``dist`` artifact to
+    PyPI with ``uv publish``, and creates the GitHub release for the tag with the
+    wheel and the sdist attached. It is marked as a pre-release if the version is one.
+
+``deploy-docs``
+    Only after ``publish``. Replaces the ``docs`` folder of the ``github-pages``
+    branch with the ``docs`` artifact and pushes it, as ``github-actions[bot]``.
+
+Only ``publish`` and ``deploy-docs`` have write access to the repository
+(``contents: write``); all other jobs have read access only. ``publish`` and
+``deploy-docs`` never run for pull requests or branch builds.
+
+Interface of the reusable workflow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Inputs:
+
+``baseline-branch`` (required)
+    The baseline branch, e.g., ``3.1.x``. Only commits of this branch can be
+    released.
+
+``test-matrix`` (default: the matrix described under ``test``)
+    The test matrix, as a JSON list of objects with the keys ``python`` and
+    ``resolution``, and ``"primary": true`` for exactly one entry.
+
+``tools-python`` (default: ``3.14``)
+    The Python version for pre-commit and the docs build.
+
+``publish`` (default: ``false``)
+    Whether to publish releases. As long as this is ``false``, a release tag runs all
+    jobs except ``publish`` and ``deploy-docs``.
+
+``pypi-environment`` (default: ``pypi``)
+    The GitHub environment of the ``publish`` job.
+
+Secrets:
+
+``PYPI_API_TOKEN``
+    The PyPI API token, required by ``publish``. It is best stored as a secret of the
+    ``pypi`` environment, so that only the ``publish`` job can read it; a repository
+    secret passed by the calling workflow also works. PyPI's token-free
+    `trusted publishing <https://docs.pypi.org/trusted-publishers/>`__ is not used,
+    because PyPI does not accept a reusable workflow as a trusted publisher.
+
+Permissions: the calling job must grant ``contents: write``, which the reusable
+workflow passes on only to ``publish`` and ``deploy-docs``.
+
+Requirements for a calling repository
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The reusable workflow expects the layout that *pytools* has:
+
+- a ``pyproject.toml`` with the PEP 621 ``[project]`` table, including the
+  ``version``, built with ``uv_build`` and naming the package in
+  ``[tool.uv.build-backend] module-name``;
+- the dependency groups ``test`` (with ``pytest`` and ``pytest-cov``) and ``docs``;
+- ``scripts/check_version.py``, a copy of the one in *pytools*, which reads the
+  package name from ``pyproject.toml``;
+- a ``.pre-commit-config.yaml``;
+- ``sphinx/make.py`` with the commands ``html`` and ``prepare_docs_deployment``, and
+  a ``github-pages`` branch with the documentation in ``docs/``.
+
+The ``ci.yml`` of *sklearndf* or *facet* then reads:
+
+.. code-block:: yaml
+
+    jobs:
+      ci:
+        uses: BCG-X-Official/pytools/.github/workflows/facet-ci.yml@3.1.x
+        permissions:
+          contents: write
+        with:
+          baseline-branch: 2.5.x
+          test-matrix: >-
+            [{"python": "3.12", "resolution": "lowest-direct"},
+             {"python": "3.14", "resolution": "highest", "primary": true}]
+          publish: true
+        secrets: inherit
+
+Branch rulesets
+~~~~~~~~~~~~~~~
+
+The ``3.1.x`` branch gets a ruleset of its own, which requires the status check
+``ci / ci-passed`` and otherwise has the same rules as ``*.*.x [all]``;
+``*.*.x [all]`` then excludes ``3.1.x``, and keeps requiring the Azure check
+``BCG-Gamma.pytools`` for ``3.0.x`` and older branches until those no longer get new
+builds. The ``*.*.x [admin exceptions]`` ruleset and the tag ruleset
+``release tags 3.1+ [admins only]`` stay as they are. The ``github-pages`` ruleset
+allows ``deploy-docs`` to push, as it only forbids deletion and force-pushes.
+
+Switch-over from Azure Pipelines
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+#. Merge the workflow with ``publish: false``. It runs next to Azure Pipelines;
+   compare the results for a while. Azure Pipelines still publishes releases.
+#. Create the environment ``pypi`` (repository settings > Environments), optionally
+   with required reviewers and restricted to tags, and store the PyPI token as its
+   secret ``PYPI_API_TOKEN``.
+#. In one pull request, set ``publish: true`` and delete ``azure-pipelines.yml``.
+   Before merging it, create the ``3.1.x`` ruleset and exclude ``3.1.x`` from
+   ``*.*.x [all]`` (see above), since the pull request no longer reports the Azure
+   check.
+#. Make ``3.1.x`` the default branch of the repository, which enables the nightly and
+   manual runs.
+#. Release a pre-release, e.g., ``3.1rc0``, as the first release with GitHub Actions.
+#. Replace the Azure badges in ``README.rst``, and remove the Azure DevOps parts of
+   this guide and of ``CLAUDE.md``. Delete the PyPI token and the remaining variable
+   groups in Azure DevOps.
+#. Switch *sklearndf* and *facet* to the reusable workflow in the same way.

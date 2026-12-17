@@ -37,6 +37,13 @@ def test_version_consistent(check_version: ModuleType) -> None:
     assert check_version.project_version() == pytools.__version__
 
 
+def test_init_file(check_version: ModuleType) -> None:
+    """
+    Test that the script finds the package from ``pyproject.toml``.
+    """
+    assert check_version.init_file() == Path(pytools.__file__).resolve()
+
+
 def test_installed_version() -> None:
     """
     Test that the installed metadata equals ``__version__``, if installed.
