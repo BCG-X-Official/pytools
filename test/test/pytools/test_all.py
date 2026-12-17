@@ -29,10 +29,11 @@ from pytools.api import (
     get_public_alias_name,
     get_public_aliases,
     is_type_alias_type,
+    update_forward_references,
     validate__all__declarations,
     validate_annotations,
 )
-from pytools.sphinx.util import format_type_alias
+from pytools.sphinx.util import UpdateForwardReferences, format_type_alias
 from pytools.sphinx.util._util import (
     _format_alias_definition,
     _substitute_generic_type_arguments,
@@ -106,11 +107,21 @@ def test_invalid_declarations() -> None:
         "missing from __all__: NotListed",
         "listed in __all__ but not defined: Undefined",
         "global constant listed in __all__: CONSTANT",
+        # instances count as constants, even though they have a __module__
+        "global constant listed in __all__: RED",
+        (
+            "type expression listed in __all__, declare exported type aliases with "
+            "TypeAliasType: OldStyle"
+        ),
         "listed in __all__ but defined in module collections: OrderedDict",
         # the same alias object exported under a second name
         "type alias Alias is listed in __all__ under a different name: Renamed",
     ):
         assert expected in message, expected
+
+    # public instance constants that are not listed in __all__ are not required
+    assert "DEFAULT_COLOR" not in message
+    assert "missing from __all__: NotListed\n" in message
 
     # the module with the unresolvable annotations has a valid __all__ declaration
     assert f"{INVALID}._annotations" not in message
@@ -124,10 +135,11 @@ def test_allowed_exceptions() -> None:
     """
     module = f"{INVALID}._declarations"
     message = _all_errors(
-        allow_global_constants=[f"{module}.CONSTANT"],
+        allow_global_constants=[f"{module}.CONSTANT", f"{module}.RED"],
         allow_imported_definitions=[f"{module}.OrderedDict"],
     )
     assert "CONSTANT" not in message
+    assert "RED" not in message
     assert "OrderedDict" not in message
     assert "missing from __all__: NotListed" in message
 
@@ -286,3 +298,31 @@ def test_alias_substitution() -> None:
     (_, value) = get_args(substitute(dict[str, JsonLike]))
     assert value is JsonLike
     assert substitute(Pair[int]) == Pair[int]
+
+
+def test_forward_references_in_class_namespace() -> None:
+    """
+    Test that method annotations are resolved in the namespace of their class.
+
+    This applies to methods resolved on their own by the Sphinx extension, and to static
+    methods resolved together with their class.
+    """
+    original = dict(vars(Holder)["nested"].__func__.__annotations__)
+    try:
+        UpdateForwardReferences().process(
+            app=cast("Any", None),
+            what="method",
+            name=f"{VALID}.Holder.nested",
+            obj=Holder.nested,
+            options=None,
+            signature=None,
+            return_annotation=None,
+        )
+        assert Holder.nested.__annotations__["return"] is Holder.Nested
+
+        Holder.nested.__annotations__.update(original)
+        update_forward_references(Holder)
+        assert Holder.nested.__annotations__["return"] is Holder.Nested
+    finally:
+        Holder.nested.__annotations__.clear()
+        Holder.nested.__annotations__.update(original)

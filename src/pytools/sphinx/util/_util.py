@@ -1293,8 +1293,11 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
         return_annotation: str | None,
     ) -> None:
         if what in ("class", "function", "method"):
+            # resolve a method together with the class that defines it, so that its
+            # annotations can refer to names in the class namespace
+            target = (_defining_class(obj) if what == "method" else None) or obj
             try:
-                update_forward_references(cast("type", obj))
+                update_forward_references(cast("type", target))
             except Exception:
                 # log.exception also logs the traceback
                 log.exception("failed to update forward references for %s", name)
@@ -1383,6 +1386,25 @@ _SPECIAL_ALIAS_NAMES: dict[object, str] = {
     type(None): "None",
     Ellipsis: "...",
 }
+
+
+def _defining_class(method: object) -> type | None:
+    # get the class that defines a method, by following the method's qualified name
+    # from its module; None if the class cannot be determined, e.g., for a method of
+    # a class defined inside a function
+    try:
+        container: object = sys.modules[getattr(method, "__module__", "")]
+        qualname: str = getattr(method, "__qualname__", "")
+    except KeyError:
+        return None
+
+    defining_class: type | None = None
+    for name in qualname.split(".")[:-1]:
+        container = getattr(container, name, None)
+        if not isinstance(container, type):
+            return None
+        defining_class = container
+    return defining_class
 
 
 def _alias_value(alias: object) -> object:

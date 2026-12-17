@@ -7,7 +7,7 @@ Public module names, exported type aliases, and forward references.
 import logging
 import re
 import typing
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Iterator
 from importlib import import_module
 from types import FunctionType, ModuleType
 from typing import Any, ForwardRef, TypeGuard, get_type_hints
@@ -203,7 +203,12 @@ def update_forward_references(
                 visited.add(_obj)
                 local_ns = dict(_obj.__dict__)
                 for member in vars(_obj).values():
-                    _update(member, local_ns=local_ns)
+                    if isinstance(member, type):
+                        _update(member, local_ns=local_ns)
+                    else:
+                        # functions, class and static methods, property accessors
+                        for function in _iter_member_functions(member):
+                            _update(function, local_ns=local_ns)
                 _resolve_annotations(
                     _obj, local_ns, globals_=globals_, keep_unresolved=keep_unresolved
                 )
@@ -228,6 +233,20 @@ def _is_exported(module: ModuleType, name: str) -> bool:
         return False
     all_: Iterable[str] | None = getattr(module, "__all__", None)
     return all_ is None or name in all_
+
+
+def _iter_member_functions(member: object) -> Iterator[FunctionType]:
+    # get the functions underlying a class member: a function, class or static method,
+    # or the accessor functions of a property
+
+    if isinstance(member, (classmethod, staticmethod)):
+        member = member.__func__
+    if isinstance(member, property):
+        for accessor in (member.fget, member.fset, member.fdel):
+            if isinstance(accessor, FunctionType):
+                yield accessor
+    elif isinstance(member, FunctionType):
+        yield member
 
 
 def _resolve_annotations(

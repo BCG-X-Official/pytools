@@ -14,7 +14,7 @@ from typing import Any, get_type_hints
 
 import typing_extensions
 
-from ._aliases import is_type_alias_type
+from ._aliases import _iter_member_functions, is_type_alias_type
 
 log = logging.getLogger(__name__)
 
@@ -27,10 +27,6 @@ __all__ = [
 #
 # Constants
 #
-
-# modules whose objects can be exported by other modules, e.g., special forms such as
-# Union as part of a type alias
-_EXEMPT_MODULES = frozenset({"typing", "types"})
 
 # the classes of type parameters, which are not considered declarations;
 # typing_extensions may provide its own implementations
@@ -67,11 +63,13 @@ def validate__all__declarations(
     - ``__all__`` includes all public functions, classes and type aliases (declared
       with ``TypeAliasType``) that are defined in the module
     - ``__all__`` only lists names that are defined in the module, without duplicates
-    - ``__all__`` does not list global constants, i.e., objects without a
-      ``__module__`` attribute; these provide less context than constants defined
-      inside classes, and cannot be properly documented
-    - ``__all__`` does not list definitions imported from other modules, except for
-      objects defined in modules :mod:`typing` and :mod:`types`
+    - ``__all__`` does not list global constants, i.e., objects other than classes,
+      functions and type aliases, such as numbers, strings or class instances; these
+      provide less context than constants defined inside classes, and cannot be
+      properly documented
+    - ``__all__`` does not list plain type expressions such as ``int | None`` or
+      ``tuple[T, T]``; exported type aliases must be declared with ``TypeAliasType``
+    - ``__all__`` does not list definitions imported from other modules
     - ``__all__`` lists each type alias under the name it was declared with; this
       prevents exporting the same alias under multiple names
 
@@ -194,36 +192,62 @@ def _validate_module_all(
         errors.append(f"missing from __all__: {', '.join(missing)}")
 
     for name in sorted(set(all_)):
-        qualified_name = f"{module_name}.{name}"
         if name not in namespace:
             errors.append(f"listed in __all__ but not defined: {name}")
-            continue
-
-        obj = namespace[name]
-        obj_module = getattr(obj, "__module__", None)
-
-        if obj_module is None:
-            if qualified_name in allowed_constants:
-                used_exceptions.add(qualified_name)
-            else:
-                errors.append(f"global constant listed in __all__: {name}")
-        elif obj_module != module_name and obj_module not in _EXEMPT_MODULES:
-            if qualified_name in allowed_imports:
-                used_exceptions.add(qualified_name)
-            else:
-                errors.append(
-                    f"listed in __all__ but defined in module {obj_module}: {name}"
+        else:
+            errors.extend(
+                _validate_exported_object(
+                    name,
+                    namespace[name],
+                    module_name=module_name,
+                    allowed_constants=allowed_constants,
+                    allowed_imports=allowed_imports,
+                    used_exceptions=used_exceptions,
                 )
-
-        # checked independently of the above, so that allowing an imported alias
-        # does not permit exporting it under a different name
-        if is_type_alias_type(obj) and obj.__name__ != name:
-            errors.append(
-                f"type alias {obj.__name__} is listed in __all__ under a different "
-                f"name: {name}"
             )
 
     return errors
+
+
+def _validate_exported_object(
+    name: str,
+    obj: object,
+    *,
+    module_name: str,
+    allowed_constants: set[str],
+    allowed_imports: set[str],
+    used_exceptions: set[str],
+) -> Iterator[str]:
+    # validate an object listed in the __all__ declaration of a module; yield the
+    # violations
+
+    qualified_name = f"{module_name}.{name}"
+    obj_module = getattr(obj, "__module__", None)
+
+    if typing.get_origin(obj) is not None:
+        # a subscripted generic or a union, e.g., tuple[T, T] or int | None
+        yield (
+            "type expression listed in __all__, declare exported type aliases "
+            f"with TypeAliasType: {name}"
+        )
+    elif not _is_definition(obj):
+        if qualified_name in allowed_constants:
+            used_exceptions.add(qualified_name)
+        else:
+            yield f"global constant listed in __all__: {name}"
+    elif obj_module != module_name:
+        if qualified_name in allowed_imports:
+            used_exceptions.add(qualified_name)
+        else:
+            yield f"listed in __all__ but defined in module {obj_module}: {name}"
+
+    # checked independently of the above, so that allowing an imported alias
+    # does not permit exporting it under a different name
+    if is_type_alias_type(obj) and obj.__name__ != name:
+        yield (
+            f"type alias {obj.__name__} is listed in __all__ under a different "
+            f"name: {name}"
+        )
 
 
 def _iter_public_declarations(module: ModuleType) -> Iterator[str]:
@@ -239,8 +263,17 @@ def _iter_public_declarations(module: ModuleType) -> Iterator[str]:
             and not isinstance(value, (*_TYPE_PARAMETER_TYPES, ModuleType))
             # ignore objects from other modules, or objects lacking a module ascription
             and getattr(value, "__module__", None) == module_name
+            # ignore constants, including instances of classes defined in the module
+            and _is_definition(value)
         ):
             yield name
+
+
+def _is_definition(obj: object) -> bool:
+    # check whether an object is a definition, i.e., a class, a function (including
+    # callables created by decorators), or a type alias; everything else, including
+    # instances of classes, is a constant
+    return is_type_alias_type(obj) or hasattr(obj, "__qualname__")
 
 
 def _validate_annotations(obj: object, *, module_name: str) -> Iterator[str]:
@@ -267,20 +300,6 @@ def _validate_annotations(obj: object, *, module_name: str) -> Iterator[str]:
 
     elif isinstance(obj, FunctionType):
         yield from _resolve(obj, localns=None)
-
-
-def _iter_member_functions(member: object) -> Iterator[FunctionType]:
-    # get the functions underlying a class member: a function, class or static method,
-    # or the accessor functions of a property
-
-    if isinstance(member, (classmethod, staticmethod)):
-        member = member.__func__
-    if isinstance(member, property):
-        for accessor in (member.fget, member.fset, member.fdel):
-            if isinstance(accessor, FunctionType):
-                yield accessor
-    elif isinstance(member, FunctionType):
-        yield member
 
 
 def _resolve(

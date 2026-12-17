@@ -86,6 +86,15 @@ class Holder:
         """
         return cls((value, value), data=None)
 
+    @staticmethod
+    def nested() -> "Nested":
+        """
+        Create a nested object; the annotation refers to a name in the class namespace.
+
+        :return: the nested object
+        """
+        return Holder.Nested()
+
     class Nested:
         """
         A nested class.

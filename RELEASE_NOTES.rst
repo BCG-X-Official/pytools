@@ -119,13 +119,15 @@ Python |nbsp| 3.11.
 - API: remove class ``AllTracker``, which validated the ``__all__`` declaration of
   a module, and resolved the forward references in its annotations, when the module
   was imported. Validation moves into unit tests: the extended
-  :func:`.validate__all__declarations` now also rejects global constants, imported
-  definitions and type aliases exported under a different name (unless allowed by
-  name), and reports all violations together; the new :func:`.validate_annotations`
+  :func:`.validate__all__declarations` now also rejects global constants (including
+  class instances), plain type expressions, imported definitions and type aliases
+  exported under a different name (constants and imports can be allowed by name),
+  and reports all violations together; the new :func:`.validate_annotations`
   checks that all annotations of a package's public API can be resolved. Forward
   references are no longer resolved at import time, but by the Sphinx extension
   :class:`~pytools.sphinx.util.UpdateForwardReferences`, which now also handles
-  functions and methods, and is enabled in the shared ``conf_base.py``. Packages
+  functions and methods (resolved in the namespace of their class, including static
+  and class methods and properties), and is enabled in the shared ``conf_base.py``. Packages
   that use ``AllTracker``, including *sklearndf* |nbsp| 2.4 and *facet* |nbsp| 2.2
   and earlier, are not compatible with *pytools* |nbsp| 3.1
 - API: exported type aliases are now declared with
