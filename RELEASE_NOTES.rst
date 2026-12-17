@@ -18,6 +18,10 @@ Python 3.10, and drops support for Python versions.
 - BUILD: the shared Sphinx configuration now links to the documentation of the latest
   Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to standard
   library objects added since Python |nbsp| 3.7 resolve
+- FIX: the Sphinx extension no longer logs an error when it documents a function that
+  is defined inside another function, such as an accessor of a property that
+  :mod:`matplotlib` creates with a decorator; it previously tried to evaluate the
+  function's qualified name, including ``<locals>``, as a Python expression
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range

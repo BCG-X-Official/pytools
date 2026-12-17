@@ -948,35 +948,31 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     @staticmethod
     def _get_defining_class(method: FunctionType) -> type[Any] | None:
-        # get the class that defined the callable
+        # get the class that defined the callable, by following the method's qualified
+        # name from its module; None if the callable is a function, or if the class
+        # cannot be looked up from the module, e.g., for a method of a class defined
+        # inside a function, or for a function defined inside a method (qualified
+        # names containing "<locals>")
 
-        if "." not in method.__qualname__:
+        qualname: str = method.__qualname__
+        if "." not in qualname:
             # this is a function, not a method
             return None
 
-        method_container: str
-        if method.__qualname__.endswith(f".{method.__name__}"):
-            method_container = method.__qualname__[: -len(method.__name__) - 1]
-        else:
-            method_container = method.__qualname__[: method.__qualname__.rfind(".")]
-
-        try:
-            return cast(
-                type[Any],
-                eval(
-                    method_container,
-                    importlib.import_module(method.__module__).__dict__,
-                ),
-            )
-        except NameError:
-            # we could not find the container of the given method in the method's global
-            # namespace - this is likely an inherited method where the parent class
-            # sits in a different module
-            log.debug(
-                f"failed to find container '{method.__module__}.{method_container}' "
-                f"of method '{method.__name__}'"
-            )
-            return None
+        container: object = sys.modules.get(method.__module__)
+        defining_class: type[Any] | None = None
+        for name in qualname.split(".")[:-1]:
+            container = getattr(container, name, None)
+            if not isinstance(container, type):
+                # we could not find the container of the given method in the method's
+                # module - this is likely a function defined inside another function
+                log.debug(
+                    f"failed to find the class of method "
+                    f"'{method.__module__}.{qualname}'"
+                )
+                return None
+            defining_class = container
+        return defining_class
 
     @staticmethod
     def _get_method_type(defining_class: type[Any], func: FunctionType) -> int:
@@ -1022,9 +1018,12 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 return
 
             defining_class = self._get_defining_class(obj)
-            assert (
-                defining_class is not None
-            ), f"function {obj.__qualname__} has a defining class"
+            if defining_class is None:
+                # the class cannot be looked up from the function's module, e.g., for
+                # a function defined inside another function, such as accessors of
+                # properties created by a decorator: there are no type variables of a
+                # class to bind
+                return
 
             if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
                 obj.__name__ == "__call__" and issubclass(defining_class, type)
