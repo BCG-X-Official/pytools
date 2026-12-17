@@ -40,6 +40,9 @@ now Python |nbsp| 3.12.
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
   it no longer falls back to expanded type aliases with older versions
+- BUILD: the shared Sphinx configuration now links to the documentation of the latest
+  Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to newer
+  standard library objects such as :func:`typing.override` resolve
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class
   declares itself, and keeps any that cannot be resolved in the class's module. It
   previously copied the annotations of all base classes into the class, and failed
