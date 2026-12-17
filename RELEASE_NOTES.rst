@@ -40,6 +40,8 @@ now Python |nbsp| 3.12.
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
   it no longer falls back to expanded type aliases with older versions
+- FIX: :func:`.async_flatten` no longer stops early when a nested iterator yields the
+  string ``"End"``, which it used internally to mark the end of processing
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from asyncio import Queue, TaskGroup
+from asyncio import Queue
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
@@ -36,8 +36,9 @@ __all__ = [
 # Constants
 #
 
-# Sentinel to indicate the end of processing
-_END = "End"
+# sentinel to indicate the end of processing; a unique object, so that it cannot be
+# mistaken for an element of the iterators being processed
+_END = object()
 
 
 #
@@ -82,24 +83,20 @@ async def aenumerate[T](
         i += 1
 
 
-def async_flatten[T](
+async def async_flatten[T](
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     """
     Flatten an asynchronous iterator of asynchronous iterators into a single one.
 
-    The elements are returned in the order they are produced.
+    The nested iterators are processed concurrently, and their elements are returned
+    in the order they are produced. If a nested iterator raises an exception, the
+    exception is propagated once the elements produced so far have been returned.
 
     :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
     :return: an asynchronous iterator
     """
-    return _async_flatten_310(async_iter_of_iters)
-
-
-async def _async_flatten_310[T](
-    async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
-) -> AsyncIterator[T]:
-    queue: Queue[T] = asyncio.Queue()
+    queue: Queue[object] = asyncio.Queue()
 
     async def _process_nested(async_iter: AsyncIterable[T]) -> None:
         async for _value in async_iter:
@@ -107,7 +104,7 @@ async def _async_flatten_310[T](
 
     async def _producer() -> None:
         try:
-            # Wait for all tasks to complete, propagating any exceptions.
+            # wait for all tasks to complete, propagating any exceptions
             await asyncio.gather(
                 *[
                     asyncio.create_task(_process_nested(async_iter))
@@ -115,55 +112,21 @@ async def _async_flatten_310[T](
                 ]
             )
         finally:
-            # Signal the end of processing by putting a sentinel value in the queue.
-            await queue.put(cast("T", _END))
+            # signal the end of processing by putting the sentinel in the queue
+            await queue.put(_END)
 
     # start a new producer task to process the nested iterators
     producer_task = asyncio.create_task(_producer())
 
-    # Then wait for the iterators to add their values to the queue
+    # then wait for the iterators to add their values to the queue
     while True:
         value = await queue.get()
         if value is _END:
             break
-        yield value
+        yield cast("T", value)
 
-    # Wait for the producer task to complete
+    # wait for the producer task to complete, raising any exception it raised
     await producer_task
-
-
-async def _async_flatten_311[T](
-    async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
-) -> AsyncIterator[T]:
-    queue: Queue[T] = asyncio.Queue()
-
-    async def _process_nested(async_iter: AsyncIterable[T]) -> None:
-        async for _value in async_iter:
-            await queue.put(_value)
-
-    async def _producer() -> None:
-        # Coroutine to process each nested iterator as concurrently as possible,
-        # using a task group to manage the processing of each nested iterator.
-
-        async with TaskGroup() as producer_tg:
-            async for async_iter in async_iter_of_iters:
-                producer_tg.create_task(_process_nested(async_iter))
-
-        # The task group will complete when all nested iterators have been processed.
-        # We then signal the end of processing by putting a sentinel value in the queue.
-        await queue.put(cast("T", _END))
-
-    # start a new producer task to process the nested iterators
-    async with TaskGroup() as tg:
-        # Start processing the nested iterators concurrently
-        tg.create_task(_producer())
-
-        # Then wait for the iterators to add their values to the queue
-        while True:
-            value = await queue.get()
-            if value is _END:
-                break
-            yield value
 
 
 def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
