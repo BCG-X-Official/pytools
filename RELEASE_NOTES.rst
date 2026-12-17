@@ -204,6 +204,9 @@ Python 3.10, and drops support for Python versions.
 ~~~~~~~~~~~~~~~
 
 - BUILD: the conda package now declares its dependency on :mod:`typing_extensions`
+- BUILD: the shared Sphinx configuration now links to the documentation of the latest
+  Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to standard
+  library objects added since Python |nbsp| 3.7 resolve
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
