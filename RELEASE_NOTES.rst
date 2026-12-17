@@ -17,7 +17,8 @@ now Python |nbsp| 3.12.
 - API: drop support for Python 3.10 and 3.11; *pytools* now requires Python |nbsp| 3.12
   or later
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.12
-- BUILD: *pytools* is no longer released as a conda package, only on PyPI
+- BUILD: *pytools* is no longer released as a conda package, only on PyPI; the
+  ``make.py`` build script, which wrapped conda and tox builds, is removed
 - BUILD: replace flit, tox, conda and ``environment.yml`` with
   `uv <https://docs.astral.sh/uv/>`__: the package metadata moves to the ``[project]``
   table of ``pyproject.toml`` (PEP |nbsp| 621) and the build backend is ``uv_build``.

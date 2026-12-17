@@ -86,9 +86,9 @@ show_missing = true
 [tool.ruff]
 line-length = 88
 target-version = "py312"
-# make.py and the shared Sphinx build files are also run by sklearndf and facet, which
-# still support Python 3.11
-per-file-target-version = { "make.py" = "py311", "sphinx/**" = "py311" }
+# the shared Sphinx build files are also run by sklearndf and facet, which still
+# support Python 3.11
+per-file-target-version = { "sphinx/**" = "py311" }
 src = ["src", "test"]
 # .claude holds local tooling for the Claude Code workflow, not library code
 extend-exclude = [".claude"]
@@ -180,18 +180,16 @@ ban-relative-imports = "parents"
 # the Sphinx events they handle, which we cannot change
 "src/pytools/sphinx/_sphinx.py" = ["PLR0917", "FBT001"]
 
-# PTH (use pathlib instead of os.path): the build scripts below are shared with sklearndf
-# and facet, which download sphinx/base at build time and reuse make.py through a sibling
-# checkout; their paths flow into environment variables, sys.path and subprocess
-# arguments as strings, so converting them to pathlib needs to be coordinated across
-# all three projects
+# PTH (use pathlib instead of os.path): the Sphinx build scripts below are shared with
+# sklearndf and facet, which download sphinx/base at build time; their paths flow into
+# environment variables, sys.path and subprocess arguments as strings, so converting
+# them to pathlib needs to be coordinated across all three projects
 #
 # T201 (print): the build scripts are command-line tools that report progress, usage and
 # errors on stdout/stderr
 #
 # INP001 (implicit-namespace-package): the folders under sphinx/ hold standalone scripts
 # that are run directly or downloaded by other projects, and must not become packages
-"make.py" = ["PTH", "T201"]
 "sphinx/**" = ["PTH", "T201", "INP001"]
 
 [tool.ruff.lint.isort]
