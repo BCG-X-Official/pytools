@@ -9,8 +9,8 @@ import inspect
 import logging
 import sys
 import typing
-from collections.abc import Iterable
-from types import MethodType
+from collections.abc import Callable, Iterable
+from types import FunctionType, MethodType
 from typing import Any, ForwardRef, Generic, Protocol, TypeVar, cast
 
 import pytest
@@ -774,3 +774,54 @@ def test_type_alias_substitution() -> None:
 
     f.__annotations__["return"] = substitute
     assert typing.get_args(typing.get_type_hints(f)["return"])[1] is JsonLike
+
+
+def _make_accessor() -> Callable[[object], None]:
+    # create a function inside another function, as decorators do, e.g., for the
+    # accessors of properties; its qualified name contains "<locals>"
+    def accessor(self: object) -> None:  # pragma: no cover
+        pass
+
+    return accessor
+
+
+class D:
+    """
+    Class with a member function defined inside another function, and a nested class.
+    """
+
+    member = _make_accessor()
+
+    class Nested:
+        """
+        Nested class with a method.
+        """
+
+        def method(self) -> None:  # pragma: no cover
+            """
+            Do nothing.
+            """
+
+
+def test_resolve_type_variables_without_defining_class() -> None:
+    """
+    Test that functions without a defining class that can be looked up are skipped.
+
+    Such functions, e.g., functions defined inside other functions, have no type
+    variables of a class to bind.
+    """
+    # noinspection PyProtectedMember
+    get_defining_class = ResolveTypeVariables._get_defining_class  # noqa: SLF001
+
+    assert D.member.__qualname__ == "_make_accessor.<locals>.accessor"
+
+    def defining_class(function: object) -> type[Any] | None:
+        return get_defining_class(cast("FunctionType", function))
+
+    assert defining_class(D.member) is None
+    assert defining_class(D.Nested.method) is D.Nested
+    assert defining_class(A.f) is A
+    assert defining_class(_make_accessor) is None
+
+    sphinx = cast("Any", type("Sphinx", (object,), {})())
+    ResolveTypeVariables().process(app=sphinx, obj=D.member, bound_method=False)
