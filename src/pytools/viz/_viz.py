@@ -251,11 +251,12 @@ class Drawer[T_Model, T_Style: DrawingStyle](metaclass=ABCMeta):
     @classmethod
     def get_named_styles(cls) -> AbstractSet[str]:
         """
-        Get a mapping of names to style factories for all named styles.
+        Get the names of all named styles supported by this drawer.
 
-        The named styles are those recognized by this drawer's initializer.
+        The named styles are those recognized by this drawer's initializer, and by
+        :meth:`get_style`.
 
-        A factory is a class or function with no mandatory parameters.
+        :return: the names of all named styles
         """
         return cls._get_named_style_lookup().keys()
 
