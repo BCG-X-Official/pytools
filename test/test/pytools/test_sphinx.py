@@ -9,7 +9,7 @@ import inspect
 import logging
 import sys
 import typing
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from types import FunctionType, MethodType
 from typing import Any, ForwardRef, Generic, Protocol, TypeVar, cast
 
@@ -250,6 +250,29 @@ class Orphan(Generic[T, U]):
         raise NotImplementedError
 
 
+def _make_local_function() -> FunctionType:
+    # create a function inside another function, as decorators do, e.g., for the
+    # accessors of properties; its qualified name contains "<locals>"
+    def local(self: object, x: T) -> T:  # pragma: no cover
+        raise NotImplementedError
+
+    return cast("FunctionType", local)
+
+
+class Local(Generic[T, U]):
+    """
+    Generic class with a method that is defined inside another function.
+    """
+
+    method = _make_local_function()
+
+
+class IntStrLocal(Local[int, str]):
+    """
+    Subclass of :class:`Local` that binds both of its type parameters.
+    """
+
+
 class _ProcessInClass(Protocol):
     def __call__(self, cls: type[Any], obj: object, *, bound_method: bool) -> None: ...
 
@@ -390,6 +413,21 @@ def test_resolve_signature_unknown_defining_class(
         func.__qualname__ = qualname
 
     assert func.__annotations__ == {"x": T, "return": U}
+
+
+def test_resolve_signature_function_defined_in_function(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that a method defined inside another function is left alone.
+
+    Its qualified name contains ``<locals>``, so its defining class cannot be looked up
+    from its module, and there are no type variables of a class to bind.
+    """
+    method = IntStrLocal.method
+    assert method.__qualname__ == "_make_local_function.<locals>.local"
+    process_in_class(IntStrLocal, method, bound_method=False)
+    assert method.__annotations__ == {"self": object, "x": T, "return": T}
 
 
 def test_resolve_signature_unannotated_self(
@@ -774,54 +812,3 @@ def test_type_alias_substitution() -> None:
 
     f.__annotations__["return"] = substitute
     assert typing.get_args(typing.get_type_hints(f)["return"])[1] is JsonLike
-
-
-def _make_accessor() -> Callable[[object], None]:
-    # create a function inside another function, as decorators do, e.g., for the
-    # accessors of properties; its qualified name contains "<locals>"
-    def accessor(self: object) -> None:  # pragma: no cover
-        pass
-
-    return accessor
-
-
-class D:
-    """
-    Class with a member function defined inside another function, and a nested class.
-    """
-
-    member = _make_accessor()
-
-    class Nested:
-        """
-        Nested class with a method.
-        """
-
-        def method(self) -> None:  # pragma: no cover
-            """
-            Do nothing.
-            """
-
-
-def test_resolve_type_variables_without_defining_class() -> None:
-    """
-    Test that functions without a defining class that can be looked up are skipped.
-
-    Such functions, e.g., functions defined inside other functions, have no type
-    variables of a class to bind.
-    """
-    # noinspection PyProtectedMember
-    get_defining_class = ResolveTypeVariables._get_defining_class  # noqa: SLF001
-
-    assert D.member.__qualname__ == "_make_accessor.<locals>.accessor"
-
-    def defining_class(function: object) -> type[Any] | None:
-        return get_defining_class(cast("FunctionType", function))
-
-    assert defining_class(D.member) is None
-    assert defining_class(D.Nested.method) is D.Nested
-    assert defining_class(A.f) is A
-    assert defining_class(_make_accessor) is None
-
-    sphinx = cast("Any", type("Sphinx", (object,), {})())
-    ResolveTypeVariables().process(app=sphinx, obj=D.member, bound_method=False)
