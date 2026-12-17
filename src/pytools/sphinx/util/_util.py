@@ -990,38 +990,10 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     @staticmethod
     def _get_defining_class(method: FunctionType) -> type[Any] | None:
-        # get the class that defined the callable
-
-        if "." not in method.__qualname__:
-            # this is a function, not a method
-            return None
-
-        method_container: str
-        if method.__qualname__.endswith(f".{method.__name__}"):
-            method_container = method.__qualname__[: -len(method.__name__) - 1]
-        else:
-            method_container = method.__qualname__[: method.__qualname__.rfind(".")]
-
-        try:
-            return cast(
-                "type[Any]",
-                # method_container is derived from the method's own __qualname__
-                eval(  # noqa: S307
-                    method_container,
-                    importlib.import_module(method.__module__).__dict__,
-                ),
-            )
-        except NameError:
-            # we could not find the container of the given method in the method's global
-            # namespace - this is likely an inherited method where the parent class
-            # sits in a different module
-            log.debug(
-                "failed to find container '%s.%s' of method '%s'",
-                method.__module__,
-                method_container,
-                method.__name__,
-            )
-            return None
+        # get the class that defined the callable; None for a function, or if the
+        # class cannot be looked up from the method's module, e.g., for a method of a
+        # class defined inside a function (qualified name "f.<locals>.C.method")
+        return _defining_class(method)
 
     @staticmethod
     def _get_method_type(defining_class: type[Any], func: FunctionType) -> int:
@@ -1081,8 +1053,16 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
             defining_class = self._get_defining_class(obj)
             if defining_class is None:
-                msg = f"function {obj.__qualname__} has no defining class"
-                raise RuntimeError(msg)
+                # the class cannot be looked up from the function's module, e.g.,
+                # for a function defined inside another function, such as accessors
+                # of properties created by a decorator: there are no type variables
+                # of a class to bind
+                log.debug(
+                    "not resolving type variables of %s.%s: no defining class found",
+                    obj.__module__,
+                    obj.__qualname__,
+                )
+                return
 
             if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
                 obj.__name__ == "__call__" and issubclass(defining_class, type)

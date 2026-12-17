@@ -4,6 +4,7 @@
 Public module names, exported type aliases, and forward references.
 """
 
+import inspect
 import logging
 import re
 from collections.abc import Collection, Iterable, Iterator
@@ -177,6 +178,11 @@ def update_forward_references(
     methods and nested classes it defines, and stores the resolved annotations in the
     objects' ``__annotations__`` attributes.
 
+    Only the annotations a class declares itself are resolved, not those it inherits
+    from its base classes. Annotations of a class that cannot be resolved in the
+    namespace of the class's module are kept as they are; this applies, e.g., to
+    annotations of inherited attributes that Sphinx autodoc adds to a documented class.
+
     :param obj: a function or class
     :param globals_: a global namespace to search the referenced classes in (optional)
     :param keep_unresolved: names that should not be resolved, so that annotations
@@ -283,6 +289,15 @@ def _resolve_annotations(
     # replace the forward references in the annotations of the given class or function
     # with the classes they refer to
 
+    if isinstance(obj, type):
+        _resolve_class_annotations(
+            obj,
+            local_ns,
+            globals_=globals_,
+            keep_unresolved=keep_unresolved,
+        )
+        return
+
     # unwrap the object to get the underlying function, if applicable
     while isinstance(obj, FunctionType):
         try:
@@ -298,6 +313,57 @@ def _resolve_annotations(
     )
     if annotations:
         obj.__annotations__ = annotations
+
+
+def _resolve_class_annotations(
+    cls: type,
+    local_ns: dict[str, Any] | None,
+    *,
+    globals_: dict[str, Any] | None,
+    keep_unresolved: Collection[str],
+) -> None:
+    # Replace the forward references in the annotations the given class declares itself
+    # with the classes they refer to.
+    #
+    # Unlike get_type_hints(cls), this neither merges the annotations of the base
+    # classes into those of the class, nor picks up the annotations of the metaclass
+    # (which the __annotations__ attribute of a class without annotations of its own
+    # returns on some Python versions).
+    #
+    # Each annotation is resolved on its own, and kept as it is if it cannot be
+    # resolved in the namespace of the class's module: Sphinx autodoc adds the
+    # annotations of attributes inherited from base classes to the annotations of a
+    # documented class, as strings taken from the source code of the base classes,
+    # which may refer to names that only the base class's module defines.
+
+    annotations: dict[str, Any] = dict(inspect.get_annotations(cls))
+    if not annotations:
+        return
+
+    localns = _unresolved_namespace(_with_type_params(cls, local_ns), keep_unresolved)
+    for name, annotation in annotations.items():
+        # resolve the annotation as the only annotation of a temporary class in the
+        # same module, so that get_type_hints evaluates it as a class annotation,
+        # e.g., allowing ClassVar
+        holder = type(
+            cls.__name__,
+            (),
+            {"__module__": cls.__module__, "__annotations__": {name: annotation}},
+        )
+        try:
+            annotations[name] = get_type_hints(
+                holder, globalns=globals_, localns=localns
+            )[name]
+        except NameError as error:
+            log.debug(
+                "keeping unresolved annotation %r of %s.%s: %s",
+                annotation,
+                cls.__module__,
+                cls.__qualname__,
+                error,
+            )
+
+    cls.__annotations__ = annotations
 
 
 def _unresolved_namespace(

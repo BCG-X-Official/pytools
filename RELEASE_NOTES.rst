@@ -40,6 +40,17 @@ now Python |nbsp| 3.12.
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
   it no longer falls back to expanded type aliases with older versions
+- FIX: :func:`.update_forward_references` now resolves only the annotations a class
+  declares itself, and keeps any that cannot be resolved in the class's module. It
+  previously copied the annotations of all base classes into the class, and failed
+  with a :class:`NameError` on annotations that Sphinx autodoc adds to a documented
+  class as source code strings taken from other modules, e.g., for inherited
+  attributes. This stopped the documentation build, e.g., at
+  ``DendrogramDrawer`` (Python |nbsp| 3.12) and ``Epsilon`` (Python |nbsp| 3.14)
+- FIX: the Sphinx extension no longer logs an error when it documents a function that
+  is defined inside another function, such as an accessor of a property that
+  :mod:`matplotlib` creates with a decorator; it previously tried to evaluate the
+  function's qualified name, including ``<locals>``, as a Python expression
 - FIX: :func:`.async_flatten` no longer stops early when a nested iterator yields the
   string ``"End"``, which it used internally to mark the end of processing
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
