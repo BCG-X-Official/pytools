@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`pytools` (PyPI dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
+`pytools` (PyPI dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/` (`test/test/pytools/` for the library, plus `test_version.py` and `test_docs.py`), and build helper scripts in `scripts/`.
 
 ## Commands
 
@@ -36,9 +36,9 @@ pre-commit run --files path/a.py ...  # all hooks, only for the given files
 The hooks wrap these tools; invoke them directly only if pre-commit is unavailable (config is in `pyproject.toml`):
 
 ```sh
-ruff check src test       # lint (select = ALL, minus rules that conflict with other rules)
-ruff format src test      # formatter, line length 88
-mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
+ruff check src test scripts       # lint (select = ALL, minus rules that conflict with other rules)
+ruff format src test scripts      # formatter, line length 88
+mypy --config-file pyproject.toml src/ test/ sphinx/ scripts/   # strict mode
 ```
 
 Build and version check (`uv_build` backend):
