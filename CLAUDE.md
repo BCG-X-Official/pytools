@@ -4,25 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`pytools` (PyPI/conda dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
+`pytools` (PyPI dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
 
 ## Commands
 
-Set up the dev environment (conda env `pytools-develop` + pre-commit hooks):
+The project is managed with [uv](https://docs.astral.sh/uv/) (install it once, e.g. `brew install uv`); there is no conda environment, flit or tox. `uv` creates `.venv`, installs `pytools` in editable mode plus the `dev` dependency group (pytest, pytest-cov, pre-commit), and re-syncs automatically on `uv run`:
 
 ```sh
-./dev-setup.sh        # conda env create -f environment.yml; pre-commit install
+uv sync                  # create/update .venv with the dev group
+uv run pre-commit install
+uv sync --group docs     # additionally the docs build dependencies (or --group notebooks)
 ```
 
-Tests (pytest config lives in `tox.ini`; `testpaths = test/test/`):
+Tests (pytest config is in `pyproject.toml`; `testpaths = test/test/`):
 
 ```sh
-pytest                                              # all tests
-pytest test/test/pytools/test_api.py                # one file
-pytest test/test/pytools/test_api.py::test_name -s  # one test
+uv run pytest                                              # all tests
+uv run pytest test/test/pytools/test_api.py                # one file
+uv run pytest test/test/pytools/test_api.py::test_name -s  # one test
+uv run --python 3.12 --resolution lowest-direct --isolated pytest   # oldest supported dependencies
 ```
 
-Lint / format / type check. **Run these through pre-commit**, which uses the pinned hook versions from `.pre-commit-config.yaml` and its own isolated environments; the `pytools-develop` conda env does not necessarily contain `mypy`, and a ruff/mypy from elsewhere may differ from the pinned versions:
+Lint / format / type check. **Run these through pre-commit**, which uses the pinned hook versions from `.pre-commit-config.yaml` and its own isolated environments; a ruff/mypy from elsewhere may differ from the pinned versions:
 
 ```sh
 pre-commit run --all-files            # all hooks: ruff-check, ruff-format, file checks, mypy
@@ -38,13 +41,14 @@ ruff format src test      # formatter, line length 88
 mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
 ```
 
-Build (wrapper around rattler-build / tox that exports the `pyproject.toml` dependency matrices as `FACET_V_*` env vars):
+Build and version check (`uv_build` backend):
 
 ```sh
-./make.py pytools conda default      # build-system: conda|tox; dependencies: default|min|max
+uv build                                                        # wheel + sdist into dist/
+uv run --no-project --with packaging python scripts/check_version.py --dist dist
 ```
 
-Docs: `sphinx/make.py` (delegates to `sphinx/base/make_base.py`).
+Docs: `uv run --group docs python sphinx/make.py html` (delegates to `sphinx/base/make_base.py`).
 
 `sphinx/base/` (`conf_base.py`, `make_base.py`, `_static`, `_templates`) is the shared docs build used by pytools, sklearndf and facet. pytools is the only source: `../sklearndf` and `../facet` download these files from GitHub at build time (their `sphinx/base/` is gitignored) from the pytools branch named by `BRANCH` in their `sphinx/make.py`, currently `3.0.x`, so a change merged there reaches them automatically at their next docs build. Keep `conf_base.py` valid for all three, e.g. facet has a `sphinx/source/_static` folder and the others do not. The docs build fails on Sphinx configuration errors, such as `intersphinx_mapping` entries that share a target URI.
 
@@ -75,22 +79,24 @@ Nothing is checked at import time. Two helpers in `pytools.api` (`src/pytools/ap
 
 ### Dependencies and build
 
-Runtime dependency ranges are in `pyproject.toml` (`[tool.flit.metadata]`); `[build.matrix.min|max]` define the oldest/newest supported dependency sets used by `make.py` for CI matrix builds. Build backend is flit. `typing_inspect` is being phased out in favour of the `typing` stdlib (`get_origin`, `get_args`) as part of Python 3.14 support.
+Package metadata, runtime dependency ranges (`dependencies`) and the dev/test/docs dependency groups (`[dependency-groups]`) are in the `[project]` table of `pyproject.toml` (PEP 621); the build backend is `uv_build` (module `pytools` in `src/`). The lower bound of every runtime dependency must be the oldest release that supports Python 3.12 and works with the others, because CI installs exactly those lower bounds (`--resolution lowest-direct`); the newest releases the bounds allow are tested with `--resolution highest`. `uv.lock` is deliberately not committed (gitignored), so that CI always tests the newest allowed dependencies. `typing_inspect` is being phased out in favour of the `typing` stdlib (`get_origin`, `get_args`) as part of Python 3.14 support.
 
-**Dependency versions and `FACET_V_*` variables.** `make.py` is shared by pytools, sklearndf and facet (the others delegate to this file through a sibling `../pytools` checkout). It reads the run dependencies from `requires` (the `default` build) and from `[build.matrix.min]` / `[build.matrix.max]`, and exports each package as environment variable `FACET_V_<PACKAGE>`: the package name is upper-cased and every non-word character becomes `_` (`typing_inspect` -> `FACET_V_TYPING_INSPECT`, `matplotlib` -> `FACET_V_MATPLOTLIB`; `python` comes from `requires-python`). `condabuild/recipe.yaml` (rattler-build; `condabuild/meta.yaml` is deprecated) and `tox.ini` take every runtime dependency version from these variables (`${{ env.get('FACET_V_...') }}` in the recipe) and never hard-code one; only build tools (flit, pip) and test tools (pytest) are literals, and optional packages are guarded with `env.exists(...)`. Rules enforced by `make.py`: `requires` lists each package once as `name specifier` with no environment markers (an entry such as `pkg >=1; python_version >= '3.14'` fails every build with "invalid version spec"), must not contain `python`, and every `requires` entry needs a value in both the min and the max matrix. To add or change a runtime dependency, update `requires`, both matrices, `environment.yml` and the `run` section of `condabuild/recipe.yaml` together; a dependency missing from the recipe is silently missing from the conda package.
+**Version.** The version is declared twice: `version` in `pyproject.toml` (the only one `uv_build` reads) and the string literal `__version__` in `src/pytools/__init__.py` (read at runtime and by `sphinx/base`). They must be equal and `__version__` must stay a plain string literal. `scripts/check_version.py` compares both, optionally also with the metadata of the built wheel and sdist (`--dist`) and with the version in a `dev/` or `release/` branch name (`--branch`); `test/test/test_version.py` runs the same check in the unit tests, and the pipeline runs it after `uv build`, before the release and before publishing. Bump both together.
+
+**`make.py` and `condabuild`.** pytools no longer builds conda packages, and `make.py` (with its `FACET_V_*` environment variable machinery) is no longer used to build pytools; `condabuild/`, `tox.ini`, `environment.yml` and `dev-setup.sh` are gone. `make.py` remains in the repository only because the sklearndf and facet pipelines check out pytools and import it (`from make import run_make`, `ToxBuilder`); do not change its interface for them, and remove it once they no longer need it.
 
 ### CI and releasing
 
-`azure-pipelines.yml` runs on pushes to `3.1.x` and `release/*`, on PRs targeting either, and nightly on `3.1.x`; a push to a `dev/*` branch alone does not trigger it. The full build matrix (min/default/max dependencies on Python 3.12/3.13/3.14, conda and tox) runs for PRs from `dev/*` or `release/*` branches and for the nightly build, so config problems can first show up on a `dev/*` PR. Other PRs run only a three-job essential subset, and only if build config files (`pyproject.toml`, `tox.ini`, `make.py`, ...) changed. The build tool versions installed by the tox jobs (`tox`, `flit`) must work on the newest Python in the matrix. Whenever the `flit` command line is installed with pip, also pin `flit_core>=2,<4` (as in `[build-system]` of `pyproject.toml`): `flit` itself does not limit `flit_core`, and flit_core 4 rejects the `[tool.flit.metadata]` table, so `flit install` and `flit publish` fail.
+`azure-pipelines.yml` runs on pushes to `3.1.x` and `release/*`, on PRs targeting either, and nightly on `3.1.x`; a push to a `dev/*` branch alone does not trigger it. Every run executes the stages `code_quality_checks` (pre-commit), `test_and_build` (a matrix of Python 3.12 with the lowest dependencies and Python 3.13 and 3.14 with the highest dependencies: `uv run pytest`, then `uv build`, `scripts/check_version.py --dist dist` and a smoke import of the wheel; the 3.14 job publishes the coverage and the `dist` artifact), and, on `dev/*` and `release/*` branches, `check_release` (`scripts/check_version.py --branch`) and `Release`. uv is installed with `pip install uv`.
 
-Publishing (anaconda.org, PyPI, GitHub release, docs to github-pages) happens only for builds of a `release/*` branch, i.e. after the `dev/<version>` PR is merged, never during the PR build itself. The only branch prefixes the pipeline recognises are `dev/` and `release/`; the `develop` branch is legacy.
+Publishing (PyPI via `uv publish` with the `pypi_pytools_uploads` token, GitHub release, docs to github-pages) happens only for builds of a `release/*` branch, i.e. after the `dev/<version>` PR is merged, never during the PR build itself. The only branch prefixes the pipeline recognises are `dev/` and `release/`; the `develop` branch is legacy.
 
 Release process (full description in `sphinx/source/contribution_guide.rst`; releases 3.0.0 to 3.0.2 followed it):
 
-1. Bump `__version__` in `src/pytools/__init__.py` and add the release notes to `RELEASE_NOTES.rst` on the baseline branch (`3.1.x`).
+1. Bump `__version__` in `src/pytools/__init__.py` and `version` in `pyproject.toml` (the tests and the pipeline check that they agree) and add the release notes to `RELEASE_NOTES.rst` on the baseline branch (`3.1.x`).
 2. Create `dev/<version>` from the baseline branch, and `release/<version>` from the **tag of the previous release** (e.g. `release/3.0.3` from tag `3.0.2`). The pipeline checks that the package version matches the `dev/` or `release/` branch suffix; a pipeline run on the freshly created `release/<version>` fails this check until the dev PR is merged.
 3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the pip package to TestPyPI first, since PyPI versions are immutable.
-4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to anaconda.org (`bcgx`) and PyPI. This is irreversible; always confirm before merging.
+4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to PyPI. This is irreversible; always confirm before merging.
 5. Merge `release/<version>` back into the baseline branch via a PR, which is **squash-merged** because `3.0.x` allows no other merge method (see below), then bump the version there towards the next release.
 
 `3.1.x` is a protected branch: merging requires an approval (or admin override).

@@ -19,13 +19,12 @@ repos:
       - id: check-xml
       - id: check-yaml
         language: python
-        exclude: condabuild/meta.yaml
 
   - repo: https://github.com/pre-commit/mirrors-mypy
     rev: v2.5.0
     hooks:
       - id: mypy
-        entry: mypy src/ test/ sphinx/
+        entry: mypy src/ test/ sphinx/ scripts/
         args: [--config-file, pyproject.toml]
         files: \.pyi?$
         language: python

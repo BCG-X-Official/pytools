@@ -10,7 +10,7 @@ utilities for reuse, including:
 
 .. Begin-Badges
 
-|pypi| |conda| |python_versions| |code_style| |made_with_sphinx_doc| |License_badge|
+|pypi| |python_versions| |code_style| |made_with_sphinx_doc| |License_badge|
 
 .. End-Badges
 
@@ -19,9 +19,6 @@ License
 
 *pytools* is licensed under Apache 2.0 as described in the
 `LICENSE <https://github.com/BCG-X-Official/pytools/blob/develop/LICENSE>`_ file.
-
-.. |conda| image:: https://anaconda.org/bcg_gamma/gamma-pytools/badges/version.svg
-    :target: https://anaconda.org/BCG_Gamma/gamma-pytools
 
 .. |pypi| image:: https://badge.fury.io/py/gamma-pytools.svg
     :target: https://pypi.org/project/gamma-pytools/

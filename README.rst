@@ -14,7 +14,7 @@ utilities for reuse, including:
 
 .. Begin-Badges
 
-|pypi| |conda| |azure_build| |azure_code_cov|
+|pypi| |azure_build| |azure_code_cov|
 |python_versions| |code_style| |made_with_sphinx_doc| |License_badge|
 
 .. End-Badges
@@ -23,18 +23,9 @@ utilities for reuse, including:
 Installation
 ------------
 
-*pytools*  supports both PyPI and Anaconda.
+*pytools* is published on PyPI. Starting with version 3.1, it is no longer published
+to Anaconda; use pip or `uv <https://docs.astral.sh/uv/>`__ to install it.
 We recommend to install *pytools* into a dedicated environment.
-
-Anaconda
-~~~~~~~~
-
-.. code-block:: sh
-
-    conda create -n pytools
-    conda activate pytools
-    conda install -c bcg_gamma -c conda-forge gamma-pytools
-
 
 Pip
 ~~~
@@ -100,9 +91,6 @@ or have a look at
 `career opportunities <https://www.bcg.com/en-gb/beyond-consulting/bcg-gamma/careers>`_.
 
 .. Begin-Badges
-
-.. |conda| image:: https://anaconda.org/bcg_gamma/gamma-pytools/badges/version.svg
-    :target: https://anaconda.org/BCG_Gamma/gamma-pytools
 
 .. |pypi| image:: https://badge.fury.io/py/gamma-pytools.svg
     :target: https://pypi.org/project/gamma-pytools/

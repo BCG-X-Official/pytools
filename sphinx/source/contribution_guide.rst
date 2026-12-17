@@ -8,13 +8,19 @@ Setup
 
 Python environment
 ~~~~~~~~~~~~~~~~~~
-There is an ``environment.yml`` provided in the repository root, which installs all
-required development dependencies in the ``pytools-develop`` environment.
+*pytools* uses `uv <https://docs.astral.sh/uv/>`__ to manage the environment, the
+dependencies and the package build. Install uv, then run the following command in the
+repository root to create the ``.venv`` environment with *pytools* installed in editable
+mode, together with the development dependencies (pytest, pre-commit):
 
 .. code-block:: sh
 
-  conda env create -f environment.yml
-  conda activate pytools-develop
+  uv sync
+
+Run commands in this environment with ``uv run``, e.g., ``uv run pytest``. To also
+install the dependencies of the documentation build or of the notebooks, add
+``--group docs`` or ``--group notebooks``. The dependency groups are defined in
+``pyproject.toml``.
 
 
 Pre-commit hooks
@@ -25,7 +31,7 @@ committing code, please run
 
 .. code-block:: sh
 
-  pre-commit install
+  uv run pre-commit install
 
 You can use ``pre-commit run`` to manually run the pre-commit hooks from the command
 line.
@@ -226,20 +232,19 @@ Sphinx Build
 ~~~~~~~~~~~~
 
 Documentation for *pytools* is built using `sphinx <https://www.sphinx-doc.org/en/master/>`_.
-Before building the documentation ensure the ``pytools-develop`` environment is active as
-the documentation build has a number of key dependencies specified in the
-``environment.yml`` file, specifically:
+The documentation build has a number of key dependencies, which are defined in the
+``docs`` dependency group of ``pyproject.toml``, specifically:
 
 - ``sphinx``
 - ``pydata-sphinx-theme``
 - ``nbsphinx``
 - ``sphinx-autodoc-typehints``
 
-To generate the Sphinx documentation locally navigate to ``/sphinx`` and run
+To generate the Sphinx documentation locally, run in the repository root
 
 .. code-block:: sh
 
-    python make.py html
+    uv run --group docs python sphinx/make.py html
 
 By default this will clean any previous build. The generated Sphinx
 documentation for *pytools* can then be found at ``sphinx/build/html``.
@@ -345,38 +350,47 @@ during the build and can be found in ``sphinx/source/getting_started``.
 Package builds
 --------------
 
-The build process for the PyPI and conda distributions uses the following key
-files:
+*pytools* is built and published with `uv <https://docs.astral.sh/uv/>`__, using the
+``uv_build`` build backend. All package metadata, dependencies and tool configuration
+is in ``pyproject.toml``. *pytools* is published to PyPI only; there are no conda
+packages.
 
-- ``make.py``: generic Python script for package builds. Most configuration is imported
-  from pytools `make.py <https://github.com/BCG-X-Official/pytools/blob/3.1.x/make.py>`__
-  which is a build script that wraps the package build, as well as exposing the matrix
-  dependency definitions specified in the ``pyproject.toml`` as environment variables
-- ``pyproject.toml``: metadata for PyPI, build settings, package dependencies, and the
-  ruff and mypy configurations
-- ``tox.ini``: contains configurations for tox, testenv, coverage report, and pytest
-- ``condabuild/recipe.yaml``: metadata for conda, build settings and package dependencies
-  (conda packages are built using `rattler-build <https://rattler.build/>`__)
+To test with the oldest and the newest dependency versions that ``pyproject.toml``
+allows, as the CI pipeline does:
+
+.. code-block:: sh
+
+    uv run --python 3.12 --resolution lowest-direct --isolated pytest
+    uv run --python 3.14 --resolution highest --isolated pytest
 
 Versioning
 ~~~~~~~~~~
 
 *pytools* version numbering follows the `semantic versioning <https://semver.org/>`_
 approach, with the pattern ``MAJOR.MINOR.PATCH``.
-The version can be bumped in the ``src/pytools/__init__.py`` by updating the
-``__version__`` string accordingly.
-
-PyPI
-~~~~
-
-PyPI project metadata, build settings and package dependencies
-are obtained from ``pyproject.toml``. To build and then publish the package to PyPI,
-use the following commands:
+The version is declared in two places, which must be equal: ``version`` in
+``pyproject.toml``, which is what the build backend uses, and the ``__version__``
+string in ``src/pytools/__init__.py``, which is available at runtime. Always bump both.
+The script ``scripts/check_version.py``, the unit tests and the pipeline verify that
+they agree, and also check the built distributions and the name of the ``dev/`` or
+``release/`` branch:
 
 .. code-block:: sh
 
-    python make.py pytools tox default
-    flit publish
+    uv run --no-project --with packaging python scripts/check_version.py --dist dist
+
+
+Publishing to PyPI
+~~~~~~~~~~~~~~~~~~
+
+The CI pipeline builds and publishes the package as part of the release process (see
+below). To build and publish manually, use the following commands:
+
+.. code-block:: sh
+
+    uv build
+    uv run --no-project --with packaging python scripts/check_version.py --dist dist
+    uv publish
 
 Please note the following:
 
@@ -386,40 +400,13 @@ Please note the following:
 
     .. code-block:: sh
 
-        flit publish --repository testpypi
+        uv publish --publish-url https://test.pypi.org/legacy/
 
-    which requires the specification of testpypi in a special ``.pypirc`` file
-    with specifications as demonstrated `here
-    <https://flit.readthedocs.io/en/latest/upload.html>`__.
-*   The ``pyproject.toml`` does not provide specification for a short description
-    (displayed in the top gray band on the PyPI page for the package). This description
-    comes from the ``src/pytools/__init__.py`` script.
-*   `flit <https://flit.readthedocs.io/en/latest/>`__ which is used here to publish to
-    PyPI, also has the flexibility to support package building (wheel/sdist) via
-    ``flit build`` and installing the package by copy or symlink via ``flit install``.
+*   ``uv publish`` needs a PyPI API token, given by the ``UV_PUBLISH_TOKEN``
+    environment variable.
+*   The short description displayed in the top gray band on the PyPI page for the
+    package is the ``description`` in ``pyproject.toml``.
 *   Build output will be stored in the ``dist/`` directory.
-
-Conda
-~~~~~
-
-conda build metadata, build settings and package dependencies
-are obtained from ``condabuild/recipe.yaml``. To build and then publish the package to conda,
-use the following commands:
-
-.. code-block:: sh
-
-    python make.py pytools conda default
-    anaconda upload --user bcgx dist/conda/noarch/<*package.conda*>
-
-Please note the following:
-
-- Build output will be stored in the ``dist/`` directory.
-- Some useful references for conda builds:
-
-  - `Conda build tutorial
-    <https://docs.conda.io/projects/conda-build/en/latest/user-guide/tutorials/building-conda-packages.html>`_
-  - `Conda build metadata reference
-    <https://docs.conda.io/projects/conda-build/en/latest/resources/define-metadata.html>`_
 
 Azure DevOps CI/CD
 ------------------
@@ -433,13 +420,10 @@ The pipeline is divided into the following stages:
 
 * **code_quality_checks**: run all pre-commit hooks (ruff, mypy, etc.) on the entire
   code base.
-* **detect_build_config_changes**: detect whether the build configuration as specified
-  in the ``pyproject.yml`` has been modified. If it has, then a build test is run.
-* **Unit tests**: runs all unit tests and then publishes test results and coverage.
-* **conda_tox_build**: build the PyPI and conda distribution artifacts. Pull requests
-  from ``dev/*`` or ``release/*`` branches, and the nightly build, run the full matrix
-  of minimum, default and maximum dependencies for both conda and tox; other pull
-  requests only run a small subset, and only if the build configuration changed.
+* **test_and_build**: run the unit tests with Python 3.12 and the lowest allowed
+  dependency versions, and with Python 3.13 and 3.14 and the highest allowed versions;
+  then build the wheel and the sdist, check that all versions agree, and smoke-test
+  the wheel.
 * **check_release**: for ``dev/*`` and ``release/*`` branches, check that the package
   version matches the version in the branch name.
 * **Release**: publish the release, see release process below for more detail.
@@ -449,7 +433,7 @@ Release process
 ~~~~~~~~~~~~~~~
 
 Before initiating the release process, please ensure the version number
-in ``src/pytools/__init__.py`` is correct and the format conforms to semantic
+in ``pyproject.toml`` and ``src/pytools/__init__.py`` is correct and the format conforms to semantic
 versioning, and that ``RELEASE_NOTES.rst`` is complete. If the version needs to be
 corrected/bumped then open a PR for the change and merge it into the baseline branch
 (e.g., ``3.1.x``) before going any further.
@@ -461,10 +445,9 @@ The release process has the following key steps:
 - Create a new branch from the baseline branch (e.g., ``3.1.x``) named
   ``dev/<version>`` where ``<version>`` is the version number of the new release
 - Opening a PR to merge ``dev/<version>`` onto ``release/<version>``.
-  This will automatically run all conda/pip build tests via Azure Pipelines, and
+  This will automatically run all tests and build checks via Azure Pipelines, and
   check that the package version matches ``<version>``, prior to allowing to merge the
-  PR. The PR build does not publish anything; the build artifacts (conda and pip
-  packages) are only attached to the pipeline run. At this stage, it is recommended
+  PR. The PR build does not publish anything; the build artifacts (the wheel and sdist) are only attached to the pipeline run. At this stage, it is recommended
   that the pip package build is checked using `PyPI test <https://test.pypi.org/>`__
   to ensure all metadata presents correctly. This is important as package versions in
   PyPI proper are immutable.
@@ -472,17 +455,16 @@ The release process has the following key steps:
   (not squashing).
   This will trigger the release pipeline on the ``release/<version>`` branch which will:
 
-  * Upload the conda and pip packages to anaconda.org and PyPI, using
-    ``anaconda upload`` and ``flit publish``, respectively
+  * Upload the wheel and the sdist to PyPI using ``uv publish``
   * Tag the release commit with version number as specified in
-    ``src/pytools/__init__.py``
+    ``pyproject.toml`` and ``src/pytools/__init__.py``
   * Create a release on GitHub for the new version, please check the `documentation
     <https://docs.github.com/en/free-pro-team@latest/github/administering-a-repository/releasing-projects-on-github>`__
     for details
   * Pre-fill the GitHub release title and description, including the changelog based on
     commits since the last release. Please note this can be manually edited to be more
     succinct afterwards
-  * Attach build artifacts (conda and pip packages) to GitHub release
+  * Attach build artifacts (wheel and sdist) to GitHub release
   * Publish the documentation to GitHub Pages
 
   Note that creating the ``release/<version>`` branch from the previous release tag
@@ -492,5 +474,5 @@ The release process has the following key steps:
 -  Remove any test versions for pip from PyPI test
 -  Merge ``release/<version>`` back onto the baseline branch from which
    ``dev/<version>`` was branched
--  Bump up version in ``src/pytools/__init__.py`` on the baseline branch to start work
+-  Bump up version in ``pyproject.toml`` and ``src/pytools/__init__.py`` on the baseline branch to start work
    towards the next release

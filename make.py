@@ -4,6 +4,10 @@
 """
 Facet build script wrapping conda-build.
 
+*pytools* itself no longer uses this script: it is built with ``uv build``, and is no
+longer released as a conda package. The script remains here only because the sklearndf
+and facet build pipelines check out pytools and import it; do not change its interface.
+
 It exposes the matrix dependency definitions of pyproject.toml as environment variables.
 """
 

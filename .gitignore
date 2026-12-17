@@ -407,3 +407,7 @@ TSWLatexianTemp*
 /docs
 /tmp
 !/tmp/README.md
+
+# uv lock file: not committed, so that CI always tests the newest allowed dependencies
+uv.lock
+pytest.xml
