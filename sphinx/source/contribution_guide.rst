@@ -459,8 +459,6 @@ The release process has the following key steps:
   * checks that the tag equals the version in ``pyproject.toml`` and
     ``src/pytools/__init__.py``, and that the tagged commit is on the baseline branch
   * runs all tests and builds the wheel and sdist from the tagged commit
-  * waits for approval, if approvers are configured for the ``pytools-release``
-    environment in Azure DevOps
   * uploads the wheel and the sdist to PyPI using ``uv publish``
   * creates a release on GitHub for the new version, with the wheel and sdist
     attached; please check the `documentation

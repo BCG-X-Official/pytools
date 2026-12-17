@@ -161,8 +161,8 @@ stages:
   # - create GitHub release with changelog
   # - upload the wheel and sdist as artifacts to GitHub
   # The wheel and sdist were built from the tagged commit in the test_and_build stage.
-  # The "pytools-release" environment can require manual approval; configure this in
-  # Azure DevOps under Pipelines > Environments.
+  # Tags can only be created by repository admins (GitHub tag ruleset), which is what
+  # authorises a release.
   - stage: release
     displayName: 'Release'
     dependsOn: test_and_build
@@ -171,88 +171,83 @@ stages:
       - group: artifact_publication
 
     jobs:
-      - deployment: release
+      - job: release
         displayName: 'Release'
-        environment: pytools-release
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - download: none
 
-                - task: UsePythonVersion@0
-                  inputs:
-                    versionSpec: '3.12'
-                  displayName: 'use Python 3.12'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.12'
+            displayName: 'use Python 3.12'
 
-                - checkout: self
-                  fetchDepth: 0
+          - checkout: self
+            fetchDepth: 0
 
-                - script: |
-                    set -eux
-                    # only commits of the baseline branch can be released
-                    git fetch origin $(baseline_branch)
-                    git merge-base --is-ancestor $(Build.SourceVersion) origin/$(baseline_branch)
-                  displayName: 'Check that the tagged commit is on $(baseline_branch)'
+          - script: |
+              set -eux
+              # only commits of the baseline branch can be released
+              git fetch origin $(baseline_branch)
+              git merge-base --is-ancestor $(Build.SourceVersion) origin/$(baseline_branch)
+            displayName: 'Check that the tagged commit is on $(baseline_branch)'
 
-                - task: Bash@3
-                  inputs:
-                    targetType: inline
-                    script: |
-                      set -eux
-                      echo "Getting version"
-                      pip install 'packaging>=25'
-                      version=$(python scripts/check_version.py --tag "$(Build.SourceBranch)" --print)
-                      echo "Current version: $version"
-                      echo "Detecting pre-release ('dev' or 'rc' in version)"
-                      prerelease=False
-                      [[ $version == *dev* ]] && prerelease=True && echo "Development release identified"
-                      [[ $version == *rc* ]] && prerelease=True && echo "Pre-release identified"
-                      # set +x to prevent Azure from randomly appending a \' of the ## statement
-                      set +x
-                      echo "##vso[task.setvariable variable=current_version]$version"
-                      echo "##vso[task.setvariable variable=is_prerelease]$prerelease"
-                  displayName: "Get package version"
+          - task: Bash@3
+            inputs:
+              targetType: inline
+              script: |
+                set -eux
+                echo "Getting version"
+                pip install 'packaging>=25'
+                version=$(python scripts/check_version.py --tag "$(Build.SourceBranch)" --print)
+                echo "Current version: $version"
+                echo "Detecting pre-release ('dev' or 'rc' in version)"
+                prerelease=False
+                [[ $version == *dev* ]] && prerelease=True && echo "Development release identified"
+                [[ $version == *rc* ]] && prerelease=True && echo "Pre-release identified"
+                # set +x to prevent Azure from randomly appending a \' of the ## statement
+                set +x
+                echo "##vso[task.setvariable variable=current_version]$version"
+                echo "##vso[task.setvariable variable=is_prerelease]$prerelease"
+            displayName: "Get package version"
 
-                - task: DownloadBuildArtifacts@0
-                  inputs:
-                    artifactName: dist
+          - task: DownloadBuildArtifacts@0
+            inputs:
+              artifactName: dist
 
-                - script: |
-                    set -eux
-                    python -m pip install uv
-                    # last check before publishing: the artifacts must have the version of the tag
-                    python scripts/check_version.py --tag "$(Build.SourceBranch)" --dist $(System.ArtifactsDirectory)/dist
-                    uv publish $(System.ArtifactsDirectory)/dist/*
-                    # set +x to prevent Azure from randomly appending a \' of the ## statement
-                    set +x
-                    echo "##vso[task.setvariable variable=pypi_published]True"
-                  displayName: 'Publish to PyPI'
-                  env:
-                    UV_PUBLISH_TOKEN: $(pypi_pytools_uploads)
+          - script: |
+              set -eux
+              python -m pip install uv
+              # last check before publishing: the artifacts must have the version of the tag
+              python scripts/check_version.py --tag "$(Build.SourceBranch)" --dist $(System.ArtifactsDirectory)/dist
+              uv publish $(System.ArtifactsDirectory)/dist/*
+              # set +x to prevent Azure from randomly appending a \' of the ## statement
+              set +x
+              echo "##vso[task.setvariable variable=pypi_published]True"
+            displayName: 'Publish to PyPI'
+            env:
+              UV_PUBLISH_TOKEN: $(pypi_pytools_uploads)
 
-                - task: GitHubRelease@1
-                  condition: and(succeededOrFailed(), eq(variables['pypi_published'], 'True'))
-                  inputs:
-                    gitHubConnection: github-release
-                    repositoryName: $(Build.Repository.Name)
-                    action: create
-                    target: $(Build.SourceVersion)
-                    tagSource: userSpecifiedTag
-                    tag: $(current_version)
-                    title: $(project_name) $(current_version)
-                    releaseNotesSource: inline
-                    releaseNotesInline: |
-                      This is the $(current_version) release of $(package_name).
+          - task: GitHubRelease@1
+            condition: and(succeededOrFailed(), eq(variables['pypi_published'], 'True'))
+            inputs:
+              gitHubConnection: github-release
+              repositoryName: $(Build.Repository.Name)
+              action: create
+              target: $(Build.SourceVersion)
+              tagSource: userSpecifiedTag
+              tag: $(current_version)
+              title: $(project_name) $(current_version)
+              releaseNotesSource: inline
+              releaseNotesInline: |
+                This is the $(current_version) release of $(package_name).
 
-                      You can upgrade your current installation via
+                You can upgrade your current installation via
 
-                          uv add --upgrade-package $(package_name) $(package_name)
+                    uv add --upgrade-package $(package_name) $(package_name)
 
-                    isDraft: false
-                    isPrerelease: $(is_prerelease)
-                    assets: |
-                      $(System.ArtifactsDirectory)/dist/*
+              isDraft: false
+              isPrerelease: $(is_prerelease)
+              assets: |
+                $(System.ArtifactsDirectory)/dist/*
 
   # render docs and publish to GitHub Pages
   - stage: docs
