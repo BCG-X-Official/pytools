@@ -447,8 +447,9 @@ The release process has the following key steps:
 - Opening a PR to merge ``dev/<version>`` onto ``release/<version>``.
   This will automatically run all tests and build checks via Azure Pipelines, and
   check that the package version matches ``<version>``, prior to allowing to merge the
-  PR. The PR build does not publish anything; the build artifacts (the wheel and sdist) are only attached to the pipeline run. At this stage, it is recommended
-  that the pip package build is checked using `PyPI test <https://test.pypi.org/>`__
+  PR. The PR build does not publish anything; the build artifacts (the wheel and sdist)
+  are only attached to the pipeline run. At this stage, it is recommended
+  that the package build is checked using `PyPI test <https://test.pypi.org/>`__
   to ensure all metadata presents correctly. This is important as package versions in
   PyPI proper are immutable.
 - If everything passes and looks okay, merge the PR using a *merge commit*
@@ -471,7 +472,7 @@ The release process has the following key steps:
   also starts a pipeline run, which stops at the version check because the version
   in the code still is the previous one.
 
--  Remove any test versions for pip from PyPI test
+-  Remove any test versions from PyPI test
 -  Merge ``release/<version>`` back onto the baseline branch from which
    ``dev/<version>`` was branched
 -  Bump up version in ``pyproject.toml`` and ``src/pytools/__init__.py`` on the baseline branch to start work

@@ -201,7 +201,7 @@ stages:
   # - publish the package to PyPI
   # - add release tag
   # - create GitHub release with changelog
-  # - upload the pip packages as artifacts to GitHub
+  # - upload the wheel and sdist as artifacts to GitHub
   - stage:
     displayName: 'Release'
     dependsOn: check_release
@@ -281,9 +281,9 @@ stages:
               releaseNotesInline: |
                 This is the $(current_version) release of $(package_name).
 
-                You can upgrade your current pip installation via
+                You can upgrade your current installation via
 
-                    pip install --upgrade $(package_name)
+                    uv add --upgrade-package $(package_name) $(package_name)
 
               isDraft: false
               isPrerelease: $(is_prerelease)

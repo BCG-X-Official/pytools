@@ -95,7 +95,7 @@ Release process (full description in `sphinx/source/contribution_guide.rst`; rel
 
 1. Bump `__version__` in `src/pytools/__init__.py` and `version` in `pyproject.toml` (the tests and the pipeline check that they agree) and add the release notes to `RELEASE_NOTES.rst` on the baseline branch (`3.1.x`).
 2. Create `dev/<version>` from the baseline branch, and `release/<version>` from the **tag of the previous release** (e.g. `release/3.0.3` from tag `3.0.2`). The pipeline checks that the package version matches the `dev/` or `release/` branch suffix; a pipeline run on the freshly created `release/<version>` fails this check until the dev PR is merged.
-3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the pip package to TestPyPI first, since PyPI versions are immutable.
+3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the package to TestPyPI first, since PyPI versions are immutable.
 4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to PyPI. This is irreversible; always confirm before merging.
 5. Merge `release/<version>` back into the baseline branch via a PR, which is **squash-merged** because `3.0.x` allows no other merge method (see below), then bump the version there towards the next release.
 

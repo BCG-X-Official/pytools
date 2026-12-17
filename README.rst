@@ -24,29 +24,25 @@ Installation
 ------------
 
 *pytools* is published on PyPI. Starting with version 3.1, it is no longer published
-to Anaconda; use pip or `uv <https://docs.astral.sh/uv/>`__ to install it.
-We recommend to install *pytools* into a dedicated environment.
+to Anaconda. We recommend to install it with `uv <https://docs.astral.sh/uv/>`__
+into a dedicated environment.
 
-Pip
-~~~
-
-macOS and Linux:
-^^^^^^^^^^^^^^^^
+In a uv project, add *pytools* as a dependency:
 
 .. code-block:: sh
 
-    python -m venv pytools
-    source pytools/bin/activate
-    pip install gamma-pytools
+    uv add gamma-pytools
 
-Windows:
-^^^^^^^^
+To install it into a standalone virtual environment (macOS, Linux and Windows):
 
-.. code-block:: dosbatch
+.. code-block:: sh
 
-    python -m venv pytools
-    pytools\Scripts\activate.bat
-    pip install gamma-pytools
+    uv venv pytools
+    uv pip install --python pytools gamma-pytools
+
+To upgrade an existing installation, use ``uv add --upgrade-package gamma-pytools`` in a
+project or ``uv pip install --upgrade --python pytools gamma-pytools`` in a standalone
+environment.
 
 
 Documentation
