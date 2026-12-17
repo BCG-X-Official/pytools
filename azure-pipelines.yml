@@ -384,40 +384,10 @@ stages:
               artifactName: $(BUILD_SYSTEM)_$(PKG_DEPENDENCIES)
               publishLocation: Container
 
-  # apply veracode static code analysis during nightly build
-  - stage: veracode_check
-    displayName: 'Veracode check'
-
-    jobs:
-      - job:
-        displayName: 'Veracode check'
-        condition: eq(variables['Build.Reason'], 'Schedule')
-
-        steps:
-          - task: Bash@3
-            inputs:
-              targetType: 'inline'
-              script: |
-                set -eux
-                eval "$(conda shell.bash hook)"
-                cd $(System.DefaultWorkingDirectory)
-                mkdir static_scan
-                git archive --format=zip --output static_scan/archive.zip HEAD
-
-          - task: Veracode@3
-            inputs:
-              ConnectionDetailsSelection: 'Endpoint'
-              AnalysisService: 'veracode'
-              veracodeAppProfile: 'FACET'
-              version: '$(Build.BuildID)'
-              filepath: '$(System.DefaultWorkingDirectory)/static_scan'
-              sandboxName: '$(project_name)'
-              createSandBox: false
-              createProfile: false
-              failTheBuildIfVeracodeScanDidNotInitiate: false
-              scanStatusCheckInterval: '60'
-              importResults: false
-              failBuildOnPolicyFail: false
+  # The Veracode static code analysis that used to run here during the nightly build
+  # is disabled, as the Veracode credentials no longer work. We use GitHub CodeQL for
+  # security scans instead (code scanning default setup in the repository settings),
+  # which scans pull requests and pushes, and runs weekly.
 
   - stage: check_release
     displayName: 'Check Release Version'
