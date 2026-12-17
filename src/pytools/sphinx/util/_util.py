@@ -57,10 +57,13 @@ try:
     from docutils.nodes import Element, Text
     from sphinx.application import Sphinx
 except ImportError:
-    # ... otherwise mock them up
+    # ... otherwise mock them up; the mocks claim the modules of the classes they
+    # replace, so that they count as imported rather than defined in this module
 
     # noinspection PyMissingOrEmptyDocstring,PyUnusedLocal,SpellCheckingInspection
     class _Element:
+        __module__ = "docutils.nodes"
+
         children: list[Element]
         attributes: dict[str, Any]
 
@@ -74,13 +77,15 @@ except ImportError:
 
     # noinspection PyMissingOrEmptyDocstring,SpellCheckingInspection
     class _Text(_Element):
+        __module__ = "docutils.nodes"
+
         rawsource: str
 
         # noinspection SpellCheckingInspection
         def astext(self) -> str:  # type: ignore[empty-body]
             ...
 
-    Sphinx = type("Sphinx", (object,), {})
+    Sphinx = type("Sphinx", (object,), {"__module__": "sphinx.application"})
     Element = _Element
     Text = _Text
 
