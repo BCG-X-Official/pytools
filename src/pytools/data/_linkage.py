@@ -31,7 +31,7 @@ __all__ = ["LinkageTree"]
 
 
 #
-# Type variables
+# Type aliases
 #
 
 LinkageMatrix = npt.NDArray[np.float64]

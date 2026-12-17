@@ -4,10 +4,6 @@
 Exported type aliases, and definitions using them.
 """
 
-from typing import TypeVar
-
-from typing_extensions import TypeAliasType
-
 __all__ = [
     "Holder",
     "JsonLike",
@@ -16,7 +12,6 @@ __all__ = [
     "first",
 ]
 
-T = TypeVar("T")
 
 #
 # Constants
@@ -31,15 +26,13 @@ DEFAULT_SIZE = 2
 #
 
 #: A generic pair.
-Pair = TypeAliasType("Pair", tuple[T, T], type_params=(T,))
+type Pair[T] = tuple[T, T]
 
-#: A recursive alias; mypy only resolves recursive references in a string.
-JsonLike = TypeAliasType(
-    "JsonLike", "str | int | list[JsonLike] | dict[str, JsonLike] | None"
-)
+#: A recursive alias.
+type JsonLike = str | int | list[JsonLike] | dict[str, JsonLike] | None
 
 #: A non-recursive alias given as a string.
-StrAlias = TypeAliasType("StrAlias", "int | str")
+type StrAlias = "int | str"
 
 # a generic alias, specialised at import time
 _IntPair = Pair[int]
@@ -112,7 +105,7 @@ class Holder:
 Holder.holder_type = Holder
 
 
-def first(pair: Pair[T]) -> T:
+def first[T](pair: Pair[T]) -> T:
     """
     Get the first element of a pair.
 

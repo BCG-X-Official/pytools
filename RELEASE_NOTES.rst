@@ -8,23 +8,40 @@ Release Notes
 *pytools* 3.1
 -------------
 
-*pytools* 3.1 drops support for Python 3.10; the minimum supported version is now
-Python |nbsp| 3.11.
+*pytools* 3.1 drops support for Python 3.10 and 3.11; the minimum supported version is
+now Python |nbsp| 3.12.
 
 *pytools* 3.1.0
 ~~~~~~~~~~~~~~~
 
-- API: drop support for Python 3.10; *pytools* now requires Python |nbsp| 3.11 or
-  later
-- BUILD: the minimum dependency build now uses Python |nbsp| 3.11
-- BUILD: require :mod:`joblib` |nbsp| 1.2 or later; earlier versions cannot start
-  worker processes on Python |nbsp| 3.11
-- BUILD: require :mod:`typing_extensions` |nbsp| 4.6 or later, which provides
-  :func:`~typing_extensions.override` and :class:`~typing_extensions.TypeAliasType`
+- API: drop support for Python 3.10 and 3.11; *pytools* now requires Python |nbsp| 3.12
+  or later
+- BUILD: the minimum dependency build now uses Python |nbsp| 3.12
+- BUILD: require the first releases of the run dependencies that support Python
+  |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
+  which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`
+  |nbsp| 1.26, :mod:`pandas` |nbsp| 2.1 and :mod:`scipy` |nbsp| 1.11
+- BUILD: *pytools* no longer depends on :mod:`typing_extensions`; it uses
+  :func:`typing.override` and the ``type`` statement of Python |nbsp| 3.12 instead.
+  If :mod:`typing_extensions` is installed, :func:`.is_type_alias_type` and the other
+  functions that look up type aliases still recognise aliases created with
+  :class:`typing_extensions.TypeAliasType`
+- API: the generic classes and functions of *pytools* are now declared with type
+  parameter lists (:pep:`695`), e.g., ``class Matrix[T_Number: np.number[Any]]``,
+  instead of module-level :class:`~typing.TypeVar` objects and
+  :class:`~typing.Generic`; the type variables are no longer attributes of the
+  private modules that declared them
+- API: :func:`.update_forward_references` and :func:`.validate_annotations` now
+  resolve references to the type parameters of classes and functions declared with
+  type parameter lists, including in the methods of such classes and in modules using
+  ``from __future__ import annotations``, where :func:`typing.get_type_hints` alone
+  cannot resolve them
 - BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py``, which is also
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
   it no longer falls back to expanded type aliases with older versions
+- FIX: :func:`.async_flatten` no longer stops early when a nested iterator yields the
+  string ``"End"``, which it used internally to mark the end of processing
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
@@ -130,15 +147,14 @@ Python |nbsp| 3.11.
   and class methods and properties), and is enabled in the shared ``conf_base.py``. Packages
   that use ``AllTracker``, including *sklearndf* |nbsp| 2.4 and *facet* |nbsp| 2.2
   and earlier, are not compatible with *pytools* |nbsp| 3.1
-- API: exported type aliases are now declared with
-  :class:`~typing_extensions.TypeAliasType`; such aliases can be specialised if they
+- API: exported type aliases are now declared with the ``type`` statement; such aliases can be specialised if they
   are generic, are not expanded by :func:`typing.get_type_hints`, and are identified
   by their module and name, so the documentation refers to them by name even where
   they are imported under a different name. New function :func:`.is_type_alias_type`
   recognises them. :func:`.update_forward_references` has a new parameter
   ``keep_unresolved`` for names that should not be resolved
 - API: new type alias :class:`.JsonLike` in :mod:`pytools.repr` for recursive
-  JSON-like objects, declared with :class:`~typing_extensions.TypeAliasType`;
+  JSON-like objects, declared with the ``type`` statement;
   :meth:`.HasDictRepr.to_dict` is now annotated as returning ``dict[str, JsonLike]``
   instead of ``dict[str, Any]``
 - API: :meth:`.HasDictRepr.to_dict` now raises a :class:`TypeError` for mappings with
@@ -150,8 +166,8 @@ Python |nbsp| 3.11.
   previously, a mapping with a tuple or frozenset key raised a :class:`TypeError`,
   and bytes-like objects were passed through or converted to lists of integers
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
-  look up the type aliases, declared with :class:`~typing_extensions.TypeAliasType`,
-  that public modules export
+  look up the type aliases, declared with the ``type`` statement, that public modules
+  export
 - API: new function :func:`pytools.sphinx.util.format_type_alias` and class
   :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
   to exported type aliases by name, and list them in the module pages; the shared

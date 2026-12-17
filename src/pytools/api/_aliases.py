@@ -6,13 +6,10 @@ Public module names, exported type aliases, and forward references.
 
 import logging
 import re
-import typing
 from collections.abc import Collection, Iterable, Iterator
 from importlib import import_module
 from types import FunctionType, ModuleType
-from typing import Any, ForwardRef, TypeGuard, get_type_hints
-
-import typing_extensions
+from typing import Any, ForwardRef, TypeAliasType, TypeGuard, get_type_hints
 
 log = logging.getLogger(__name__)
 
@@ -29,19 +26,16 @@ __all__ = [
 # Constants
 #
 
-# the classes of type aliases declared with ``TypeAliasType``, or with the ``type``
-# statement; :mod:`typing_extensions` provides its own implementation on Python
-# versions where :mod:`typing` has an incompatible one, or none at all
-_TYPE_ALIAS_TYPES: tuple[type, ...] = tuple(
-    {
-        cls
-        for cls in (
-            getattr(typing, "TypeAliasType", None),
-            typing_extensions.TypeAliasType,
-        )
-        if cls is not None
-    }
-)
+# the classes of type aliases declared with the ``type`` statement or with
+# ``TypeAliasType``; pytools does not depend on :mod:`typing_extensions`, but if it is
+# installed, aliases created with its own implementation are recognized as well
+_TYPE_ALIAS_TYPES: tuple[type, ...]
+try:
+    import typing_extensions
+except ImportError:  # pragma: no cover
+    _TYPE_ALIAS_TYPES = (TypeAliasType,)
+else:
+    _TYPE_ALIAS_TYPES = tuple({TypeAliasType, typing_extensions.TypeAliasType})
 
 
 # regular expression to extract the public prefix of a private module
@@ -95,12 +89,13 @@ def public_module_prefix(module_name: str) -> str:
     return match[1]
 
 
-def is_type_alias_type(obj: object) -> TypeGuard[typing_extensions.TypeAliasType]:
+def is_type_alias_type(obj: object) -> TypeGuard[TypeAliasType]:
     """
-    Check whether an object is a type alias declared with ``TypeAliasType``.
+    Check whether an object is a type alias declared with the ``type`` statement.
 
-    Recognizes aliases created by :class:`typing_extensions.TypeAliasType`, by
-    ``typing.TypeAliasType``, and by the ``type`` statement of Python 3.12 or later.
+    Recognizes aliases declared with the ``type`` statement, and aliases created by
+    calling :class:`typing.TypeAliasType` or, if installed,
+    :class:`typing_extensions.TypeAliasType`.
     Specializations of generic aliases, such as ``Pair[int]``, are not type aliases
     themselves; their origin is.
 
@@ -114,7 +109,7 @@ def get_public_alias_name(alias: object) -> str | None:
     """
     Get the fully qualified public name of an exported type alias.
 
-    A type alias is exported if it is declared with ``TypeAliasType`` (see
+    A type alias is exported if it is declared with the ``type`` statement (see
     :func:`is_type_alias_type`), and the public module of the module that defines it
     (see :func:`public_module_prefix`) exports it under its own name: the name does not
     start with an underscore, the module has the alias as an attribute of that name,
@@ -149,7 +144,8 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
     These are the exported names of the module (the names listed in its ``__all__``
     declaration if defined, otherwise its attributes whose names do not start with an
     underscore) for which :func:`get_public_alias_name` returns a name within the
-    module, i.e., type aliases declared with ``TypeAliasType`` that are defined in the
+    module, i.e., type aliases declared with the ``type`` statement that are defined in
+    the
     public module or one of its private submodules, and exported under their own name.
 
     :param public_module: the full name of the public module, e.g., ``pytools.repr``
@@ -201,7 +197,7 @@ def update_forward_references(
         if isinstance(_obj, type) and _obj.__module__ == my_module:
             if _obj not in visited:
                 visited.add(_obj)
-                local_ns = dict(_obj.__dict__)
+                local_ns = _class_namespace(_obj)
                 for member in vars(_obj).values():
                     if isinstance(member, type):
                         _update(member, local_ns=local_ns)
@@ -233,6 +229,34 @@ def _is_exported(module: ModuleType, name: str) -> bool:
         return False
     all_: Iterable[str] | None = getattr(module, "__all__", None)
     return all_ is None or name in all_
+
+
+def _class_namespace(cls: type) -> dict[str, Any]:
+    # get the local namespace for resolving the annotations of the members of a class:
+    # the class attributes, and the type parameters of a class declared with a type
+    # parameter list (class C[T]: ...), which are neither global names nor class
+    # attributes, so that get_type_hints cannot resolve them in string annotations,
+    # e.g., in modules using "from __future__ import annotations"; class attributes
+    # take precedence, as they shadow the type parameters inside the class body
+    return {**_type_params(cls), **vars(cls)}
+
+
+def _with_type_params(
+    obj: type | FunctionType, local_ns: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    # extend a local namespace with the type parameters of a generic class or function
+    # declared with a type parameter list, which get_type_hints does not resolve in
+    # string annotations on all supported Python versions
+    type_params = _type_params(obj)
+    if not type_params:
+        return local_ns
+    return {**type_params, **(local_ns or {})}
+
+
+def _type_params(obj: object) -> dict[str, Any]:
+    # get the type parameters declared in the type parameter list of a class or
+    # function, by name
+    return {param.__name__: param for param in getattr(obj, "__type_params__", ())}
 
 
 def _iter_member_functions(member: object) -> Iterator[FunctionType]:
@@ -268,7 +292,9 @@ def _resolve_annotations(
     annotations = get_type_hints(
         obj,
         globalns=getattr(obj, "__globals__", globals_),
-        localns=_unresolved_namespace(local_ns, keep_unresolved),
+        localns=_unresolved_namespace(
+            _with_type_params(obj, local_ns), keep_unresolved
+        ),
     )
     if annotations:
         obj.__annotations__ = annotations

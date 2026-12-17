@@ -16,7 +16,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Iterable
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr, make_expression
@@ -42,12 +42,6 @@ __all__ = [
     "SingletonExpression",
 ]
 
-#
-# Type variables
-#
-
-T = TypeVar("T")
-
 
 #
 # Class definitions
@@ -60,7 +54,7 @@ T = TypeVar("T")
 
 
 @inheritdoc(match="See superclass.")
-class AtomicExpression(Expression, Generic[T], metaclass=ABCMeta):
+class AtomicExpression[T](Expression, metaclass=ABCMeta):
     """
     An atomic expression.
 

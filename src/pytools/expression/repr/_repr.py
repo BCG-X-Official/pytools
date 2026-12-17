@@ -7,9 +7,6 @@ Native classes, enhanced with mixin class :class:`.HasExpressionRepr`.
 from __future__ import annotations
 
 import logging
-from typing import Generic, TypeVar
-
-from typing_extensions import TypeVarTuple
 
 from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
@@ -30,15 +27,6 @@ __all__ = [
     "TupleWithExpressionRepr",
 ]
 
-#
-# Type variables
-#
-
-T = TypeVar("T")
-Ts = TypeVarTuple("Ts")
-KT = TypeVar("KT")
-VT = TypeVar("VT")
-
 
 #
 # Classes
@@ -46,7 +34,7 @@ VT = TypeVar("VT")
 
 
 @inheritdoc(match="See superclass.")
-class ListWithExpressionRepr(HasExpressionRepr, list[T], Generic[T]):
+class ListWithExpressionRepr[T](HasExpressionRepr, list[T]):
     """
     A list that formats its string representation as an expression.
     """
@@ -57,7 +45,7 @@ class ListWithExpressionRepr(HasExpressionRepr, list[T], Generic[T]):
 
 
 @inheritdoc(match="See superclass.")
-class TupleWithExpressionRepr(HasExpressionRepr, tuple[*Ts], Generic[*Ts]):
+class TupleWithExpressionRepr[*Ts](HasExpressionRepr, tuple[*Ts]):
     """
     A tuple that formats its string representation as an expression.
     """
@@ -70,7 +58,7 @@ class TupleWithExpressionRepr(HasExpressionRepr, tuple[*Ts], Generic[*Ts]):
 
 
 @inheritdoc(match="See superclass.")
-class SetWithExpressionRepr(HasExpressionRepr, set[T], Generic[T]):
+class SetWithExpressionRepr[T](HasExpressionRepr, set[T]):
     """
     A set that formats its string representation as an expression.
     """
@@ -81,7 +69,7 @@ class SetWithExpressionRepr(HasExpressionRepr, set[T], Generic[T]):
 
 
 @inheritdoc(match="See superclass.")
-class DictWithExpressionRepr(HasExpressionRepr, dict[KT, VT], Generic[KT, VT]):
+class DictWithExpressionRepr[KT, VT](HasExpressionRepr, dict[KT, VT]):
     """
     A dictionary that formats its string representation as an expression.
     """

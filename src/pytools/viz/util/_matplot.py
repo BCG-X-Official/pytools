@@ -5,12 +5,11 @@ Utilities related to matplotlib.
 """
 
 import logging
-from typing import Any
+from typing import Any, override
 
 from matplotlib.backend_bases import RendererBase
 from matplotlib.text import Text
 from matplotlib.ticker import Formatter
-from typing_extensions import override
 
 from pytools.meta import SingletonMeta
 

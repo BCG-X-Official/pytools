@@ -10,9 +10,7 @@ import logging
 import sys
 from abc import ABCMeta
 from io import StringIO
-from typing import Any, Generic, TextIO, TypeVar, cast
-
-from typing_extensions import override
+from typing import Any, TextIO, cast, override
 
 from ._notebook import is_running_in_notebook
 from ._viz import ColoredStyle
@@ -24,12 +22,6 @@ log = logging.getLogger(__name__)
 __all__ = [
     "HTMLStyle",
 ]
-#
-# Type variables
-#
-
-T_ColorScheme = TypeVar("T_ColorScheme", bound=ColorScheme)
-
 
 #
 # Classes
@@ -37,7 +29,9 @@ T_ColorScheme = TypeVar("T_ColorScheme", bound=ColorScheme)
 
 
 @inheritdoc(match="See superclass.")
-class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=ABCMeta):
+class HTMLStyle[T_ColorScheme: ColorScheme](
+    ColoredStyle[T_ColorScheme], metaclass=ABCMeta
+):
     """
     Abstract base class for styles for rendering output as HTML.
 

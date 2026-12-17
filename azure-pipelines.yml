@@ -140,8 +140,8 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.11'
-            displayName: 'use Python 3.11'
+              versionSpec: '3.12'
+            displayName: 'use Python 3.12'
 
           - checkout: self
 
@@ -217,7 +217,7 @@ stages:
               BUILD_SYSTEM: 'conda'
               PKG_DEPENDENCIES: 'max'
             minimum_dependencies_tox:
-              FACET_V_PYTHON_BUILD: '=3.11'
+              FACET_V_PYTHON_BUILD: '=3.12'
               BUILD_SYSTEM: 'tox'
               PKG_DEPENDENCIES: 'min'
             maximum_dependencies_tox:
@@ -303,7 +303,7 @@ stages:
               BUILD_SYSTEM: 'conda'
               PKG_DEPENDENCIES: 'default'
             minimum_dependencies_conda:
-              FACET_V_PYTHON_BUILD: '=3.11'
+              FACET_V_PYTHON_BUILD: '=3.12'
               BUILD_SYSTEM: 'conda'
               PKG_DEPENDENCIES: 'min'
             maximum_dependencies_conda:
@@ -315,7 +315,7 @@ stages:
               BUILD_SYSTEM: 'tox'
               PKG_DEPENDENCIES: 'default'
             minimum_dependencies_tox:
-              FACET_V_PYTHON_BUILD: '=3.11'
+              FACET_V_PYTHON_BUILD: '=3.12'
               BUILD_SYSTEM: 'tox'
               PKG_DEPENDENCIES: 'min'
             maximum_dependencies_tox:
@@ -435,8 +435,8 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.11'
-            displayName: 'use Python 3.11'
+              versionSpec: '3.12'
+            displayName: 'use Python 3.12'
 
           - checkout: pytools
           - checkout: self
@@ -500,8 +500,8 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.11'
-            displayName: 'use Python 3.11'
+              versionSpec: '3.12'
+            displayName: 'use Python 3.12'
 
           - checkout: pytools
           - checkout: self

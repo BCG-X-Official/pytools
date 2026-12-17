@@ -7,7 +7,7 @@ Core implementation of :mod:`pytools.viz.color`.
 from __future__ import annotations
 
 import logging
-from typing import Any, Self, TypeAlias, cast, overload
+from typing import Any, Self, cast, overload
 
 from matplotlib.colors import to_rgb
 
@@ -40,7 +40,7 @@ __all__ = [
 #
 # Type aliases
 #
-TupleRgb: TypeAlias = tuple[float, float, float]
+type _TupleRgb = tuple[float, float, float]
 
 
 #
@@ -174,12 +174,12 @@ class RgbaColor(_RgbBase):
 @overload
 def _to_rgba(
     r: float, g: float, b: float, alpha: float | None = None
-) -> tuple[TupleRgb, float | None]:
+) -> tuple[_TupleRgb, float | None]:
     pass
 
 
 @overload
-def _to_rgba(c: str, alpha: float | None = None) -> tuple[TupleRgb, float | None]:
+def _to_rgba(c: str, alpha: float | None = None) -> tuple[_TupleRgb, float | None]:
     pass
 
 
@@ -190,7 +190,7 @@ def _to_rgba(
     b: float | None = None,
     alpha: float | None = None,
     c: str | None = None,
-) -> tuple[TupleRgb, float | None]:
+) -> tuple[_TupleRgb, float | None]:
     _validate_color_arguments(args, r=r, g=g, b=b, c=c)
 
     # handle the named color case
@@ -209,7 +209,7 @@ def _to_rgba(
 
     # handle the color channels case
 
-    rgb: TupleRgb
+    rgb: _TupleRgb
 
     if r is not None and g is not None and b is not None:
         rgb = (r, g, b)
@@ -268,20 +268,20 @@ def _named_color_from_args(
 
 def _channels_from_args(
     args: tuple[Any, ...], *, alpha: float | None
-) -> tuple[TupleRgb, float | None]:
+) -> tuple[_TupleRgb, float | None]:
     # get the color channels, and the alpha value, from positional arguments
     if not all(isinstance(x, (float, int)) for x in args):
         msg = f"all color arguments must be numeric, but are: {args}"
         raise ValueError(msg)
 
     if len(args) == _RGB_CHANNELS:
-        return cast("TupleRgb", args), alpha
+        return cast("_TupleRgb", args), alpha
 
     if len(args) == _RGBA_CHANNELS:
         if alpha is not None:
             msg = f"need 3 RGB values but got {args}"
             raise ValueError(msg)
-        return cast("TupleRgb", args[:_RGB_CHANNELS]), args[_RGB_CHANNELS]
+        return cast("_TupleRgb", args[:_RGB_CHANNELS]), args[_RGB_CHANNELS]
 
     msg = f"need 3 RGB values or 4 RGBA values but got: {args}"
     raise ValueError(msg)

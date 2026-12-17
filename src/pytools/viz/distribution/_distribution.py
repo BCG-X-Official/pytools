@@ -6,19 +6,15 @@ Core implementation of :mod:`pytools.viz.distribution`.
 
 import logging
 from collections.abc import Iterable, Sequence
-from typing import Any, cast
+from typing import cast
 
 import numpy as np
 import pandas as pd
+from numpy.typing import ArrayLike
 
 from .base import ECDF, ECDFStyle, XYSeries
 from pytools.api import inheritdoc
 from pytools.viz import Drawer, MatplotStyle
-
-try:
-    from numpy.typing import ArrayLike
-except ImportError:
-    ArrayLike = Any  # type: ignore[assignment,misc]
 
 log = logging.getLogger(__name__)
 

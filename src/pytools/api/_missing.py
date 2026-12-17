@@ -8,9 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Any, NoReturn
-
-from typing_extensions import override
+from typing import Any, NoReturn, override
 
 log = logging.getLogger(__name__)
 

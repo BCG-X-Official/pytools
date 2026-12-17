@@ -9,7 +9,7 @@ from __future__ import annotations
 import itertools
 import logging
 from abc import ABCMeta
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 from .base import (
     DictEntry,
@@ -48,13 +48,6 @@ __all__ = [
     "TupleLiteral",
     "UnaryOperation",
 ]
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
-T_Literal = TypeVar("T_Literal", bool, int, float, complex, str, bytes)
 
 
 #

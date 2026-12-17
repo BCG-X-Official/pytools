@@ -8,7 +8,7 @@ import functools
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable
-from typing import Any, Generic, TypeVar, cast, overload
+from typing import Any, Self, cast, overload
 
 log = logging.getLogger(__name__)
 
@@ -24,15 +24,6 @@ __all__ = [
 
 
 #
-# Type variables
-#
-
-T_Self = TypeVar("T_Self")
-T_Data = TypeVar("T_Data")
-T_Callable = TypeVar("T_Callable", bound=Callable[..., Any])
-
-
-#
 # Classes
 #
 
@@ -45,7 +36,7 @@ class NotFittedError(Exception):
     """
 
 
-class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
+class FittableMixin[T_Data](metaclass=ABCMeta):
     # noinspection GrazieInspection
     """
     Mix-in class that supports fitting the object to data.
@@ -78,7 +69,7 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
     """
 
     @abstractmethod
-    def fit(self: T_Self, x: T_Data, /, **fit_params: Any) -> T_Self:
+    def fit(self, x: T_Data, /, **fit_params: Any) -> Self:
         """
         Fit this object to the given data.
 
@@ -96,17 +87,19 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
 
 
 @overload
-def fitted_only(method: T_Callable, /) -> T_Callable: ...
+def fitted_only[T_Callable: Callable[..., Any]](
+    method: T_Callable, /
+) -> T_Callable: ...
 
 
 @overload
-def fitted_only(
+def fitted_only[T_Callable: Callable[..., Any]](
     *,
     not_fitted_error: type[Exception] = NotFittedError,
 ) -> Callable[[T_Callable], T_Callable]: ...
 
 
-def fitted_only(
+def fitted_only[T_Callable: Callable[..., Any]](
     method: T_Callable | None = None,
     /,
     *,

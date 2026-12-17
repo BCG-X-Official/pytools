@@ -10,7 +10,6 @@ import re
 from abc import ABCMeta, abstractmethod
 from inspect import Signature
 from types import FunctionType, ModuleType
-from typing import Generic, TypeVar
 
 from pytools.api import inheritdoc
 
@@ -31,12 +30,6 @@ __all__ = [
     "ModuleDefinition",
     "NamedElementDefinition",
 ]
-
-#
-# Type variables
-#
-
-T_Type = TypeVar("T_Type", bound=type | FunctionType)
 
 
 #
@@ -154,7 +147,7 @@ class ModuleDefinition(APIDefinition):
 
 
 @inheritdoc(match="""See superclass.""")
-class NamedElementDefinition(APIDefinition, Generic[T_Type]):
+class NamedElementDefinition[T_Type: type | FunctionType](APIDefinition):
     """
     A reference to a Python class or function definition.
     """

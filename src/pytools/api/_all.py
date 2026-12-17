@@ -12,9 +12,12 @@ from pathlib import Path
 from types import FunctionType, ModuleType
 from typing import Any, get_type_hints
 
-import typing_extensions
-
-from ._aliases import _iter_member_functions, is_type_alias_type
+from ._aliases import (
+    _class_namespace,
+    _iter_member_functions,
+    _with_type_params,
+    is_type_alias_type,
+)
 
 log = logging.getLogger(__name__)
 
@@ -29,11 +32,18 @@ __all__ = [
 #
 
 # the classes of type parameters, which are not considered declarations;
-# typing_extensions may provide its own implementations
+# typing_extensions, if installed, may provide its own implementations
+_TYPE_PARAMETER_MODULES: list[ModuleType] = [typing]
+try:
+    import typing_extensions
+except ImportError:  # pragma: no cover
+    pass
+else:
+    _TYPE_PARAMETER_MODULES.append(typing_extensions)
 _TYPE_PARAMETER_TYPES: tuple[type, ...] = tuple(
     {
         getattr(module, name)
-        for module in (typing, typing_extensions)
+        for module in _TYPE_PARAMETER_MODULES
         for name in ("TypeVar", "ParamSpec", "TypeVarTuple")
     }
 )
@@ -61,14 +71,15 @@ def validate__all__declarations(
     modules and the root module itself, verifies that:
 
     - ``__all__`` includes all public functions, classes and type aliases (declared
-      with ``TypeAliasType``) that are defined in the module
+      with the ``type`` statement) that are defined in the module
     - ``__all__`` only lists names that are defined in the module, without duplicates
     - ``__all__`` does not list global constants, i.e., objects other than classes,
       functions and type aliases, such as numbers, strings or class instances; these
       provide less context than constants defined inside classes, and cannot be
       properly documented
     - ``__all__`` does not list plain type expressions such as ``int | None`` or
-      ``tuple[T, T]``; exported type aliases must be declared with ``TypeAliasType``
+      ``tuple[T, T]``; exported type aliases must be declared with the ``type``
+      statement
     - ``__all__`` does not list definitions imported from other modules
     - ``__all__`` lists each type alias under the name it was declared with; this
       prevents exporting the same alias under multiple names
@@ -228,7 +239,7 @@ def _validate_exported_object(
         # a subscripted generic or a union, e.g., tuple[T, T] or int | None
         yield (
             "type expression listed in __all__, declare exported type aliases "
-            f"with TypeAliasType: {name}"
+            f"with the type statement: {name}"
         )
     elif not _is_definition(obj):
         if qualified_name in allowed_constants:
@@ -282,7 +293,7 @@ def _validate_annotations(obj: object, *, module_name: str) -> Iterator[str]:
 
     if isinstance(obj, type):
         yield from _resolve(obj, localns=None)
-        localns = dict(vars(obj))
+        localns = _class_namespace(obj)
         nested_prefix = f"{obj.__qualname__}."
         for member in vars(obj).values():
             if isinstance(member, type):
@@ -312,7 +323,7 @@ def _resolve(
         obj = obj.__wrapped__
 
     try:
-        get_type_hints(obj, localns=localns)
+        get_type_hints(obj, localns=_with_type_params(obj, localns))
     except Exception as e:  # noqa: BLE001 (report all failures, of any kind)
         yield f"{obj.__module__}.{obj.__qualname__}: {type(e).__name__}: {e}"
 

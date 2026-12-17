@@ -9,7 +9,6 @@ from __future__ import annotations
 import logging
 from collections import Counter
 from collections.abc import Iterable
-from typing import Generic, TypeVar
 
 from ._category import Category
 from pytools.repr import HasDictRepr
@@ -21,14 +20,7 @@ __all__ = [
 ]
 
 
-#
-# Type variables
-#
-
-T_Category = TypeVar("T_Category", bound=Category)
-
-
-class Taxonomy(HasDictRepr, Generic[T_Category]):
+class Taxonomy[T_Category: Category](HasDictRepr):
     """
     A taxonomy of categories.
 
@@ -131,7 +123,7 @@ class Taxonomy(HasDictRepr, Generic[T_Category]):
         return hash((type(self), self.root))
 
 
-def _get_paths(
+def _get_paths[T_Category: Category](
     category: T_Category, path_to_here: tuple[T_Category, ...] = ()
 ) -> Iterable[tuple[str, tuple[T_Category, ...]]]:
     """

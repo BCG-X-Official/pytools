@@ -13,7 +13,7 @@ from collections.abc import Callable, Iterable, Sequence
 from functools import wraps
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
-from typing import Any, Generic, Self, TypeVar, cast
+from typing import Any, Self, cast
 
 import joblib
 
@@ -34,14 +34,6 @@ __all__ = [
     "ParallelizableMixin",
     "SimpleQueue",
 ]
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
-T_Job_Result = TypeVar("T_Job_Result")
-T_Queue_Result = TypeVar("T_Queue_Result")
 
 
 #
@@ -104,7 +96,7 @@ class ParallelizableMixin:
         }
 
 
-class Job(Generic[T_Job_Result], metaclass=ABCMeta):
+class Job[T_Job_Result](metaclass=ABCMeta):
     """
     A job to be run as part of a parallelizable :class:`.JobQueue`.
     """
@@ -147,7 +139,7 @@ class Job(Generic[T_Job_Result], metaclass=ABCMeta):
         return _delayed_function
 
 
-class JobQueue(Generic[T_Job_Result, T_Queue_Result], metaclass=ABCMeta):
+class JobQueue[T_Job_Result, T_Queue_Result](metaclass=ABCMeta):
     """
     A queue of jobs to be run in parallel, generating a collective result.
 
@@ -169,7 +161,8 @@ class JobQueue(Generic[T_Job_Result, T_Queue_Result], metaclass=ABCMeta):
         :return: the jobs in this queue
         """
 
-    def on_run(self) -> None:
+    # an optional hook, which subclasses may but need not override
+    def on_run(self) -> None:  # noqa: B027
         """
         Initialize this queue before its jobs are run.
 
@@ -228,7 +221,9 @@ class JobRunner(ParallelizableMixin):
             verbose=parallelizable.verbose,
         )
 
-    def run_jobs(self, jobs: Iterable[Job[T_Job_Result]]) -> list[T_Job_Result]:
+    def run_jobs[T_Job_Result](
+        self, jobs: Iterable[Job[T_Job_Result]]
+    ) -> list[T_Job_Result]:
         """
         Run all given jobs in parallel.
 
@@ -240,7 +235,9 @@ class JobRunner(ParallelizableMixin):
                 "list[T_Job_Result]", parallel((job.run, (), {}) for job in jobs)
             )
 
-    def run_queue(self, queue: JobQueue[Any, T_Queue_Result]) -> T_Queue_Result:
+    def run_queue[T_Queue_Result](
+        self, queue: JobQueue[Any, T_Queue_Result]
+    ) -> T_Queue_Result:
         """
         Run all jobs in the given queue, in parallel.
 
@@ -263,7 +260,7 @@ class JobRunner(ParallelizableMixin):
 
             return queue.aggregate(job_results=results)
 
-    def run_queues(
+    def run_queues[T_Job_Result, T_Queue_Result](
         self, queues: Iterable[JobQueue[T_Job_Result, T_Queue_Result]]
     ) -> list[T_Queue_Result]:
         """
@@ -320,9 +317,8 @@ class JobRunner(ParallelizableMixin):
 
 
 @inheritdoc(match="""See superclass.""")
-class SimpleQueue(
+class SimpleQueue[T_Job_Result, T_Queue_Result](
     JobQueue[T_Job_Result, T_Queue_Result],
-    Generic[T_Job_Result, T_Queue_Result],
     metaclass=ABCMeta,
 ):
     """
@@ -353,7 +349,7 @@ class SimpleQueue(
 
 
 @inheritdoc(match="""See superclass.""")
-class CompositeQueue(JobQueue[T_Job_Result, list[T_Job_Result]], Generic[T_Job_Result]):
+class CompositeQueue[T_Job_Result](JobQueue[T_Job_Result, list[T_Job_Result]]):
     """
     A queue composed from a collection of compatible queues.
     """
