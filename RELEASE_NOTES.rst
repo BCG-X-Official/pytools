@@ -17,6 +17,26 @@ now Python |nbsp| 3.12.
 - API: drop support for Python 3.10 and 3.11; *pytools* now requires Python |nbsp| 3.12
   or later
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.12
+- BUILD: *pytools* is no longer released as a conda package, only on PyPI; the
+  ``make.py`` build script, which wrapped conda and tox builds, is removed
+- BUILD: replace flit, tox, conda and ``environment.yml`` with
+  `uv <https://docs.astral.sh/uv/>`__: the package metadata moves to the ``[project]``
+  table of ``pyproject.toml`` (PEP |nbsp| 621) and the build backend is ``uv_build``.
+  Set up the development environment with ``uv sync``, run the tests with
+  ``uv run pytest``, build with ``uv build`` and publish with ``uv publish``. The
+  CI pipeline tests the lowest and the highest dependency versions that
+  ``pyproject.toml`` allows using ``uv``'s ``lowest-direct`` and ``highest``
+  resolutions, instead of the ``[build.matrix.min|max]`` tables, which are removed
+- BUILD: raise the declared lower bounds of :mod:`pandas` to |nbsp| 2.1.1 and of
+  :mod:`scipy` to |nbsp| 1.11.2 (the first releases with Python |nbsp| 3.12 wheels), which
+  the minimum dependency build already used
+- BUILD: add ``scripts/check_version.py`` and a unit test, which verify that
+  ``__version__`` in ``src/pytools/__init__.py`` matches the version in
+  ``pyproject.toml``, the built distributions and the name of the release tag
+- BUILD: releases are now made by pushing a tag named after the version (e.g.,
+  ``3.1.0``) on the ``3.1.x`` branch, which only repository admins can create. This
+  replaces the ``dev/<version>`` and ``release/<version>`` branches, the merge into
+  ``release/<version>`` and the back-merge; see the contribution guide
 - BUILD: require the first releases of the run dependencies that support Python
   |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
   which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`

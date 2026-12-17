@@ -4,25 +4,28 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-`pytools` (PyPI/conda dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/pytools/`.
+`pytools` (PyPI dist name `gamma-pytools`) is BCG GAMMA's library of general ML and visualisation utilities: API development tools, expression building/rendering, fitting, joblib-based parallelisation, a lean MVC framework for visualisations (matplotlib / HTML / text), and more. It supports Python >=3.12 and is a dependency of other Facet projects. Source is in `src/pytools/`, tests in `test/test/` (`test/test/pytools/` for the library, plus `test_version.py` and `test_docs.py`), and build helper scripts in `scripts/`.
 
 ## Commands
 
-Set up the dev environment (conda env `pytools-develop` + pre-commit hooks):
+The project is managed with [uv](https://docs.astral.sh/uv/) (install it once, e.g. `brew install uv`); there is no conda environment, flit or tox. `uv` creates `.venv`, installs `pytools` in editable mode plus the `dev` dependency group (pytest, pytest-cov, pre-commit), and re-syncs automatically on `uv run`:
 
 ```sh
-./dev-setup.sh        # conda env create -f environment.yml; pre-commit install
+uv sync                  # create/update .venv with the dev group
+uv run pre-commit install
+uv sync --group docs     # additionally the docs build dependencies (or --group notebooks)
 ```
 
-Tests (pytest config lives in `tox.ini`; `testpaths = test/test/`):
+Tests (pytest config is in `pyproject.toml`; `testpaths = test/test/`):
 
 ```sh
-pytest                                              # all tests
-pytest test/test/pytools/test_api.py                # one file
-pytest test/test/pytools/test_api.py::test_name -s  # one test
+uv run pytest                                              # all tests
+uv run pytest test/test/pytools/test_api.py                # one file
+uv run pytest test/test/pytools/test_api.py::test_name -s  # one test
+uv run --python 3.12 --resolution lowest-direct --isolated pytest   # oldest supported dependencies
 ```
 
-Lint / format / type check. **Run these through pre-commit**, which uses the pinned hook versions from `.pre-commit-config.yaml` and its own isolated environments; the `pytools-develop` conda env does not necessarily contain `mypy`, and a ruff/mypy from elsewhere may differ from the pinned versions:
+Lint / format / type check. **Run these through pre-commit**, which uses the pinned hook versions from `.pre-commit-config.yaml` and its own isolated environments; a ruff/mypy from elsewhere may differ from the pinned versions:
 
 ```sh
 pre-commit run --all-files            # all hooks: ruff-check, ruff-format, file checks, mypy
@@ -33,18 +36,19 @@ pre-commit run --files path/a.py ...  # all hooks, only for the given files
 The hooks wrap these tools; invoke them directly only if pre-commit is unavailable (config is in `pyproject.toml`):
 
 ```sh
-ruff check src test       # lint (select = ALL, minus rules that conflict with other rules)
-ruff format src test      # formatter, line length 88
-mypy --config-file pyproject.toml src/ test/ sphinx/   # strict mode
+ruff check src test scripts       # lint (select = ALL, minus rules that conflict with other rules)
+ruff format src test scripts      # formatter, line length 88
+mypy --config-file pyproject.toml src/ test/ sphinx/ scripts/   # strict mode
 ```
 
-Build (wrapper around rattler-build / tox that exports the `pyproject.toml` dependency matrices as `FACET_V_*` env vars):
+Build and version check (`uv_build` backend):
 
 ```sh
-./make.py pytools conda default      # build-system: conda|tox; dependencies: default|min|max
+uv build                                                        # wheel + sdist into dist/
+uv run --no-project --with packaging python scripts/check_version.py --dist dist
 ```
 
-Docs: `sphinx/make.py` (delegates to `sphinx/base/make_base.py`).
+Docs: `uv run --group docs python sphinx/make.py html` (delegates to `sphinx/base/make_base.py`).
 
 `sphinx/base/` (`conf_base.py`, `make_base.py`, `_static`, `_templates`) is the shared docs build used by pytools, sklearndf and facet. pytools is the only source: `../sklearndf` and `../facet` download these files from GitHub at build time (their `sphinx/base/` is gitignored) from the pytools branch named by `BRANCH` in their `sphinx/make.py`, currently `3.0.x`, so a change merged there reaches them automatically at their next docs build. Keep `conf_base.py` valid for all three, e.g. facet has a `sphinx/source/_static` folder and the others do not. The docs build fails on Sphinx configuration errors, such as `intersphinx_mapping` entries that share a target URI.
 
@@ -61,7 +65,7 @@ Nothing is checked at import time. Two helpers in `pytools.api` (`src/pytools/ap
 
 **Type aliases.** A type alias is declared with the `type` statement: `type Pair[T] = tuple[T, T]`, and recursive aliases need no quotes, `type JsonLike = str | list[JsonLike] | None`. Such an alias (a `typing.TypeAliasType`) belongs to its defining module, can be specialised (`Pair[int]`), is not expanded by `get_type_hints`, and is documented by `DocumentTypeAliases` and linked by `format_type_alias`, both of which find it by its `__module__` and `__name__` (`pytools.api.is_type_alias_type`, `get_public_alias_name`, `get_public_aliases`). A public name declared with `type` counts as a definition that must be listed in `__all__`, so a module-internal alias needs a leading underscore. pytools does not depend on `typing_extensions`; `is_type_alias_type` recognises `typing_extensions.TypeAliasType` aliases only if that package happens to be installed, for projects that still use it.
 
-**Generics.** Generic classes and functions use type parameter lists (PEP 695): `class Matrix[T_Number: np.number[Any]](HasExpressionRepr)`, `def as_tuple[T](...)`, `def fit(self, ...) -> Self`; there are no module-level `TypeVar`s in `src`. Ruff (`UP040`, `UP046`, `UP047`) enforces this. A class's type parameters are neither globals nor class attributes, so `get_type_hints` cannot resolve them in the string annotations of its methods (modules with `from __future__ import annotations`); `validate_annotations` and `update_forward_references` add `__type_params__` to the local namespace for this (`_class_namespace`, `_with_type_params` in `api/_aliases.py`). `test_typing.py` and `test_sphinx.py` deliberately keep classic `TypeVar`/`Generic` declarations (with declared variance, which type parameter lists infer instead), as dependent projects still use them; they are exempt from `UP046`/`UP047`. `make.py` and `sphinx/**` are linted with ruff target `py311`, since sklearndf and facet also run them and still support Python 3.11; do not use 3.12-only features there.
+**Generics.** Generic classes and functions use type parameter lists (PEP 695): `class Matrix[T_Number: np.number[Any]](HasExpressionRepr)`, `def as_tuple[T](...)`, `def fit(self, ...) -> Self`; there are no module-level `TypeVar`s in `src`. Ruff (`UP040`, `UP046`, `UP047`) enforces this. A class's type parameters are neither globals nor class attributes, so `get_type_hints` cannot resolve them in the string annotations of its methods (modules with `from __future__ import annotations`); `validate_annotations` and `update_forward_references` add `__type_params__` to the local namespace for this (`_class_namespace`, `_with_type_params` in `api/_aliases.py`). `test_typing.py` and `test_sphinx.py` deliberately keep classic `TypeVar`/`Generic` declarations (with declared variance, which type parameter lists infer instead), as dependent projects still use them; they are exempt from `UP046`/`UP047`. `sphinx/**` is linted with ruff target `py311`, since sklearndf and facet also run the shared Sphinx build files and still support Python 3.11; do not use 3.12-only features there.
 
 **Import style.** `__init__.py` files contain only star imports from private modules or packages in the same folder (`from ._x import *`), and star imports are used nowhere else. Other files may use relative imports for modules in the same folder (`from ._x import y`, `from .x import y`); imports of parent packages and of other packages are absolute (`from pytools.api import inheritdoc`). Ruff's `TID252` bans the parent-relative imports; `test/test/pytools/test_import_style.py` enforces the rest.
 
@@ -75,33 +79,38 @@ Nothing is checked at import time. Two helpers in `pytools.api` (`src/pytools/ap
 
 ### Dependencies and build
 
-Runtime dependency ranges are in `pyproject.toml` (`[tool.flit.metadata]`); `[build.matrix.min|max]` define the oldest/newest supported dependency sets used by `make.py` for CI matrix builds. Build backend is flit. `typing_inspect` is being phased out in favour of the `typing` stdlib (`get_origin`, `get_args`) as part of Python 3.14 support.
+Package metadata, runtime dependency ranges (`dependencies`) and the dev/test/docs dependency groups (`[dependency-groups]`) are in the `[project]` table of `pyproject.toml` (PEP 621); the build backend is `uv_build` (module `pytools` in `src/`). The lower bound of every runtime dependency must be the oldest release that supports Python 3.12 and works with the others, because CI installs exactly those lower bounds (`--resolution lowest-direct`); the newest releases the bounds allow are tested with `--resolution highest`. `uv.lock` is deliberately not committed (gitignored), so that CI always tests the newest allowed dependencies. `typing_inspect` is being phased out in favour of the `typing` stdlib (`get_origin`, `get_args`) as part of Python 3.14 support.
 
-**Dependency versions and `FACET_V_*` variables.** `make.py` is shared by pytools, sklearndf and facet (the others delegate to this file through a sibling `../pytools` checkout). It reads the run dependencies from `requires` (the `default` build) and from `[build.matrix.min]` / `[build.matrix.max]`, and exports each package as environment variable `FACET_V_<PACKAGE>`: the package name is upper-cased and every non-word character becomes `_` (`typing_inspect` -> `FACET_V_TYPING_INSPECT`, `matplotlib` -> `FACET_V_MATPLOTLIB`; `python` comes from `requires-python`). `condabuild/recipe.yaml` (rattler-build; `condabuild/meta.yaml` is deprecated) and `tox.ini` take every runtime dependency version from these variables (`${{ env.get('FACET_V_...') }}` in the recipe) and never hard-code one; only build tools (flit, pip) and test tools (pytest) are literals, and optional packages are guarded with `env.exists(...)`. Rules enforced by `make.py`: `requires` lists each package once as `name specifier` with no environment markers (an entry such as `pkg >=1; python_version >= '3.14'` fails every build with "invalid version spec"), must not contain `python`, and every `requires` entry needs a value in both the min and the max matrix. To add or change a runtime dependency, update `requires`, both matrices, `environment.yml` and the `run` section of `condabuild/recipe.yaml` together; a dependency missing from the recipe is silently missing from the conda package.
+**Version.** The version is declared twice: `version` in `pyproject.toml` (the only one `uv_build` reads) and the string literal `__version__` in `src/pytools/__init__.py` (read at runtime and by `sphinx/base`). They must be equal and `__version__` must stay a plain string literal. `scripts/check_version.py` compares both, optionally also with the metadata of the built wheel and sdist (`--dist`) and with a release tag name (`--tag`); `test/test/test_version.py` runs the same check in the unit tests, and the pipeline runs it after `uv build`, before the release and before publishing. Bump both together.
+
+**No conda, tox or `make.py`.** pytools does not build conda packages, and `condabuild/`, `tox.ini`, `environment.yml`, `dev-setup.sh` and the former `make.py` (with its `FACET_V_*` environment variables) are gone; everything is configured in `pyproject.toml` and run through uv.
 
 ### CI and releasing
 
-`azure-pipelines.yml` runs on pushes to `3.1.x` and `release/*`, on PRs targeting either, and nightly on `3.1.x`; a push to a `dev/*` branch alone does not trigger it. The full build matrix (min/default/max dependencies on Python 3.12/3.13/3.14, conda and tox) runs for PRs from `dev/*` or `release/*` branches and for the nightly build, so config problems can first show up on a `dev/*` PR. Other PRs run only a three-job essential subset, and only if build config files (`pyproject.toml`, `tox.ini`, `make.py`, ...) changed. The build tool versions installed by the tox jobs (`tox`, `flit`) must work on the newest Python in the matrix. Whenever the `flit` command line is installed with pip, also pin `flit_core>=2,<4` (as in `[build-system]` of `pyproject.toml`): `flit` itself does not limit `flit_core`, and flit_core 4 rejects the `[tool.flit.metadata]` table, so `flit install` and `flit publish` fail.
+`azure-pipelines.yml` runs on pushes to `3.1.x`, on PRs targeting it, nightly on `3.1.x`, and on pushes of release tags. Every run executes the stages `code_quality_checks` (pre-commit) and `test_and_build` (a matrix of Python 3.12 with the lowest dependencies and Python 3.13 and 3.14 with the highest dependencies: `uv run pytest`, then `uv build`, `scripts/check_version.py --dist dist` and a smoke import of the wheel; the 3.14 job publishes the coverage and the `dist` artifact). A build of a release tag additionally checks that the tag matches the version (`scripts/check_version.py --tag`) and then runs the stages `release` and `docs`. uv is installed with `pip install uv`.
 
-Publishing (anaconda.org, PyPI, GitHub release, docs to github-pages) happens only for builds of a `release/*` branch, i.e. after the `dev/<version>` PR is merged, never during the PR build itself. The only branch prefixes the pipeline recognises are `dev/` and `release/`; the `develop` branch is legacy.
+**Releases are made by tags.** There are no `dev/*` or `release/*` branches on the 3.1 line. A release tag is named exactly like the version, with no prefix (e.g. `3.1.0`, `3.1rc0`) and is created on a commit of `3.1.x`. Pushing the tag triggers the pipeline; the `release` stage publishes the wheel and sdist, which `test_and_build` built from the tagged commit, to PyPI via `uv publish` with the `pypi_pytools_uploads` token, creates the GitHub release with the artifacts, and the `docs` stage publishes the docs to github-pages. The release stage refuses tags whose commit is not an ancestor of `3.1.x`. Nothing is published by branch or PR builds, and there is no separate approval step: creating the tag is the authorisation. **Only repository admins can create release tags:** the GitHub tag ruleset `release tags 3.1+ [admins only]` (repo settings > Rules) restricts creating, moving and deleting tags `3.1*` and newer to the Admin role. It deliberately does not cover older tags, because the `3.0.x` pipeline still creates its tags itself through the `github-release` service connection.
 
-Release process (full description in `sphinx/source/contribution_guide.rst`; releases 3.0.0 to 3.0.2 followed it):
+Release process (full description in `sphinx/source/contribution_guide.rst`):
 
-1. Bump `__version__` in `src/pytools/__init__.py` and add the release notes to `RELEASE_NOTES.rst` on the baseline branch (`3.1.x`).
-2. Create `dev/<version>` from the baseline branch, and `release/<version>` from the **tag of the previous release** (e.g. `release/3.0.3` from tag `3.0.2`). The pipeline checks that the package version matches the `dev/` or `release/` branch suffix; a pipeline run on the freshly created `release/<version>` fails this check until the dev PR is merged.
-3. Open a PR `dev/<version>` -> `release/<version>` (not into the baseline branch) and wait for the full pipeline. Optionally test-upload the pip package to TestPyPI first, since PyPI versions are immutable.
-4. Merge the PR with a **merge commit**, never a squash. This triggers the release stage: tag, GitHub release with artifacts, and upload to anaconda.org (`bcgx`) and PyPI. This is irreversible; always confirm before merging.
-5. Merge `release/<version>` back into the baseline branch via a PR, which is **squash-merged** because `3.0.x` allows no other merge method (see below), then bump the version there towards the next release.
+1. Open a PR into `3.1.x` that bumps `__version__` in `src/pytools/__init__.py` and `version` in `pyproject.toml` (the tests and the pipeline check that they agree) and completes `RELEASE_NOTES.rst`. Wait for the full pipeline. Optionally test-upload the built package to TestPyPI first, since PyPI versions are immutable. Squash-merge the PR.
+2. An admin creates the tag on the merge commit on `3.1.x` and pushes it: `git tag <version> <commit> && git push origin <version>`. **Push only the tag; do not create a GitHub release in the web UI**, because the pipeline creates the release and would fail on an existing one. Publishing is irreversible; always confirm before tagging.
+3. Watch the pipeline run of the tag. If the run fails before the PyPI upload, an admin can delete the tag, fix the problem in a PR and tag again; if it fails after the upload, the version is burnt (PyPI versions are immutable) and the fix needs a new version.
+
+There is no post-release bump or back-merge: `3.1.x` carries the released version until the next release PR changes it.
+
+The `3.0.x` line and older still use the `dev/<version>` -> `release/<version>` procedure from their own branches.
 
 `3.1.x` is a protected branch: merging requires an approval (or admin override).
 
-**Merging PRs.** PRs into the baseline branch are **squash-merged**, so the PR title and description become the commit message: write the description as a self-contained summary of the change, not as a guide to the individual commits. The only exception is the release: the `dev/<version>` -> `release/<version>` PR is merged with a merge commit (step 4 above). Merged PR branches are deleted automatically.
+**Merging PRs.** PRs into the baseline branch are **squash-merged**, so the PR title and description become the commit message: write the description as a self-contained summary of the change, not as a guide to the individual commits. Merged PR branches are deleted automatically.
 
 Branch rules (GitHub rulesets, repo settings > Rules) for `3.0.x` and other `*.*.x` branches (and the legacy `develop`):
 
 - `*.*.x [all]` applies to everyone, admins included, with no bypass: changes only via PR, **squash-merge only**, required check `BCG-Gamma.pytools`, **all review threads resolved** (this includes Copilot's comments; resolve or fix each one before merging, admins cannot skip this), no force-push or deletion, plus CodeQL, secret scanning and Copilot review. License compliance is not enforced by a repo ruleset; it is to be managed at the organization level (target policy: only licenses not stricter than Apache-2.0, e.g. MIT and BSD but no GPL/LGPL/MPL). Nobody pushes directly to `3.0.x`.
 - `*.*.x [admin exceptions]` adds only 1 approving review and linear history (no code-owner review; resolved review threads are required by `*.*.x [all]`, not here). The repository Admin role is exempt from this ruleset (bypass mode "exempt", so the merge button works without a separate bypass step), so repo admins can merge without approval; maintainers and non-admin org owners are not exempt. `*.*.x [all]` still applies to admins, so merges remain PR-only and squash-only.
-- `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed), which is why step 4 can use a merge commit.
+- `release/*` branches have separate rulesets (no force-push for anyone, no approvals required, merge commits allowed). Only the `3.0.x` line and older still use release branches.
+- `release tags 3.1+ [admins only]` is a tag ruleset: only the Admin role may create, move or delete tags `3.1*` to `9*` (see above).
 
 **Catching up from a previous minor or major version.** Fixes land on the older baseline branch first (e.g. `3.0.x`) and must then be carried forward into the newer one (e.g. `3.1.x`). Do this with a real **merge commit**, not a squash or cherry-picks: a squash merge records no link to the older branch, so the same commits show up as missing again at the next catch-up and the conflict resolutions are repeated. Squash-only rules make this a repo-admin task, because a merge commit is blocked by the rulesets above. Procedure (done for `3.0.x` -> `3.1.x`, PR #397):
 

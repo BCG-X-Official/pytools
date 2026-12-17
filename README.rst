@@ -14,7 +14,7 @@ utilities for reuse, including:
 
 .. Begin-Badges
 
-|pypi| |conda| |azure_build| |azure_code_cov|
+|pypi| |azure_build| |azure_code_cov|
 |python_versions| |code_style| |made_with_sphinx_doc| |License_badge|
 
 .. End-Badges
@@ -23,39 +23,26 @@ utilities for reuse, including:
 Installation
 ------------
 
-*pytools*  supports both PyPI and Anaconda.
-We recommend to install *pytools* into a dedicated environment.
+*pytools* is published on PyPI. Starting with version 3.1, it is no longer published
+to Anaconda. We recommend to install it with `uv <https://docs.astral.sh/uv/>`__
+into a dedicated environment.
 
-Anaconda
-~~~~~~~~
-
-.. code-block:: sh
-
-    conda create -n pytools
-    conda activate pytools
-    conda install -c bcg_gamma -c conda-forge gamma-pytools
-
-
-Pip
-~~~
-
-macOS and Linux:
-^^^^^^^^^^^^^^^^
+In a uv project, add *pytools* as a dependency:
 
 .. code-block:: sh
 
-    python -m venv pytools
-    source pytools/bin/activate
-    pip install gamma-pytools
+    uv add gamma-pytools
 
-Windows:
-^^^^^^^^
+To install it into a standalone virtual environment (macOS, Linux and Windows):
 
-.. code-block:: dosbatch
+.. code-block:: sh
 
-    python -m venv pytools
-    pytools\Scripts\activate.bat
-    pip install gamma-pytools
+    uv venv pytools
+    uv pip install --python pytools gamma-pytools
+
+To upgrade an existing installation, use ``uv add --upgrade-package gamma-pytools`` in a
+project or ``uv pip install --upgrade --python pytools gamma-pytools`` in a standalone
+environment.
 
 
 Documentation
@@ -100,9 +87,6 @@ or have a look at
 `career opportunities <https://www.bcg.com/en-gb/beyond-consulting/bcg-gamma/careers>`_.
 
 .. Begin-Badges
-
-.. |conda| image:: https://anaconda.org/bcg_gamma/gamma-pytools/badges/version.svg
-    :target: https://anaconda.org/BCG_Gamma/gamma-pytools
 
 .. |pypi| image:: https://badge.fury.io/py/gamma-pytools.svg
     :target: https://pypi.org/project/gamma-pytools/
