@@ -1,12 +1,17 @@
 trigger:
-  # run the pipeline on pushes to the following branches
-  - 3.1.x
-  - release/*
+  branches:
+    include:
+      # run the pipeline on pushes to the baseline branch
+      - 3.1.x
+  tags:
+    include:
+      # a release is triggered by a tag named after the version, e.g., 3.1.0 or
+      # 3.1rc0; only repository admins can create these tags (see CLAUDE.md)
+      - '[0-9]*'
 
 pr:
   # run the pipeline on pull requests to the following branches
   - 3.1.x
-  - release/*
 
 pool:
   vmImage: 'Ubuntu-latest'
@@ -23,40 +28,17 @@ schedules:
         - 3.1.x
 
 variables:
-  # Short branch name for convenience (works for PRs & non-PRs)
+  # Short branch or tag name for convenience (works for PRs & non-PRs)
   branchName: $[ coalesce(
-      replace(variables['System.PullRequest.SourceBranch'], 'refs/heads/', ''),
-      replace(variables['Build.SourceBranch'], 'refs/heads/', '')
-    ) ]
-
-  # Detect release from either full ref (non-PR) or PR source (short or full)
-  source_is_release_branch: $[ or(
-      startsWith(variables['Build.SourceBranch'], 'refs/heads/release/'),
-      and(
-        startsWith(variables['Build.SourceBranch'], 'refs/pull/'),
-        or(
-          startsWith(variables['System.PullRequest.SourceBranch'], 'refs/heads/release/'),
-          startsWith(variables['System.PullRequest.SourceBranch'], 'release/')
-        )
-      )
-    ) ]
-
-  # Detect dev from either full ref (non-PR) or PR source (short or full)
-  source_is_develop_branch: $[ or(
-      startsWith(variables['Build.SourceBranch'], 'refs/heads/dev/'),
-      and(
-        startsWith(variables['Build.SourceBranch'], 'refs/pull/'),
-        or(
-          startsWith(variables['System.PullRequest.SourceBranch'], 'refs/heads/dev/'),
-          startsWith(variables['System.PullRequest.SourceBranch'], 'dev/')
-        )
-      )
+      replace(replace(variables['System.PullRequest.SourceBranch'], 'refs/heads/', ''), 'refs/tags/', ''),
+      replace(replace(variables['Build.SourceBranch'], 'refs/heads/', ''), 'refs/tags/', '')
     ) ]
 
   # Scheduled?
   is_scheduled: $[ eq(variables['Build.Reason'], 'Schedule') ]
 
   # Static variables
+  baseline_branch: 3.1.x
   project_name: pytools
   package_name: gamma-pytools
   sshPublicKey: $(sshPublicKey_pytools)
@@ -122,6 +104,13 @@ stages:
 
           - script: |
               set -eux
+              # fail early if the tag does not match the version in the code
+              uv run --no-project --with packaging python scripts/check_version.py --tag "$(Build.SourceBranch)"
+            displayName: 'Check that the release tag matches the version'
+            condition: startsWith(variables['Build.SourceBranch'], 'refs/tags/')
+
+          - script: |
+              set -eux
               # --isolated: always test in a fresh environment
               uv run --python $(PYTHON_VERSION) --resolution $(RESOLUTION) --isolated \
                 --group test \
@@ -167,131 +156,119 @@ stages:
   # security scans instead (code scanning default setup in the repository settings),
   # which scans pull requests and pushes, and runs weekly.
 
-  - stage: check_release
-    displayName: 'Check Release Version'
-    dependsOn: test_and_build
-
-    jobs:
-      - job:
-        displayName: 'Check Release'
-        condition: >
-          or(
-          eq(variables.source_is_release_branch, 'True'),
-          eq(variables.source_is_develop_branch, 'True')
-          )
-
-        steps:
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '3.12'
-            displayName: 'use Python 3.12'
-
-          - checkout: self
-
-          - script: |
-              set -eux
-              python -m pip install 'packaging>=25'
-              # the package version must match the version in the branch name
-              python scripts/check_version.py --branch "$BRANCH_NAME"
-            displayName: 'Check version consistency'
-            env:
-              BRANCH_NAME: $(branchName)
-
-  # release on merges into release/*:
+  # release on tags named after the version, e.g., 3.1.0 (only admins can create them):
   # - publish the package to PyPI
-  # - add release tag
   # - create GitHub release with changelog
   # - upload the wheel and sdist as artifacts to GitHub
-  - stage:
+  # The wheel and sdist were built from the tagged commit in the test_and_build stage.
+  # The "pytools-release" environment can require manual approval; configure this in
+  # Azure DevOps under Pipelines > Environments.
+  - stage: release
     displayName: 'Release'
-    dependsOn: check_release
+    dependsOn: test_and_build
+    condition: and(succeeded(), startsWith(variables['Build.SourceBranch'], 'refs/tags/'))
     variables:
       - group: artifact_publication
 
     jobs:
-      - job:
+      - deployment: release
         displayName: 'Release'
-        condition: >
-          or(
-          eq(variables.source_is_release_branch, 'True'),
-          eq(variables.source_is_develop_branch, 'True')
-          )
+        environment: pytools-release
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
 
-        steps:
-          - task: UsePythonVersion@0
-            inputs:
-              versionSpec: '3.12'
-            displayName: 'use Python 3.12'
+                - task: UsePythonVersion@0
+                  inputs:
+                    versionSpec: '3.12'
+                  displayName: 'use Python 3.12'
 
-          - checkout: self
+                - checkout: self
+                  fetchDepth: 0
 
-          - task: Bash@3
-            inputs:
-              targetType: inline
-              script: |
-                set -eux
-                echo "Getting version"
-                pip install 'packaging>=25'
-                version=$(python scripts/check_version.py --print)
-                echo "Current version: $version"
-                echo "Detecting pre-release ('dev' or 'rc' in version)"
-                prerelease=False
-                [[ $version == *dev* ]] && prerelease=True && echo "Development release identified"
-                [[ $version == *rc* ]] && prerelease=True && echo "Pre-release identified"
-                # set +x to prevent Azure from randomly appending a \' of the ## statement
-                set +x
-                echo "##vso[task.setvariable variable=current_version]$version"
-                echo "##vso[task.setvariable variable=is_prerelease]$prerelease"
-            displayName: "Get package version"
+                - script: |
+                    set -eux
+                    # only commits of the baseline branch can be released
+                    git fetch origin $(baseline_branch)
+                    git merge-base --is-ancestor $(Build.SourceVersion) origin/$(baseline_branch)
+                  displayName: 'Check that the tagged commit is on $(baseline_branch)'
 
-          - task: DownloadBuildArtifacts@0
-            inputs:
-              artifactName: dist
+                - task: Bash@3
+                  inputs:
+                    targetType: inline
+                    script: |
+                      set -eux
+                      echo "Getting version"
+                      pip install 'packaging>=25'
+                      version=$(python scripts/check_version.py --tag "$(Build.SourceBranch)" --print)
+                      echo "Current version: $version"
+                      echo "Detecting pre-release ('dev' or 'rc' in version)"
+                      prerelease=False
+                      [[ $version == *dev* ]] && prerelease=True && echo "Development release identified"
+                      [[ $version == *rc* ]] && prerelease=True && echo "Pre-release identified"
+                      # set +x to prevent Azure from randomly appending a \' of the ## statement
+                      set +x
+                      echo "##vso[task.setvariable variable=current_version]$version"
+                      echo "##vso[task.setvariable variable=is_prerelease]$prerelease"
+                  displayName: "Get package version"
 
-          - script: |
-              set -eux
-              python -m pip install uv
-              # last check before publishing: the artifacts must have the right version
-              python scripts/check_version.py --dist $(System.ArtifactsDirectory)/dist
-              uv publish $(System.ArtifactsDirectory)/dist/*
-              # set +x to prevent Azure from randomly appending a \' of the ## statement
-              set +x
-              echo "##vso[task.setvariable variable=pypi_published]True"
-            displayName: 'Publish to PyPI'
-            condition: eq(variables['source_is_release_branch'], 'True')
-            env:
-              UV_PUBLISH_TOKEN: $(pypi_pytools_uploads)
+                - task: DownloadBuildArtifacts@0
+                  inputs:
+                    artifactName: dist
 
-          - task: GitHubRelease@1
-            condition: >
-              and(
-                eq(variables['source_is_release_branch'], 'True'),
-                succeededOrFailed(),
-                eq(variables['pypi_published'], 'True')
-              )
-            inputs:
-              gitHubConnection: github-release
-              repositoryName: $(Build.Repository.Name)
-              action: create
-              target: $(Build.SourceVersion)
-              tagSource: userSpecifiedTag
-              tag: $(current_version)
-              title: $(project_name) $(current_version)
-              releaseNotesSource: inline
-              releaseNotesInline: |
-                This is the $(current_version) release of $(package_name).
+                - script: |
+                    set -eux
+                    python -m pip install uv
+                    # last check before publishing: the artifacts must have the version of the tag
+                    python scripts/check_version.py --tag "$(Build.SourceBranch)" --dist $(System.ArtifactsDirectory)/dist
+                    uv publish $(System.ArtifactsDirectory)/dist/*
+                    # set +x to prevent Azure from randomly appending a \' of the ## statement
+                    set +x
+                    echo "##vso[task.setvariable variable=pypi_published]True"
+                  displayName: 'Publish to PyPI'
+                  env:
+                    UV_PUBLISH_TOKEN: $(pypi_pytools_uploads)
 
-                You can upgrade your current installation via
+                - task: GitHubRelease@1
+                  condition: and(succeededOrFailed(), eq(variables['pypi_published'], 'True'))
+                  inputs:
+                    gitHubConnection: github-release
+                    repositoryName: $(Build.Repository.Name)
+                    action: create
+                    target: $(Build.SourceVersion)
+                    tagSource: userSpecifiedTag
+                    tag: $(current_version)
+                    title: $(project_name) $(current_version)
+                    releaseNotesSource: inline
+                    releaseNotesInline: |
+                      This is the $(current_version) release of $(package_name).
 
-                    uv add --upgrade-package $(package_name) $(package_name)
+                      You can upgrade your current installation via
 
-              isDraft: false
-              isPrerelease: $(is_prerelease)
-              assets: |
-                $(System.ArtifactsDirectory)/dist/*
+                          uv add --upgrade-package $(package_name) $(package_name)
+
+                    isDraft: false
+                    isPrerelease: $(is_prerelease)
+                    assets: |
+                      $(System.ArtifactsDirectory)/dist/*
+
   # render docs and publish to GitHub Pages
-  - stage:
+  - stage: docs
     displayName: 'Docs'
+    dependsOn:
+      - test_and_build
+      - release
+    condition: >
+      and(
+        eq(dependencies.test_and_build.result, 'Succeeded'),
+        in(dependencies.release.result, 'Succeeded', 'Skipped'),
+        or(
+          startsWith(variables['Build.SourceBranch'], 'refs/tags/'),
+          eq(variables['Build.Reason'], 'Manual')
+        )
+      )
 
     variables:
       - group: github_ssh
@@ -299,13 +276,6 @@ stages:
     jobs:
       - job:
         displayName: 'Build and publish docs'
-        condition: >
-          or(
-            eq(variables.source_is_release_branch, 'True'),
-            eq(variables.source_is_develop_branch, 'True'),
-            eq(variables['Build.Reason'], 'Manual')
-          )
-
         pool:
           vmImage: 'ubuntu-latest'
 
@@ -358,9 +328,8 @@ stages:
                 set -eux
 
                 cd $(System.DefaultWorkingDirectory)
-                echo "Checking out $(branchName)"
-                git fetch origin $(branchName) --depth=1
-                git checkout $(branchName)
+                echo "Checking out $(Build.SourceVersion)"
+                git checkout $(Build.SourceVersion)
 
                 # uv installs the package and the docs dependencies into .venv
                 uv run --group docs python sphinx/make.py html
@@ -411,7 +380,7 @@ stages:
             displayName: 'Publish docs artifact'
 
           - task: Bash@3
-            condition: eq(variables['source_is_release_branch'], 'True')
+            condition: startsWith(variables['Build.SourceBranch'], 'refs/tags/')
             inputs:
               targetType: 'inline'
               script: |

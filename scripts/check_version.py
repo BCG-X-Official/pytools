@@ -12,7 +12,7 @@ This script verifies that both declarations agree and, optionally, that they als
 match the versions in
 
 - the metadata of the built distributions (``--dist``), and
-- the branch name of a ``dev/<version>`` or ``release/<version>`` branch (``--branch``).
+- the name of the release tag (``--tag``), which is the version itself.
 
 It exits with a non-zero status and an error message if any check fails.
 """
@@ -104,18 +104,25 @@ def distribution_versions(dist_dir: Path) -> dict[str, str]:
     return versions
 
 
-def branch_version(branch: str) -> str:
+def tag_version(tag: str) -> str:
     """
-    Get the version from a ``dev/<version>`` or ``release/<version>`` branch name.
+    Get the version from the name of a release tag.
 
-    :param branch: the branch name
-    :return: the version in the branch name
-    :raises ValueError: if the branch is not a versioned branch
+    A release tag is named after the version it releases, e.g., ``3.1.0``.
+
+    :param tag: the tag name, optionally in the full form ``refs/tags/<name>``
+    :return: the version in the tag name
+    :raises ValueError: if the tag is not a valid version
     """
-    prefix, _, version = branch.removeprefix("refs/heads/").partition("/")
-    if prefix not in {"dev", "release"} or not version:
-        msg = f"{branch!r} is not a dev/<version> or release/<version> branch"
-        raise ValueError(msg)
+    version = tag.removeprefix("refs/tags/")
+    try:
+        # packaging accepts a leading "v", but our tags are the bare version
+        if not version[:1].isdigit():
+            raise InvalidVersion  # noqa: TRY301
+        Version(version)
+    except InvalidVersion:
+        msg = f"{tag!r} is not a release tag: it must be named after the version"
+        raise ValueError(msg) from None
     return version
 
 
@@ -139,7 +146,7 @@ def main() -> int:
     parser.add_argument(
         "--dist", type=Path, help="also check the built distributions in this directory"
     )
-    parser.add_argument("--branch", help="also check this dev/ or release/ branch name")
+    parser.add_argument("--tag", help="also check this release tag name")
     parser.add_argument(
         "--print", action="store_true", help="print the version and exit if all agree"
     )
@@ -150,8 +157,8 @@ def main() -> int:
         found = {"pyproject.toml": project_version()}
         if args.dist:
             found.update(distribution_versions(args.dist))
-        if args.branch:
-            found[f"branch {args.branch}"] = branch_version(args.branch)
+        if args.tag:
+            found[f"tag {args.tag}"] = tag_version(args.tag)
     except ValueError as e:
         print(f"ERROR: {e}", file=sys.stderr)  # noqa: T201
         return 1

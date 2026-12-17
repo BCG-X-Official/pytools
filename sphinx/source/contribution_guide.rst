@@ -372,8 +372,7 @@ The version is declared in two places, which must be equal: ``version`` in
 ``pyproject.toml``, which is what the build backend uses, and the ``__version__``
 string in ``src/pytools/__init__.py``, which is available at runtime. Always bump both.
 The script ``scripts/check_version.py``, the unit tests and the pipeline verify that
-they agree, and also check the built distributions and the name of the ``dev/`` or
-``release/`` branch:
+they agree, and also check the built distributions and the name of the release tag:
 
 .. code-block:: sh
 
@@ -413,9 +412,8 @@ Azure DevOps CI/CD
 
 This project uses `Azure DevOps <https://dev.azure.com/>`_ for CI/CD pipelines.
 The pipelines are defined in the ``azure-pipelines.yml`` file. They run on pushes to
-the baseline branch (e.g., ``3.1.x``) and to ``release/*`` branches, on pull requests
-targeting either, and nightly on the baseline branch. Pushing to a ``dev/*`` branch
-does not start a pipeline by itself; the pipeline runs once a pull request is opened.
+the baseline branch (e.g., ``3.1.x``), on pull requests targeting it, nightly on the
+baseline branch, and when a release tag is pushed (see below).
 The pipeline is divided into the following stages:
 
 * **code_quality_checks**: run all pre-commit hooks (ruff, mypy, etc.) on the entire
@@ -423,57 +421,61 @@ The pipeline is divided into the following stages:
 * **test_and_build**: run the unit tests with Python 3.12 and the lowest allowed
   dependency versions, and with Python 3.13 and 3.14 and the highest allowed versions;
   then build the wheel and the sdist, check that all versions agree, and smoke-test
-  the wheel.
-* **check_release**: for ``dev/*`` and ``release/*`` branches, check that the package
-  version matches the version in the branch name.
-* **Release**: publish the release, see release process below for more detail.
-* **Docs**: build and publish documentation to GitHub Pages.
+  the wheel. For a release tag, it first checks that the tag matches the version.
+* **release**: for release tags only, publish the release, see the release process
+  below for more detail.
+* **docs**: for release tags (and manual runs), build the documentation and, for
+  release tags, publish it to GitHub Pages.
 
 Release process
 ~~~~~~~~~~~~~~~
 
-Before initiating the release process, please ensure the version number
-in ``pyproject.toml`` and ``src/pytools/__init__.py`` is correct and the format conforms to semantic
-versioning, and that ``RELEASE_NOTES.rst`` is complete. If the version needs to be
-corrected/bumped then open a PR for the change and merge it into the baseline branch
-(e.g., ``3.1.x``) before going any further.
+Releases are made by pushing a *release tag* on the baseline branch (e.g., ``3.1.x``).
+The tag is named exactly like the version, without a prefix, e.g., ``3.1.0`` or
+``3.1rc0``. There are no ``dev/`` or ``release/`` branches. Only repository admins can
+create release tags.
 
 The release process has the following key steps:
 
-- Create a new release branch from the tag of the latest release named
-  ``release/<version>`` where ``<version>`` is the version number of the new release
-- Create a new branch from the baseline branch (e.g., ``3.1.x``) named
-  ``dev/<version>`` where ``<version>`` is the version number of the new release
-- Opening a PR to merge ``dev/<version>`` onto ``release/<version>``.
-  This will automatically run all tests and build checks via Azure Pipelines, and
-  check that the package version matches ``<version>``, prior to allowing to merge the
-  PR. The PR build does not publish anything; the build artifacts (the wheel and sdist)
-  are only attached to the pipeline run. At this stage, it is recommended
-  that the package build is checked using `PyPI test <https://test.pypi.org/>`__
-  to ensure all metadata presents correctly. This is important as package versions in
-  PyPI proper are immutable.
-- If everything passes and looks okay, merge the PR using a *merge commit*
-  (not squashing).
-  This will trigger the release pipeline on the ``release/<version>`` branch which will:
+- Open a pull request into the baseline branch which sets the version number in both
+  ``pyproject.toml`` and ``src/pytools/__init__.py``, with a format that conforms to
+  semantic versioning, and which completes ``RELEASE_NOTES.rst``. The pipeline runs
+  all tests and build checks on the PR but does not publish anything; the build
+  artifacts (the wheel and sdist) are only attached to the pipeline run. At this stage,
+  it is recommended that the package build is checked using
+  `PyPI test <https://test.pypi.org/>`__ to ensure all metadata presents correctly.
+  This is important as package versions in PyPI proper are immutable. Once everything
+  passes and looks okay, squash-merge the PR.
+- An admin tags the merge commit on the baseline branch and pushes the tag:
 
-  * Upload the wheel and the sdist to PyPI using ``uv publish``
-  * Tag the release commit with version number as specified in
-    ``pyproject.toml`` and ``src/pytools/__init__.py``
-  * Create a release on GitHub for the new version, please check the `documentation
+  .. code-block:: sh
+
+      git tag <version> <commit>
+      git push origin <version>
+
+  Push only the tag; do not create a GitHub release in the web UI, because the pipeline
+  creates it. This triggers the release pipeline, which
+
+  * checks that the tag equals the version in ``pyproject.toml`` and
+    ``src/pytools/__init__.py``, and that the tagged commit is on the baseline branch
+  * runs all tests and builds the wheel and sdist from the tagged commit
+  * waits for approval, if approvers are configured for the ``pytools-release``
+    environment in Azure DevOps
+  * uploads the wheel and the sdist to PyPI using ``uv publish``
+  * creates a release on GitHub for the new version, with the wheel and sdist
+    attached; please check the `documentation
     <https://docs.github.com/en/free-pro-team@latest/github/administering-a-repository/releasing-projects-on-github>`__
-    for details
-  * Pre-fill the GitHub release title and description, including the changelog based on
-    commits since the last release. Please note this can be manually edited to be more
-    succinct afterwards
-  * Attach build artifacts (wheel and sdist) to GitHub release
-  * Publish the documentation to GitHub Pages
+    for details. The release title and description can be edited afterwards
+  * publishes the documentation to GitHub Pages
 
-  Note that creating the ``release/<version>`` branch from the previous release tag
-  also starts a pipeline run, which stops at the version check because the version
-  in the code still is the previous one.
+- If the pipeline fails before the upload to PyPI, an admin can delete the tag, the
+  problem can be fixed in a PR, and the fixed commit tagged again. If it fails after
+  the upload, the version cannot be reused: fix the problem in a PR and release a new
+  version.
+- Remove any test versions from PyPI test.
 
--  Remove any test versions from PyPI test
--  Merge ``release/<version>`` back onto the baseline branch from which
-   ``dev/<version>`` was branched
--  Bump up version in ``pyproject.toml`` and ``src/pytools/__init__.py`` on the baseline branch to start work
-   towards the next release
+There is no post-release version bump and no back-merge; the baseline branch keeps the
+released version until the next release PR changes it.
+
+The ``3.0.x`` branch and older branches still use the previous process with
+``dev/<version>`` and ``release/<version>`` branches.

@@ -51,12 +51,12 @@ def test_installed_version() -> None:
     assert installed == pytools.__version__
 
 
-def test_branch_version(check_version: ModuleType) -> None:
+def test_tag_version(check_version: ModuleType) -> None:
     """
-    Test extracting the version from branch names.
+    Test extracting the version from tag names.
     """
-    assert check_version.branch_version("release/3.1.0") == "3.1.0"
-    assert check_version.branch_version("refs/heads/dev/3.1.0rc1") == "3.1.0rc1"
-    for branch in ("3.1.x", "feature/3.1.0", "dev/"):
-        with pytest.raises(ValueError, match="not a dev"):
-            check_version.branch_version(branch)
+    assert check_version.tag_version("3.1.0") == "3.1.0"
+    assert check_version.tag_version("refs/tags/3.1rc0") == "3.1rc0"
+    for tag in ("v3.1.0", "3.1.x", "release/3.1.0", "refs/heads/3.1.0", ""):
+        with pytest.raises(ValueError, match="not a release tag"):
+            check_version.tag_version(tag)

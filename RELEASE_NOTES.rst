@@ -32,8 +32,11 @@ now Python |nbsp| 3.12.
   the minimum dependency build already used
 - BUILD: add ``scripts/check_version.py`` and a unit test, which verify that
   ``__version__`` in ``src/pytools/__init__.py`` matches the version in
-  ``pyproject.toml``, the built distributions and the name of ``dev/`` and
-  ``release/`` branches
+  ``pyproject.toml``, the built distributions and the name of the release tag
+- BUILD: releases are now made by pushing a tag named after the version (e.g.,
+  ``3.1.0``) on the ``3.1.x`` branch, which only repository admins can create. This
+  replaces the ``dev/<version>`` and ``release/<version>`` branches, the merge into
+  ``release/<version>`` and the back-merge; see the contribution guide
 - BUILD: require the first releases of the run dependencies that support Python
   |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
   which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`
