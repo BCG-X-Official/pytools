@@ -10,8 +10,10 @@ from __future__ import annotations
 from ._aliases import JsonLike, Pair  # noqa: TC001
 
 __all__ = [
+    "Box",
     "Later",
     "make_later",
+    "unbox",
 ]
 
 
@@ -38,3 +40,35 @@ class Later:
         """  # noqa: D205
         self.pair = pair
         self.data = data
+
+
+class Box[T]:
+    """
+    A generic class with a type parameter list.
+
+    Its methods refer to the type parameter in annotations that are evaluated lazily.
+    """
+
+    def __init__(self, item: T) -> None:
+        """
+        :param item: the item in the box
+        """
+        self.item = item
+
+    def get(self) -> T:
+        """
+        Get the item in the box.
+
+        :return: the item
+        """
+        return self.item
+
+
+def unbox[T](box: Box[T]) -> T:
+    """
+    Get the item in a box.
+
+    :param box: the box
+    :return: the item
+    """
+    return box.get()

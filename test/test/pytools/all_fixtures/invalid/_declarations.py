@@ -6,8 +6,6 @@ A module with invalid ``__all__`` declarations.
 
 from collections import OrderedDict
 
-from typing_extensions import TypeAliasType
-
 __all__ = [  # noqa: F822 (deliberately lists an undefined name)
     "CONSTANT",
     "RED",
@@ -30,7 +28,7 @@ CONSTANT = 1
 OldStyle = int | None
 
 #: an alias that is exported a second time under a different name
-Alias = TypeAliasType("Alias", int | str)
+type Alias = int | str
 Renamed = Alias
 
 

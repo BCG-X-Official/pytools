@@ -12,8 +12,6 @@ from collections.abc import Iterable, Mapping
 from importlib import import_module
 from typing import Any, Self, final
 
-from typing_extensions import TypeAliasType
-
 from pytools.api import get_init_params, inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
@@ -40,11 +38,7 @@ KEY_DICT = "dict"
 
 #: A JSON-like object: a string, number, boolean or ``None``, or a list or dictionary
 #: of JSON-like objects.
-JsonLike = TypeAliasType(
-    "JsonLike",
-    # the value is a string, as mypy cannot resolve the recursive references otherwise
-    "str | int | float | bool | list[JsonLike] | dict[str, JsonLike] | None",
-)
+type JsonLike = str | int | float | bool | list[JsonLike] | dict[str, JsonLike] | None
 
 
 @inheritdoc(match="""See superclass.""")

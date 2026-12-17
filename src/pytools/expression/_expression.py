@@ -20,7 +20,7 @@ import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Iterable
 from types import EllipsisType
-from typing import Any, TypeAlias, TypeVar
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -43,12 +43,6 @@ __all__ = [
     "freeze",
     "make_expression",
 ]
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
 
 
 #
@@ -210,7 +204,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return self
 
     @abstractmethod
-    def _eq_same_type(self: T, other: T) -> bool:
+    def _eq_same_type[T](self: T, other: T) -> bool:
         # assuming other is the same type as self, check if self and other are equal
         pass
 
@@ -486,7 +480,7 @@ class FrozenExpression(HasExpressionRepr):
 
 
 #: A function that converts an object to an expression.
-_ElementConverter: TypeAlias = Callable[[object], Expression]
+type _ElementConverter = Callable[[object], Expression]
 
 
 def make_expression(value: object, *, strict: bool = False) -> Expression:

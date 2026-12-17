@@ -7,8 +7,8 @@ Also tests type aliases declared with ``TypeAliasType``.
 """
 
 import re
-import sys
 import typing
+from types import FunctionType
 from typing import Any, TypeVar, cast, get_args, get_origin, get_type_hints
 
 import pytest
@@ -16,6 +16,7 @@ import pytest
 import pytools
 from .all_fixtures import invalid, valid
 from .all_fixtures.valid import (
+    Box,
     Holder,
     JsonLike,
     Later,
@@ -24,6 +25,7 @@ from .all_fixtures.valid import (
     first,
     make_later,
     swap,
+    unbox,
 )
 from pytools.api import (
     get_public_alias_name,
@@ -111,7 +113,7 @@ def test_invalid_declarations() -> None:
         "global constant listed in __all__: RED",
         (
             "type expression listed in __all__, declare exported type aliases with "
-            "TypeAliasType: OldStyle"
+            "the type statement: OldStyle"
         ),
         "listed in __all__ but defined in module collections: OrderedDict",
         # the same alias object exported under a second name
@@ -269,14 +271,45 @@ def test_future_annotations() -> None:
     assert hints == {"pair": Pair[int], "data": JsonLike, "return": Later}
 
 
-@pytest.mark.skipif(
-    sys.version_info < (3, 12), reason="typing.TypeAliasType requires Python 3.12"
-)
-def test_typing_type_alias_type() -> None:
+def test_future_annotations_type_parameters() -> None:
     """
-    Test that aliases declared with ``typing.TypeAliasType`` are recognised, too.
+    Test that lazily evaluated annotations resolve to declared type parameters.
+
+    The type parameters of a class with a type parameter list are neither global names
+    nor class attributes, so the annotations of its methods only resolve if the class's
+    type parameters are passed on to :func:`typing.get_type_hints`.
     """
-    Alias = typing.TypeAliasType("Alias", int)  # type: ignore[attr-defined,unused-ignore] # noqa: N806
+    (t,) = Box.__type_params__
+    update_forward_references(Box)
+    assert Box.get.__annotations__ == {"return": t}
+    assert Box.__init__.__annotations__ == {"item": t, "return": type(None)}
+
+    (u,) = unbox.__type_params__
+    update_forward_references(cast("FunctionType", unbox))
+    hints = unbox.__annotations__
+    origin: object = get_origin(hints["box"])
+    assert origin is Box
+    assert get_args(hints["box"]) == (u,)
+    assert hints["return"] is u
+
+
+def test_type_alias_type_call() -> None:
+    """
+    Test that aliases created by calling ``typing.TypeAliasType`` are recognised, too.
+    """
+    Alias = typing.TypeAliasType("Alias", int)  # noqa: N806, UP040
+    assert is_type_alias_type(Alias)
+
+
+def test_typing_extensions_type_alias_type() -> None:
+    """
+    Test that aliases created with ``typing_extensions.TypeAliasType`` are recognised.
+
+    :mod:`typing_extensions` is not a dependency of pytools, but other projects may
+    still use it to declare type aliases.
+    """
+    typing_extensions = pytest.importorskip("typing_extensions")
+    Alias = typing_extensions.TypeAliasType("Alias", int)  # noqa: N806
     assert is_type_alias_type(Alias)
 
 

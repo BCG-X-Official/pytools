@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterable
 from copy import copy
-from typing import Any, Generic, Self, TypeVar
+from typing import Any, Self
 
 import numpy as np
 import numpy.typing as npt
@@ -30,19 +30,12 @@ __all__ = ["Matrix"]
 
 
 #
-# Type Variables
-#
-
-T_Number = TypeVar("T_Number", bound="np.number[Any]")
-
-
-#
 # Classes
 #
 
 
 @inheritdoc(match="See superclass.")
-class Matrix(HasExpressionRepr, Generic[T_Number]):
+class Matrix[T_Number: np.number[Any]](HasExpressionRepr):
     """
     A 2D matrix with optional names and weights for rows and columns.
     """
@@ -438,7 +431,7 @@ def _top_ratio_items_mask(
     return mask
 
 
-def _resize_rows(
+def _resize_rows[T_Number: np.number[Any]](
     values: npt.NDArray[T_Number],
     weights: npt.NDArray[np.float64] | None,
     names: npt.NDArray[Any] | None,
@@ -458,7 +451,7 @@ def _resize_rows(
     )
 
 
-def _arrays_equal_or_none(
+def _arrays_equal_or_none[T_Number: np.number[Any]](
     a: npt.NDArray[T_Number] | None, b: npt.NDArray[T_Number] | None
 ) -> bool:
     if a is None:

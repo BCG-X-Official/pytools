@@ -7,7 +7,7 @@ Core implementation of :mod:`pytools.viz.matrix`.
 import itertools
 import logging
 from collections.abc import Callable, Iterable
-from typing import Any, TextIO, TypeVar, cast
+from typing import Any, TextIO, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -42,13 +42,6 @@ __all__ = [
     "MatrixReportStyle",
     "PercentageMatrixMatplotStyle",
 ]
-
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
 
 
 #

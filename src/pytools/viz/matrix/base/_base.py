@@ -6,11 +6,10 @@ Base classes for matrix styles.
 
 import logging
 from abc import ABCMeta, abstractmethod
-from typing import Any
+from typing import Any, override
 
 import numpy as np
 import numpy.typing as npt
-from typing_extensions import override
 
 from pytools.viz import DrawingStyle
 

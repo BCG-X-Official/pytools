@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta
 from collections.abc import MutableMapping
-from typing import ClassVar, Generic, TypeVar
+from typing import ClassVar
 from weakref import WeakValueDictionary
 
 from pytools.api import inheritdoc
@@ -29,12 +29,6 @@ __all__ = [
     "Lit",
 ]
 
-#
-# Type variables
-#
-
-T_Literal = TypeVar("T_Literal", bool, int, float, complex, str, bytes)
-
 
 #
 # Class definitions
@@ -42,7 +36,9 @@ T_Literal = TypeVar("T_Literal", bool, int, float, complex, str, bytes)
 
 
 @inheritdoc(match="See superclass.")
-class Lit(AtomicExpression[T_Literal], Generic[T_Literal]):
+class Lit[T_Literal: (bool, int, float, complex, str, bytes)](
+    AtomicExpression[T_Literal]
+):
     """
     A literal value (usually a number or string).
     """

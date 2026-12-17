@@ -7,9 +7,7 @@ Base classes for dendrogram styles.
 import logging
 from abc import ABCMeta, abstractmethod
 from collections.abc import Sequence
-from typing import Any
-
-from typing_extensions import override
+from typing import Any, override
 
 from pytools.viz import DrawingStyle
 

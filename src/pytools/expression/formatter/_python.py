@@ -9,9 +9,7 @@ from __future__ import annotations
 import logging
 from abc import ABCMeta, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Final, NamedTuple
-
-from typing_extensions import override
+from typing import Any, Final, NamedTuple, override
 
 from pytools.api import inheritdoc
 from pytools.expression import Expression, ExpressionAlias, ExpressionFormatter

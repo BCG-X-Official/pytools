@@ -29,10 +29,10 @@ from typing import (
     Union,
     cast,
     get_type_hints,
+    override,
 )
 
 import typing_inspect
-from typing_extensions import override
 
 from pytools.api import (
     get_public_alias_name,
@@ -904,7 +904,9 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             return
 
         # get the original signature and convert it to a list of (name, type) tuples
-        signature_original_items = list(self._get_original_signature(func).items())
+        signature_original_items = list(
+            self._get_original_signature(func, defining_class).items()
+        )
 
         # a type variable that annotates self or cls stands for the current class
         self_or_cls_type_var = self._get_self_or_cls_type_var(
@@ -1040,14 +1042,24 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         return METHOD_TYPE_DYNAMIC
 
     def _get_original_signature(
-        self, func: FunctionType
+        self, func: FunctionType, defining_class: type[Any]
     ) -> dict[str, type[Any] | TypeVar]:
         # get the original signature as defined in the code
         signature_original: dict[str, type[Any] | TypeVar]
         try:
             signature_original = self.original_signatures[func]
         except KeyError:
-            signature_original = get_type_hints(func)
+            # the type parameters of a class or method declared with a type parameter
+            # list are neither global names nor class attributes, so get_type_hints
+            # only resolves them in string annotations if we pass them on explicitly
+            signature_original = get_type_hints(
+                func,
+                localns={
+                    param.__name__: param
+                    for obj in (defining_class, func)
+                    for param in getattr(obj, "__type_params__", ())
+                },
+            )
             self.original_signatures[func] = signature_original
         return signature_original
 
@@ -1318,8 +1330,8 @@ def format_type_alias(annotation: object, config: object) -> str | None:  # noqa
     the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
     exported type aliases by name, instead of the types they stand for.
 
-    Only type aliases declared with ``TypeAliasType`` and exported by a public module
-    are recognised; see :func:`.get_public_alias_name`.
+    Only type aliases declared with the ``type`` statement and exported by a public
+    module are recognised; see :func:`.get_public_alias_name`.
 
     :param annotation: the type annotation to format
     :param config: the Sphinx configuration object (not used)
@@ -1336,7 +1348,7 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     Document the type aliases exported by a module.
 
     Appends a section with an entry for each type alias to the docstring of the
-    module that exports it. Only type aliases declared with ``TypeAliasType`` are
+    module that exports it. Only type aliases declared with the ``type`` statement are
     documented; see :func:`.get_public_aliases`.
 
     Use :func:`format_type_alias` to refer to the documented aliases by name in type
@@ -1413,7 +1425,7 @@ def _defining_class(method: object) -> type | None:
 
 
 def _alias_value(alias: object) -> object:
-    # get the value of a type alias declared with TypeAliasType
+    # get the value of a type alias declared with the type statement
     return alias.__value__ if is_type_alias_type(alias) else alias
 
 

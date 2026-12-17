@@ -297,6 +297,40 @@ def test_resolve_signature_nested_types(
     }
 
 
+class ParameterListBox[V]:
+    """
+    Generic class declared with a type parameter list.
+
+    The annotation of its method is a string, as in modules that use
+    ``from __future__ import annotations``; the type parameter is neither a global name
+    nor a class attribute.
+    """
+
+    def get(self) -> "V":
+        """
+        Get an item.
+
+        :return: the item
+        """
+        raise NotImplementedError
+
+
+class IntParameterListBox(ParameterListBox[int]):
+    """
+    Subclass of :class:`ParameterListBox` that binds its type parameter.
+    """
+
+
+def test_resolve_signature_type_parameter_list(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that type parameters of classes with type parameter lists are resolved.
+    """
+    process_in_class(IntParameterListBox, IntParameterListBox.get, bound_method=False)
+    assert IntParameterListBox.get.__annotations__ == {"return": int}
+
+
 def test_resolve_signature_static_and_class_methods(
     process_in_class: _ProcessInClass,
 ) -> None:

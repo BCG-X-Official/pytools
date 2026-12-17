@@ -26,7 +26,7 @@ License
 .. |pypi| image:: https://badge.fury.io/py/gamma-pytools.svg
     :target: https://pypi.org/project/gamma-pytools/
 
-.. |python_versions| image:: https://img.shields.io/badge/python-3.11|3.12|3.13|3.14-blue.svg
+.. |python_versions| image:: https://img.shields.io/badge/python-3.12|3.13|3.14-blue.svg
     :target: https://www.python.org/downloads/release/python-380/
 
 .. |code_style| image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json

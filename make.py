@@ -528,8 +528,8 @@ class CondaBuilder(Builder):
         shutil.rmtree(os.path.join(build_path, "broken"), ignore_errors=True)
 
     # overrides Builder.build(); conda-build reads the dependencies from the exposed
-    # environment variables instead of the mapping; typing_extensions.override is not
-    # used here since this build script must not depend on installed packages
+    # environment variables instead of the mapping; typing.override is not used here
+    # since sklearndf and facet, which still support Python 3.11, run this script too
     def build(self, exposed_package_dependencies: Mapping[str, str]) -> None:  # noqa: ARG002
         """
         Build a facet project using conda-build.

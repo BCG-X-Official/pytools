@@ -18,7 +18,7 @@ from collections.abc import (
     Iterator,
 )
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, TypeVar, cast
+from typing import Any, cast
 
 log = logging.getLogger(__name__)
 
@@ -30,12 +30,6 @@ __all__ = [
     "iter_sync_to_async",
     "unpack_exception_group",
 ]
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
 
 
 #
@@ -51,7 +45,7 @@ _END = "End"
 #
 
 
-async def iter_async_to_sync(async_iterable: AsyncIterable[T]) -> Iterator[T]:
+async def iter_async_to_sync[T](async_iterable: AsyncIterable[T]) -> Iterator[T]:
     """
     Materialize an asynchronous iterator as a list to enable synchronous iteration.
 
@@ -61,7 +55,7 @@ async def iter_async_to_sync(async_iterable: AsyncIterable[T]) -> Iterator[T]:
     return iter([product async for product in async_iterable])
 
 
-async def iter_sync_to_async(iterable: Iterable[T]) -> AsyncIterator[T]:
+async def iter_sync_to_async[T](iterable: Iterable[T]) -> AsyncIterator[T]:
     """
     Convert a synchronous iterator to an asynchronous iterator.
 
@@ -72,7 +66,7 @@ async def iter_sync_to_async(iterable: Iterable[T]) -> AsyncIterator[T]:
         yield product
 
 
-async def aenumerate(
+async def aenumerate[T](
     async_iterable: AsyncIterable[T], start: int = 0
 ) -> AsyncIterator[tuple[int, T]]:
     """
@@ -88,7 +82,7 @@ async def aenumerate(
         i += 1
 
 
-def async_flatten(
+def async_flatten[T](
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     """
@@ -102,7 +96,7 @@ def async_flatten(
     return _async_flatten_310(async_iter_of_iters)
 
 
-async def _async_flatten_310(
+async def _async_flatten_310[T](
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     queue: Queue[T] = asyncio.Queue()
@@ -138,7 +132,7 @@ async def _async_flatten_310(
     await producer_task
 
 
-async def _async_flatten_311(
+async def _async_flatten_311[T](
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     queue: Queue[T] = asyncio.Queue()
@@ -172,7 +166,7 @@ async def _async_flatten_311(
             yield value
 
 
-def arun(coroutine: Coroutine[Any, Any, T]) -> T:
+def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
     """
     Run a coroutine and return the result once ready.
 

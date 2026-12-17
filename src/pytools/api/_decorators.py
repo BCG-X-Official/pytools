@@ -8,18 +8,9 @@ import logging
 import re
 import textwrap
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any
 
 log = logging.getLogger(__name__)
-
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
-T_Type = TypeVar("T_Type", bound=type[Any])
-T_Method = TypeVar("T_Method", bound=Callable[..., Any])
 
 
 __all__ = [
@@ -29,7 +20,7 @@ __all__ = [
 ]
 
 
-def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
+def inheritdoc[T_Type: type[Any]](*, match: str) -> Callable[[T_Type], T_Type]:
     """
     Class decorator to inherit docstrings of overridden methods.
 
@@ -94,7 +85,7 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
     return _inheritdoc_inner
 
 
-def subsdoc(
+def subsdoc[T](
     *, pattern: str, replacement: str, using: object = None
 ) -> Callable[[T], T]:
     """
@@ -141,7 +132,7 @@ def subsdoc(
     return _decorate
 
 
-def appenddoc(
+def appenddoc[T_Method: Callable[..., Any]](
     *, to: Callable[..., Any], prepend: bool = False
 ) -> Callable[[T_Method], T_Method]:
     """

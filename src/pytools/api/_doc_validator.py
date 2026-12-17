@@ -11,7 +11,7 @@ from collections.abc import Collection, Iterable
 from pathlib import Path
 from re import Pattern
 from types import FunctionType, ModuleType
-from typing import Any, TypeVar
+from typing import Any
 
 from ._api import as_tuple
 from .doc import (
@@ -33,14 +33,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["DocValidator"]
-
-#
-# Type variables
-#
-
-T_NamedElementDefinition = TypeVar(
-    "T_NamedElementDefinition", bound=NamedElementDefinition[Any]
-)
 
 
 #
@@ -180,7 +172,7 @@ class DocValidator:
                 self.validation_errors[definition.full_name] = errors
 
     def _validate_members(self, members: Collection[Any], public_module: str) -> None:
-        def _filter_excluded(
+        def _filter_excluded[T_NamedElementDefinition: NamedElementDefinition[Any]](
             kind: type, definition_type: type[T_NamedElementDefinition]
         ) -> Iterable[T_NamedElementDefinition]:
             definitions = (

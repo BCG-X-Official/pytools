@@ -17,7 +17,7 @@ from abc import ABCMeta, abstractmethod
 from collections.abc import Callable, Iterable
 from collections.abc import Set as AbstractSet
 from multiprocessing import Lock
-from typing import Any, Generic, Self, TypeVar, cast
+from typing import Any, Self, cast
 
 from .color import ColorScheme
 from pytools.api import inheritdoc
@@ -29,15 +29,6 @@ log = logging.getLogger(__name__)
 #
 
 __all__ = ["ColoredStyle", "Drawer", "DrawingStyle"]
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
-T_Model = TypeVar("T_Model")
-T_Style = TypeVar("T_Style", bound="DrawingStyle")
-T_ColorScheme = TypeVar("T_ColorScheme", bound=ColorScheme)
 
 
 #
@@ -146,7 +137,7 @@ class DrawingStyle(metaclass=ABCMeta):
 
 
 @inheritdoc(match="See superclass.")
-class ColoredStyle(DrawingStyle, Generic[T_ColorScheme], metaclass=ABCMeta):
+class ColoredStyle[T_ColorScheme: ColorScheme](DrawingStyle, metaclass=ABCMeta):
     """
     A drawing style that supports color output.
     """
@@ -198,7 +189,7 @@ class ColoredStyle(DrawingStyle, Generic[T_ColorScheme], metaclass=ABCMeta):
 # Controller: class Drawer
 
 
-class Drawer(Generic[T_Model, T_Style], metaclass=ABCMeta):
+class Drawer[T_Model, T_Style: DrawingStyle](metaclass=ABCMeta):
     """
     Base class for drawers.
 

@@ -6,13 +6,12 @@ Dendrogram styles.
 
 import logging
 from collections.abc import Iterable, Sequence
-from typing import Any, TextIO, cast
+from typing import Any, TextIO, cast, override
 
 import numpy as np
 import numpy.typing as npt
 from matplotlib.axes import Axes
 from matplotlib.colors import LogNorm
-from typing_extensions import override
 
 from .base import DendrogramStyle
 from pytools.api import inheritdoc

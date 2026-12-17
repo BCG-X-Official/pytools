@@ -30,12 +30,11 @@ from collections.abc import (
     ValuesView,
 )
 from collections.abc import Set as AbstractSet
-from types import GenericAlias, NoneType, UnionType
+from types import EllipsisType, GenericAlias, NoneType, UnionType
 from typing import (
     Any,
     Generic,
     Never,
-    TypeAlias,
     TypeVar,
     cast,
     get_args,
@@ -57,23 +56,6 @@ __all__ = [
     "isinstance_generic",
     "issubclass_generic",
 ]
-
-
-#
-# Type aliases
-#
-
-EllipsisType: TypeAlias = type(Ellipsis)  # type: ignore[valid-type]
-
-
-#
-# Type variables
-#
-# Naming convention used here:
-# _ret for covariant type variables used in return positions
-# _arg for contravariant type variables used in argument positions
-
-T = TypeVar("T")
 
 
 #
@@ -142,7 +124,7 @@ _IMMUTABLE_GENERIC_ALIASES = {
 #
 
 
-def get_common_generic_base(classes: Iterable[type[T]]) -> type[T]:
+def get_common_generic_base[T](classes: Iterable[type[T]]) -> type[T]:
     """
     Get the most specific common type of the given objects.
 
@@ -184,7 +166,7 @@ def get_common_generic_base(classes: Iterable[type[T]]) -> type[T]:
     return common_type_generic.pop()
 
 
-def get_common_generic_subclass(classes: Iterable[type[T]]) -> type[T]:
+def get_common_generic_subclass[T](classes: Iterable[type[T]]) -> type[T]:
     """
     Get the most general common subclass of the given classes.
 
@@ -709,7 +691,7 @@ def _get_origin_parameters(
     )
 
 
-def _replace_deprecated_type(tp: T) -> T:
+def _replace_deprecated_type[T](tp: T) -> T:
     """
     Replace deprecated types in :mod:`typing` with their canonical replacements.
 

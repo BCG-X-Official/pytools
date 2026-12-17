@@ -8,7 +8,7 @@ import logging
 import warnings
 from collections.abc import Callable, Collection, Iterable
 from functools import wraps
-from typing import Any, TypeVar, cast, overload
+from typing import Any, cast, overload
 
 import numpy as np
 import pandas as pd
@@ -28,17 +28,6 @@ __all__ = [
     "validate_element_types",
     "validate_type",
 ]
-
-
-#
-# Type variables
-#
-
-T = TypeVar("T")
-T_Collection = TypeVar("T_Collection", list[Any], set[Any], tuple[Any, ...])
-T_Iterable = TypeVar("T_Iterable", bound=Iterable[Any])
-T_Type = TypeVar("T_Type", bound=type[Any])
-T_Callable = TypeVar("T_Callable", bound=Callable[..., Any])
 
 
 #
@@ -77,7 +66,7 @@ def is_list_like(obj: object) -> bool:
 
 
 @overload
-def as_tuple(
+def as_tuple[T](
     values: Iterable[T],
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -87,7 +76,7 @@ def as_tuple(
 
 
 @overload
-def as_tuple(
+def as_tuple[T](
     values: T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -96,7 +85,7 @@ def as_tuple(
 ) -> tuple[T, ...]: ...
 
 
-def as_tuple(
+def as_tuple[T](
     values: Iterable[T] | T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -135,7 +124,7 @@ def as_tuple(
 
 
 @overload
-def as_list(
+def as_list[T](
     values: Iterable[T],
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -145,7 +134,7 @@ def as_list(
 
 
 @overload
-def as_list(
+def as_list[T](
     values: T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -155,7 +144,7 @@ def as_list(
 
 
 @subsdoc(pattern="tuple", replacement="list", using=as_tuple)
-def as_list(
+def as_list[T](
     values: Iterable[T] | T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -174,7 +163,7 @@ def as_list(
 
 
 @overload
-def as_set(
+def as_set[T](
     values: Iterable[T],
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -184,7 +173,7 @@ def as_set(
 
 
 @overload
-def as_set(
+def as_set[T](
     values: T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -194,7 +183,7 @@ def as_set(
 
 
 @subsdoc(pattern="tuple", replacement="set", using=as_tuple)
-def as_set(
+def as_set[T](
     values: Iterable[T] | T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -213,7 +202,7 @@ def as_set(
 
 
 @overload
-def as_collection(
+def as_collection[T](
     values: Iterable[T],
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -223,7 +212,7 @@ def as_collection(
 
 
 @overload
-def as_collection(
+def as_collection[T](
     values: T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -239,7 +228,7 @@ def as_collection(
     replacement=r"\1, i.e., an iterable container",
 )
 @subsdoc(pattern="tuple", replacement="collection", using=as_tuple)
-def as_collection(
+def as_collection[T](
     values: Iterable[T] | T | None,
     *,
     element_type: type[T] | tuple[type[T], ...] | None = None,
@@ -257,7 +246,7 @@ def as_collection(
     )
 
 
-def _as_collection(
+def _as_collection[T, T_Collection: (list[Any], set[Any], tuple[Any, ...])](
     values: Iterable[T] | T | None,
     *,
     collection_type: type[Collection[Any]] | None,
@@ -297,7 +286,7 @@ def _as_collection(
     return elements
 
 
-def validate_type(
+def validate_type[T](
     value: T,
     *,
     expected_type: type[T] | tuple[type[T], ...],
@@ -336,7 +325,7 @@ def validate_type(
     return value
 
 
-def validate_element_types(
+def validate_element_types[T_Iterable: Iterable[Any]](
     iterable: T_Iterable,
     *,
     expected_type: type | tuple[type, ...],
@@ -418,14 +407,16 @@ def _raise_type_mismatch(
 
 
 @overload
-def deprecated(function: T_Callable) -> T_Callable: ...
+def deprecated[T_Callable: Callable[..., Any]](function: T_Callable) -> T_Callable: ...
 
 
 @overload
-def deprecated(*, message: str) -> Callable[[T_Callable], T_Callable]: ...
+def deprecated[T_Callable: Callable[..., Any]](
+    *, message: str
+) -> Callable[[T_Callable], T_Callable]: ...
 
 
-def deprecated(
+def deprecated[T_Callable: Callable[..., Any]](
     function: T_Callable | None = None, *, message: str | None = None
 ) -> T_Callable | Callable[[T_Callable], T_Callable]:
     """

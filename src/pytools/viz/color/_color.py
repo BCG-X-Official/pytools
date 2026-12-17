@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable
 from types import FunctionType
-from typing import TypeVar, cast
+from typing import cast
 
 from matplotlib import cm
 from matplotlib.colors import Colormap, LinearSegmentedColormap
@@ -33,12 +33,8 @@ __all__ = [
     "MatplotColorScheme",
 ]
 
-#
-# Type variables
-#
 
 # noinspection PyTypeChecker
-T_Color = TypeVar("T_Color", RgbColor, RgbaColor)
 
 
 #
