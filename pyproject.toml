@@ -54,7 +54,7 @@ docs = [
     "packaging >= 25",
     "pydata-sphinx-theme ~= 0.8",
     "sphinx ~= 9.1",
-    "sphinx-autodoc-typehints ~= 1.19",
+    "sphinx-autodoc-typehints ~= 1.25",
 ]
 notebooks = [
     "ipywidgets ~= 8.1",
@@ -66,6 +66,8 @@ notebooks = [
 dev = [
     { include-group = "test" },
     "pre-commit",
+    # needed by the unit tests of pytools.sphinx.util.format_type_hint
+    "sphinx-autodoc-typehints ~= 1.25",
 ]
 
 [tool.uv]
@@ -211,6 +213,7 @@ module = [
     "joblib.*",
     "scipy.*",
     "sphinx.*",
+    "sphinx_autodoc_typehints.*",
     "typing_inspect.*",
     "google.*",
     "IPython.*",
