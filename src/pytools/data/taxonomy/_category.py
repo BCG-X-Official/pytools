@@ -9,10 +9,12 @@ from __future__ import annotations
 import functools
 import logging
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable
-from typing import Self, cast, final
+from typing import TYPE_CHECKING, Self, cast, final
 
 from pytools.api import as_tuple
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 log = logging.getLogger(__name__)
 

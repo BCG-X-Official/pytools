@@ -7,8 +7,9 @@ Also tests type aliases declared with ``TypeAliasType``.
 """
 
 import re
+import subprocess
+import sys
 import typing
-from types import FunctionType
 from typing import Any, TypeVar, cast, get_args, get_origin, get_type_hints
 
 import pytest
@@ -41,6 +42,9 @@ from pytools.sphinx.util._util import (
     _substitute_generic_type_arguments,
 )
 
+if typing.TYPE_CHECKING:
+    from types import FunctionType
+
 VALID = valid.__name__
 INVALID = invalid.__name__
 
@@ -60,8 +64,55 @@ def test_pytools_all_declarations() -> None:
 def test_pytools_annotations() -> None:
     """
     Test that the type annotations of the public pytools API can be resolved.
+
+    Imports used only in annotations are declared in ``if TYPE_CHECKING:`` blocks, so
+    the annotations only resolve if ``typing.TYPE_CHECKING`` is true while the pytools
+    modules are imported, as is the case in the Sphinx build. Since the modules of this
+    test run have already been imported without the flag, the validation runs in a
+    fresh interpreter.
     """
-    validate_annotations(pytools)
+    _run_isolated(
+        "from pytools._type_checking import install_type_checking_hook\n"
+        "install_type_checking_hook('pytools')\n"
+        "import pytools\n"
+        "from pytools.api import validate_annotations\n"
+        "validate_annotations(pytools)\n"
+    )
+
+
+def test_type_checking_hook() -> None:
+    """
+    Test that the hook enables ``TYPE_CHECKING`` for the given packages only.
+    """
+    _run_isolated(
+        "import typing\n"
+        "from pytools._type_checking import install_type_checking_hook\n"
+        "install_type_checking_hook('pytools')\n"
+        # a module of the package sees the flag, and so does a repeated import
+        "import pytools.api._missing as m\n"
+        "assert m.TYPE_CHECKING and hasattr(m, 'Callable')\n"
+        # modules of other packages, also those imported by pytools, do not
+        "import pandas, json\n"
+        "assert not typing.TYPE_CHECKING\n"
+    )
+    _run_isolated(
+        "import typing\n"
+        "from pytools._type_checking import install_type_checking_hook\n"
+        "install_type_checking_hook('other')\n"
+        "import pytools.api._missing as m\n"
+        "assert not m.TYPE_CHECKING and not hasattr(m, 'Callable')\n"
+    )
+
+
+def _run_isolated(code: str) -> None:
+    # run the code in a fresh interpreter, and fail with its error output
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-I", "-c", code],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 #

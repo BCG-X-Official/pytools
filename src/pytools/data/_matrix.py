@@ -7,9 +7,8 @@ Data type for matrices.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
 from copy import copy
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 import numpy.typing as npt
@@ -18,6 +17,9 @@ import pandas as pd
 from pytools.api import inheritdoc, validate_element_types, validate_type
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 log = logging.getLogger(__name__)
 

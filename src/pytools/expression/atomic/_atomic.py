@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import logging
 from abc import ABCMeta
-from collections.abc import MutableMapping
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 from weakref import WeakValueDictionary
 
 from pytools.api import inheritdoc
 from pytools.expression.base import AtomicExpression
 from pytools.meta import SingletonMeta
+
+if TYPE_CHECKING:
+    from collections.abc import MutableMapping
 
 log = logging.getLogger(__name__)
 

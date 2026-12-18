@@ -11,9 +11,8 @@ Linkage Tree.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
 from copy import copy
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import numpy.typing as npt
@@ -22,6 +21,9 @@ from .linkage import LeafNode, LinkageNode, Node
 from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
 
 #
 # Exported names

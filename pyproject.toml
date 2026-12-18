@@ -119,12 +119,6 @@ ignore = [
     # D400: missing-trailing-period; redundant, as D415 (missing-terminal-punctuation)
     # reports every violation of D400, and accepts "?" and "!" in addition to "."
     "D400",
-
-    # TC003: typing-only-standard-library-import; the Sphinx documentation and the
-    # unit test calling pytools.api.validate_annotations resolve type hints at
-    # runtime, so imports used only in annotations must remain available at runtime
-    # and cannot be moved into an "if TYPE_CHECKING:" block
-    "TC003",
 ]
 
 # D205 (missing-blank-line-after-summary) is not disabled globally, but suppressed with

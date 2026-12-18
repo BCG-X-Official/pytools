@@ -16,7 +16,6 @@ import re
 import sys
 import typing
 from abc import ABCMeta, abstractmethod
-from collections.abc import Callable, Generator, Iterable, Mapping
 from inspect import getattr_static
 from re import Pattern
 from types import CodeType, FunctionType, GenericAlias, MethodType, UnionType
@@ -51,6 +50,9 @@ from pytools.sphinx import (
     AutodocSkipMember,
     ObjectDescriptionTransform,
 )
+
+if typing.TYPE_CHECKING:
+    from collections.abc import Callable, Generator, Iterable, Mapping
 
 try:
     # import sphinx classes if available ...

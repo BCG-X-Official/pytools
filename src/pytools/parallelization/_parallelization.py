@@ -9,15 +9,17 @@ from __future__ import annotations
 import itertools
 import logging
 from abc import ABCMeta, abstractmethod
-from collections.abc import Callable, Iterable, Sequence
 from functools import wraps
 from multiprocessing import Lock
-from multiprocessing.synchronize import Lock as LockType
-from typing import Any, Self, cast
+from typing import TYPE_CHECKING, Any, Self, cast
 
 import joblib
 
 from pytools.api import as_tuple, inheritdoc
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
+    from multiprocessing.synchronize import Lock as LockType
 
 log = logging.getLogger(__name__)
 
