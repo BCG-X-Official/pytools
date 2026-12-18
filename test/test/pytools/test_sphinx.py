@@ -823,6 +823,9 @@ def test_type_hint_formatting_unions() -> None:
     """
     Test that unions are formatted using the pipe operator, however they are declared.
     """
+    # format_type_hint delegates to sphinx-autodoc-typehints, a docs-only dependency
+    pytest.importorskip("sphinx_autodoc_typehints")
+
     config = _Config()
     none = ":py:obj:`None`"
     expected_optional = f":py:class:`int` | {none}"
