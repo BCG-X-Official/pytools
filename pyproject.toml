@@ -211,6 +211,7 @@ module = [
     "joblib.*",
     "scipy.*",
     "sphinx.*",
+    "sphinx_autodoc_typehints.*",
     "typing_inspect.*",
     "google.*",
     "IPython.*",
