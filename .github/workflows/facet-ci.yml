@@ -1,0 +1,341 @@
+# Reusable CI/CD workflow of the Facet projects pytools, sklearndf and facet.
+#
+# It tests, builds and checks the package, builds the documentation, and publishes
+# releases for release tags. Its specification, including the inputs and the
+# requirements for a calling repository, is in the "GitHub Actions CI/CD" section of
+# pytools' contribution guide (sphinx/source/contribution_guide.rst).
+#
+# pytools calls it from .github/workflows/ci.yml; sklearndf and facet call it as
+# BCG-X-Official/pytools/.github/workflows/facet-ci.yml@<pytools branch>.
+
+name: facet-ci
+
+on:
+  workflow_call:
+    inputs:
+      baseline-branch:
+        description: The baseline branch; only its commits can be released
+        type: string
+        required: true
+      test-matrix:
+        description: >-
+          JSON list of test configurations with the keys "python" and "resolution",
+          and "primary": true for exactly one of them
+        type: string
+        default: >-
+          [{"python": "3.12", "resolution": "lowest-direct"},
+           {"python": "3.13", "resolution": "highest"},
+           {"python": "3.14", "resolution": "highest", "primary": true}]
+      tools-python:
+        description: The Python version for pre-commit and the docs build
+        type: string
+        default: "3.14"
+      publish:
+        description: Publish releases for release tags (to PyPI, GitHub and GitHub Pages)
+        type: boolean
+        default: false
+      pypi-environment:
+        description: The GitHub environment of the publish job
+        type: string
+        default: pypi
+# the jobs that publish a release ask for write access themselves
+permissions:
+  contents: read
+
+env:
+  # the version of uv used by all jobs; the actions are pinned to commit SHAs, which
+  # Dependabot updates (.github/dependabot.yml)
+  UV_VERSION: "0.13.17"
+  # a "uv run --with" requirement for scripts/check_version.py; with a lower bound, as
+  # the test jobs set UV_RESOLUTION, which also applies to --with requirements
+  PACKAGING: "packaging>=25"
+
+jobs:
+  pre-commit:
+    name: pre-commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # the hooks run with this Python version (default_language_version)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.tools-python }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ inputs.tools-python }}-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Run all pre-commit hooks
+        run: uvx pre-commit run --all-files --show-diff-on-failure --color always
+
+  test:
+    name: test (Python ${{ matrix.python }}, ${{ matrix.resolution }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.test-matrix) }}
+    env:
+      # all uv commands of this job use this Python version and resolution strategy
+      UV_PYTHON: ${{ matrix.python }}
+      UV_RESOLUTION: ${{ matrix.resolution }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Get the name of the package
+        run: |
+          python3 -c 'import tomllib; print("MODULE=" + tomllib.load(open("pyproject.toml", "rb"))["tool"]["uv"]["build-backend"]["module-name"])' \
+            >> "$GITHUB_ENV"
+
+      - name: Check that the release tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: uv run --no-project --with "$PACKAGING" python scripts/check_version.py --tag "$GITHUB_REF"
+
+      - name: Run the unit tests
+        run: |
+          uv run --group test pytest \
+            --cov "$MODULE" \
+            --cov-report=xml:coverage.xml \
+            --junitxml=pytest.xml \
+            -s
+
+      - name: Write the coverage report to the job summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo "### Coverage, Python $UV_PYTHON, $UV_RESOLUTION dependencies"
+            uv run --group test coverage report --format=markdown
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and check the wheel and the sdist
+        run: |
+          uv build
+          # __version__, pyproject.toml and the distributions must declare one version
+          uv run --no-project --with "$PACKAGING" python scripts/check_version.py --dist dist
+          # install the wheel into an empty environment and import the package
+          uv run --isolated --no-project --with dist/*.whl \
+            python -c "import $MODULE; print($MODULE.__version__)"
+
+      - name: Upload the test and coverage reports
+        if: ${{ matrix.primary && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-reports
+          path: |
+            pytest.xml
+            coverage.xml
+
+      - name: Upload the wheel and the sdist
+        if: matrix.primary
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  docs:
+    name: docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the docs build determines the released versions from the git tags
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Build the documentation
+        run: uv run --python "${{ inputs.tools-python }}" --group docs python sphinx/make.py html
+
+      - name: Upload the HTML documentation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-html
+          path: sphinx/build/html/
+          include-hidden-files: true
+          if-no-files-found: error
+
+      # deploy-docs repeats this merge against the then current github-pages branch;
+      # here, it only checks that the merge works
+      - name: Merge it with the previous versions from the github-pages branch (dry run)
+        run: |
+          git fetch --depth=1 origin github-pages
+          git worktree add "$RUNNER_TEMP/github-pages" FETCH_HEAD
+          mkdir -p docs
+          if [ -d "$RUNNER_TEMP/github-pages/docs/docs-version" ]; then
+            cp -R "$RUNNER_TEMP/github-pages/docs/docs-version" docs/
+          fi
+          uv run --python "${{ inputs.tools-python }}" --group docs \
+            python sphinx/make.py prepare_docs_deployment
+
+  release-check:
+    name: release-check
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Check the version of the wheel and the sdist, and of the release tag
+        id: version
+        run: |
+          args=(--dist dist)
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            args+=(--tag "$GITHUB_REF")
+          fi
+          version=$(uv run --no-project --with "$PACKAGING" python scripts/check_version.py "${args[@]}" --print)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # PEP 440 pre-releases and development releases, but not post-releases
+          prerelease=$(uv run --no-project --with "$PACKAGING" python -c \
+            'import sys; from packaging.version import Version; print(str(Version(sys.argv[1]).is_prerelease).lower())' \
+            "$version")
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "Version $version, pre-release: $prerelease"
+
+      - name: Check that the tagged commit is on the baseline branch
+        if: startsWith(github.ref, 'refs/tags/')
+        run: git merge-base --is-ancestor "$GITHUB_SHA" "origin/${{ inputs.baseline-branch }}"
+
+      - name: Check the upload to PyPI (dry run)
+        run: uv publish --dry-run --trusted-publishing never dist/*
+
+  ci-passed:
+    # the only check required by the branch ruleset; it summarises all other checks
+    name: ci-passed
+    runs-on: ubuntu-latest
+    needs: [pre-commit, test, docs, release-check]
+    if: always()
+    steps:
+      - name: Check that all jobs succeeded
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Job results: $RESULTS"
+          [ "$(jq -r 'all(. == "success")' <<< "$RESULTS")" = true ]
+
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    needs: [pre-commit, test, docs, release-check]
+    if: inputs.publish && startsWith(github.ref, 'refs/tags/')
+    environment: ${{ inputs.pypi-environment }}
+    permissions:
+      # to create the GitHub release
+      contents: write
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      # PYPI_API_TOKEN is a secret of the environment above, so that only this job can
+      # read it; it must not be a repository secret, which pull request runs could read
+      - name: Upload to PyPI
+        env:
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -z "$UV_PUBLISH_TOKEN" ]; then
+            echo "::error::the environment ${{ inputs.pypi-environment }} has no secret PYPI_API_TOKEN"
+            exit 1
+          fi
+          # when the job is re-run after the upload, skip the files already on PyPI
+          uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/*
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-check.outputs.version }}
+          PRERELEASE: ${{ needs.release-check.outputs.prerelease }}
+        run: |
+          args=()
+          if [ "$PRERELEASE" = true ]; then args+=(--prerelease); fi
+          package=$(basename dist/*.tar.gz | sed -E 's/-[^-]+\.tar\.gz$//; s/_/-/g')
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # the job is re-run: only (re-)attach the artifacts to the existing release
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "${{ github.event.repository.name }} $VERSION" \
+            --notes "This is the $VERSION release of $package. You can upgrade your installation with \`uv add --upgrade-package $package $package\`." \
+            --generate-notes \
+            "${args[@]}"
+
+  deploy-docs:
+    name: deploy-docs
+    runs-on: ubuntu-latest
+    needs: [docs, publish]
+    permissions:
+      # to push to the github-pages branch
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the docs build determines the released versions from the git tags
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-html
+          path: sphinx/build/html/
+
+      # merge with github-pages as it is now, not as it was when the docs were built:
+      # publish may have waited for approval, and other releases may have pushed docs
+      - name: Merge the documentation with the current github-pages branch
+        run: |
+          git fetch --depth=1 origin github-pages
+          git worktree add -B github-pages "$RUNNER_TEMP/github-pages" FETCH_HEAD
+          mkdir -p docs
+          if [ -d "$RUNNER_TEMP/github-pages/docs/docs-version" ]; then
+            cp -R "$RUNNER_TEMP/github-pages/docs/docs-version" docs/
+          fi
+          uv run --python "${{ inputs.tools-python }}" --group docs \
+            python sphinx/make.py prepare_docs_deployment
+
+      # if github-pages has changed since the fetch above, the push fails instead of
+      # overwriting the change; then re-run this job
+      - name: Push the documentation to the github-pages branch
+        working-directory: ${{ runner.temp }}/github-pages
+        run: |
+          git rm -r -q --ignore-unmatch docs
+          cp -R "$GITHUB_WORKSPACE/docs" docs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -q -m "Publish the documentation of $GITHUB_REF_NAME [skip ci]"
+          git push origin HEAD:github-pages
