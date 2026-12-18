@@ -85,9 +85,12 @@ now Python |nbsp| 3.12.
   *pydata-sphinx-theme* |nbsp| 0.25. *sphinx-autodoc-typehints* 3 renders :pep:`695`
   type aliases and type parameters, links the documented aliases, and formats unions
   using the pipe operator on its own, so the shared Sphinx configuration no longer sets
-  ``typehints_formatter``, and the function ``format_type_alias`` is removed. The shared
-  Sphinx build files (``sphinx/base``) now require Sphinx |nbsp| 9.1 or later and
-  Python |nbsp| 3.12 or later
+  ``typehints_formatter``. The shared Sphinx build files (``sphinx/base``) now require
+  Sphinx |nbsp| 9.1 or later and Python |nbsp| 3.12 or later
+- API: remove function ``pytools.sphinx.util.format_type_alias``, which was used as the
+  ``typehints_formatter`` of *sphinx-autodoc-typehints* to refer to exported type
+  aliases by name; *sphinx-autodoc-typehints* |nbsp| 3 does this on its own. Remove the
+  option from the Sphinx configuration of projects that still set it
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class
