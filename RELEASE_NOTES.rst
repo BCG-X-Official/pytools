@@ -80,14 +80,14 @@ now Python |nbsp| 3.12.
 - API: :class:`.DocumentTypeAliases` documents type aliases with the ``py:type``
   directive, instead of ``py:data``, so that the documentation shows the declaration
   ``type Pair[T] = tuple[T, T]``, including the type parameters of generic aliases.
-  Consequently, :func:`.format_type_alias` now creates ``:py:type:`` cross-references
 - BUILD: the docs dependencies are updated to the latest releases: *sphinx*
   |nbsp| 9.2, *sphinx-autodoc-typehints* |nbsp| 3.17, *nbsphinx* |nbsp| 0.9 and
   *pydata-sphinx-theme* |nbsp| 0.25. *sphinx-autodoc-typehints* 3 renders :pep:`695`
   type aliases and type parameters, links the documented aliases, and formats unions
   using the pipe operator on its own, so the shared Sphinx configuration no longer sets
-  ``typehints_formatter``. :func:`.format_type_alias` is needed only for older versions
-  of *sphinx-autodoc-typehints*
+  ``typehints_formatter``, and the function ``format_type_alias`` is removed. The shared
+  Sphinx build files (``sphinx/base``) now require Sphinx |nbsp| 9.1 or later and
+  Python |nbsp| 3.12 or later
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class
@@ -229,7 +229,7 @@ now Python |nbsp| 3.12.
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
   look up the type aliases, declared with the ``type`` statement, that public modules
   export
-- API: new function :func:`pytools.sphinx.util.format_type_alias` and class
+- API: new function ``pytools.sphinx.util.format_type_alias`` and class
   :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
   to exported type aliases by name, and list them in the module pages; the shared
   ``conf_base.py`` enables both

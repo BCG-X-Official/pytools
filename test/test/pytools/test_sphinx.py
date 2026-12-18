@@ -23,7 +23,6 @@ from pytools.sphinx.util import (
     RenamePrivateArguments,
     ResolveTypeVariables,
     TrackCurrentClass,
-    format_type_alias,
 )
 from pytools.sphinx.util._util import (
     _copy_generic_type_with_arguments,
@@ -743,15 +742,6 @@ def test_copy_generic_type_with_arguments_not_generic() -> None:
     """
     with pytest.raises(TypeError, match=r"expected a generic type expression"):
         _copy_generic_type_with_arguments(int, ())
-
-
-def test_type_alias_formatting() -> None:
-    """
-    Test that exported type aliases are formatted as cross-references.
-    """
-    assert format_type_alias(JsonLike, None) == ":py:type:`~pytools.repr.JsonLike`"
-    assert format_type_alias(int | str, None) is None
-    assert format_type_alias(dict[str, JsonLike], None) is None
 
 
 def test_type_alias_documentation() -> None:

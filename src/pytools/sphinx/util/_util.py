@@ -36,7 +36,6 @@ from typing import (
 import typing_inspect
 
 from pytools.api import (
-    get_public_alias_name,
     get_public_aliases,
     inheritdoc,
     is_type_alias_type,
@@ -119,7 +118,6 @@ __all__ = [
     "SkipIndirectImports",
     "TrackCurrentClass",
     "UpdateForwardReferences",
-    "format_type_alias",
 ]
 
 #
@@ -1320,29 +1318,6 @@ class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMet
                 raise
 
 
-# config is part of the signature required by the typehints_formatter option
-def format_type_alias(annotation: object, config: object) -> str | None:  # noqa: ARG001
-    """
-    Format an exported type alias as a cross-reference to its documentation.
-
-    Use this function as the value of configuration option ``typehints_formatter`` of
-    the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
-    exported type aliases by name, instead of the types they stand for.
-    Version 3 and later of the extension do this without a formatter, so this function
-    is needed only for earlier versions.
-
-    Only type aliases declared with the ``type`` statement and exported by a public
-    module are recognised; see :func:`.get_public_alias_name`.
-
-    :param annotation: the type annotation to format
-    :param config: the Sphinx configuration object (not used)
-    :return: a cross-reference to the alias if the annotation is an exported type
-        alias; ``None`` otherwise, so that the default formatting applies
-    """
-    name = get_public_alias_name(annotation)
-    return None if name is None else f":py:type:`~{name}`"
-
-
 @inheritdoc(match="""See superclass.""")
 class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
@@ -1352,8 +1327,7 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     module that exports it. Only type aliases declared with the ``type`` statement are
     documented; see :func:`.get_public_aliases`.
 
-    *sphinx-autodoc-typehints* 3 and later refer to the documented aliases by name in
-    type hints on its own; with earlier versions, use :func:`format_type_alias`.
+    *sphinx-autodoc-typehints* refers to the documented aliases by name in type hints.
     """
 
     @override

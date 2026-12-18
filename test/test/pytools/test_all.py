@@ -36,7 +36,7 @@ from pytools.api import (
     validate__all__declarations,
     validate_annotations,
 )
-from pytools.sphinx.util import UpdateForwardReferences, format_type_alias
+from pytools.sphinx.util import UpdateForwardReferences
 from pytools.sphinx.util._util import (
     _format_alias_definition,
     _substitute_generic_type_arguments,
@@ -288,9 +288,7 @@ def test_renamed_alias() -> None:
 
     # the documentation refers to the alias by its qualified name, independently of
     # the name under which the documenting module imported it
-    assert format_type_alias(get_origin(hints["pair"]), None) == (
-        f":py:type:`~{VALID}.Pair`"
-    )
+    assert get_public_alias_name(get_origin(hints["pair"])) == f"{VALID}.Pair"
     assert "P" not in get_public_aliases(VALID)
 
 

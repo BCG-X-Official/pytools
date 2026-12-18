@@ -88,9 +88,6 @@ show_missing = true
 [tool.ruff]
 line-length = 88
 target-version = "py312"
-# the shared Sphinx build files are also run by sklearndf and facet, which still
-# support Python 3.11
-per-file-target-version = { "sphinx/**" = "py311" }
 src = ["src", "test"]
 # .claude holds local tooling for the Claude Code workflow, not library code
 extend-exclude = [".claude"]
@@ -207,7 +204,6 @@ module = [
     "joblib.*",
     "scipy.*",
     "sphinx.*",
-    "sphinx_autodoc_typehints.*",
     "typing_inspect.*",
     "google.*",
     "IPython.*",
