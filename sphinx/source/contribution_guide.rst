@@ -578,23 +578,6 @@ The reusable workflow expects the layout that *pytools* has:
 - ``sphinx/make.py`` with the commands ``html`` and ``prepare_docs_deployment``, and
   a ``github-pages`` branch with the documentation in ``docs/``.
 
-The ``ci.yml`` of *sklearndf* or *facet* then reads:
-
-.. code-block:: yaml
-
-    jobs:
-      ci:
-        uses: BCG-X-Official/pytools/.github/workflows/facet-ci.yml@3.1.x
-        permissions:
-          contents: write
-        with:
-          baseline-branch: 2.5.x
-          test-matrix: >-
-            [{"python": "3.12", "resolution": "lowest-direct"},
-             {"python": "3.14", "resolution": "highest", "primary": true}]
-          publish: true
-        secrets: inherit
-
 Repository settings
 ~~~~~~~~~~~~~~~~~~~
 
@@ -604,37 +587,28 @@ The workflow depends on the following settings of the GitHub repository:
   ``PYPI_API_TOKEN``, a PyPI API token scoped to the project ``gamma-pytools``, and a
   deployment rule that only allows tags. Required reviewers are optional; if set, a
   reviewer must approve the ``publish`` job of every release.
-- **Branch rulesets** (settings > Rules): the ruleset ``3.1.x [all]`` applies to
-  ``3.1.x`` and requires the status check ``ci / ci-passed`` (from GitHub Actions);
-  otherwise it has the same rules as ``*.*.x [all]``, which excludes ``3.1.x`` and
-  keeps requiring the Azure check ``BCG-Gamma.pytools`` for ``3.0.x`` and older
-  branches, until those no longer get new builds. The ``*.*.x [admin exceptions]``
-  ruleset applies to ``3.1.x`` as before. The ``github-pages`` ruleset lets
-  ``deploy-docs`` push, as it only forbids deletion and force-pushes.
+- **Branch rulesets** (settings > Rules): ``>= 3.1.x [all]`` applies to all
+  ``*.*.x`` branches except ``3.0.x``, ``2.*.x`` and ``1.*.x``, i.e., to ``3.1.x`` and
+  later baseline branches, and requires the status check ``ci / ci-passed`` (from
+  GitHub Actions). ``< 3.1.x [all]`` applies to ``develop``, ``1.*.x``, ``2.*.x`` and
+  ``3.0.x``, which still build with Azure Pipelines, and requires the Azure check
+  ``BCG-Gamma.pytools`` instead; it can be removed once those branches get no new
+  builds. Apart from the required check, both have the same rules. The
+  ``*.*.x [admin exceptions]`` ruleset applies to all ``*.*.x`` branches. The
+  ``github-pages`` ruleset lets ``deploy-docs`` push, as it only forbids deletion and
+  force-pushes.
 - **Tag ruleset** ``release tags 3.1+ [admins only]``: only admins can create, move or
-  delete release tags (see the release process below).
+  delete tags ``3.1*`` to ``9*``, i.e., the release tags from *pytools* 3.1 on (see the
+  release process below). Older tags are not covered, because the Azure pipeline of
+  ``3.0.x`` creates its release tags itself.
 - **Default branch** ``3.1.x``, for the nightly and the manual runs.
-
-Adopting the workflow in sklearndf and facet
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-#. Bring the repository into the layout described above, including an identical copy
-   of ``scripts/check_version.py``.
-#. Add a ``ci.yml`` that calls the reusable workflow (see the example above), and
-   delete ``azure-pipelines.yml`` in the same pull request.
-#. Configure the repository as described under *Repository settings*, with a PyPI
-   token for the project's own PyPI package, the project's baseline branch in the
-   branch ruleset, and the tag patterns of the project's new release line in the tag
-   ruleset. Change the branch ruleset before merging the pull request, since the pull
-   request no longer reports the Azure check.
 
 Release process
 ~~~~~~~~~~~~~~~
 
 Releases are made by pushing a *release tag* on the baseline branch (e.g., ``3.1.x``).
 The tag is named exactly like the version, without a prefix, e.g., ``3.1.0`` or
-``3.1rc0``. There are no ``dev/`` or ``release/`` branches. Only repository admins can
-create release tags.
+``3.1rc0``. Only repository admins can create release tags.
 
 The release process has the following key steps:
 
@@ -674,8 +648,4 @@ The release process has the following key steps:
   version.
 - Remove any test versions from PyPI test.
 
-There is no post-release version bump and no back-merge; the baseline branch keeps the
-released version until the next release PR changes it.
-
-The ``3.0.x`` branch and older branches still use the previous process with
-``dev/<version>`` and ``release/<version>`` branches.
+The baseline branch keeps the released version until the next release PR changes it.
