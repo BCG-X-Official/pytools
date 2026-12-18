@@ -23,6 +23,7 @@ It exits with a non-zero status and an error message if any check fails.
 
 import argparse
 import ast
+import re
 import sys
 import tarfile
 import tomllib
@@ -42,6 +43,17 @@ def _pyproject() -> dict[str, Any]:
         return tomllib.load(f)
 
 
+def default_module_name(project_name: str) -> str:
+    """
+    Get the module name that ``uv_build`` derives from a project name by default.
+
+    :param project_name: the project name, as given in ``pyproject.toml``
+    :return: the lower-case project name, with every run of ``-``, ``_`` and ``.``
+        replaced by ``_``
+    """
+    return re.sub(r"[-_.]+", "_", project_name).lower()
+
+
 def init_file() -> Path:
     """
     Get the path of the ``__init__.py`` file of the package.
@@ -52,7 +64,7 @@ def init_file() -> Path:
     backend = pyproject.get("tool", {}).get("uv", {}).get("build-backend", {})
     # uv_build's defaults: the normalized project name, in the src folder
     module_name = backend.get(
-        "module-name", pyproject["project"]["name"].lower().replace("-", "_")
+        "module-name", default_module_name(pyproject["project"]["name"])
     )
     module_root = str(backend.get("module-root", "src"))
     return ROOT / module_root / Path(*str(module_name).split(".")) / "__init__.py"

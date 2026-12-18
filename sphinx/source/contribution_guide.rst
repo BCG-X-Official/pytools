@@ -522,6 +522,8 @@ the code that runs next to the PyPI token; Dependabot proposes updates of the pi
     ``pypi``), which can require a manual approval. Uploads the ``dist`` artifact to
     PyPI with ``uv publish``, and creates the GitHub release for the tag with the
     wheel and the sdist attached. It is marked as a pre-release if the version is one.
+    The job can be re-run after a failure: ``uv publish`` skips the files that are
+    already on PyPI, and an existing release only gets the artifacts attached again.
 
 ``deploy-docs``
     Only after ``publish``. Merges the ``docs-html`` artifact with the
@@ -636,7 +638,7 @@ The release process has the following key steps:
       git push origin <version>
 
   Push only the tag; do not create a GitHub release in the web UI, because the
-  workflow creates it. This triggers the CI/CD workflow, which
+  workflow creates it, with generated release notes. This triggers the CI/CD workflow, which
 
   * checks that the tag equals the version in ``pyproject.toml`` and
     ``src/pytools/__init__.py``, and that the tagged commit is on the baseline branch
@@ -651,8 +653,9 @@ The release process has the following key steps:
 
 - If the workflow fails before the upload to PyPI, an admin can delete the tag, the
   problem can be fixed in a PR, and the fixed commit tagged again. If it fails after
-  the upload, the version cannot be reused: fix the problem in a PR and release a new
-  version.
+  the upload, re-run the failed jobs of the workflow run, which skip what is already
+  done. If the uploaded package itself is broken, the version cannot be reused: fix
+  the problem in a PR and release a new version.
 - Remove any test versions from PyPI test.
 
 The baseline branch keeps the released version until the next release PR changes it.

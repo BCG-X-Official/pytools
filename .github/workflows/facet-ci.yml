@@ -210,8 +210,10 @@ jobs:
           fi
           version=$(uv run --no-project --with "$PACKAGING" python scripts/check_version.py "${args[@]}" --print)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          # PEP 440 pre-releases and development releases contain letters (a, b, rc, dev)
-          if [[ "$version" =~ [a-z] ]]; then prerelease=true; else prerelease=false; fi
+          # PEP 440 pre-releases and development releases, but not post-releases
+          prerelease=$(uv run --no-project --with "$PACKAGING" python -c \
+            'import sys; from packaging.version import Version; print(str(Version(sys.argv[1]).is_prerelease).lower())' \
+            "$version")
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
           echo "Version $version, pre-release: $prerelease"
 
@@ -265,7 +267,8 @@ jobs:
             echo "::error::the environment ${{ inputs.pypi-environment }} has no secret PYPI_API_TOKEN"
             exit 1
           fi
-          uv publish --trusted-publishing never dist/*
+          # when the job is re-run after the upload, skip the files already on PyPI
+          uv publish --trusted-publishing never --check-url https://pypi.org/simple/ dist/*
 
       - name: Create the GitHub release
         env:
@@ -276,6 +279,11 @@ jobs:
           args=()
           if [ "$PRERELEASE" = true ]; then args+=(--prerelease); fi
           package=$(basename dist/*.tar.gz | sed -E 's/-[^-]+\.tar\.gz$//; s/_/-/g')
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # the job is re-run: only (re-)attach the artifacts to the existing release
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \

@@ -44,6 +44,23 @@ def test_init_file(check_version: ModuleType) -> None:
     assert check_version.init_file() == Path(pytools.__file__).resolve()
 
 
+@pytest.mark.parametrize(
+    ("project_name", "module_name"),
+    [
+        ("gamma-pytools", "gamma_pytools"),
+        ("Gamma.PyTools", "gamma_pytools"),
+        ("gamma_-.pytools", "gamma_pytools"),
+    ],
+)
+def test_default_module_name(
+    check_version: ModuleType, project_name: str, module_name: str
+) -> None:
+    """
+    Test that the default module name is derived like ``uv_build`` does.
+    """
+    assert check_version.default_module_name(project_name) == module_name
+
+
 def test_installed_version() -> None:
     """
     Test that the installed metadata equals ``__version__``, if installed.

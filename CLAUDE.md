@@ -94,8 +94,8 @@ CI/CD runs on **GitHub Actions** (it replaced Azure Pipelines for the 3.1 line; 
 Release process (full description in `sphinx/source/contribution_guide.rst`):
 
 1. Open a PR into `3.1.x` that bumps `__version__` in `src/pytools/__init__.py` and `version` in `pyproject.toml` (the tests and the workflow check that they agree) and completes `RELEASE_NOTES.rst`. Wait for the workflow to pass. Optionally test-upload the built package to TestPyPI first, since PyPI versions are immutable. Squash-merge the PR.
-2. An admin creates the tag on the merge commit on `3.1.x` and pushes it: `git tag <version> <commit> && git push origin <version>`. **Push only the tag; do not create a GitHub release in the web UI**, because the workflow creates the release and would fail on an existing one. Publishing is irreversible; always confirm before tagging.
-3. Watch the workflow run of the tag, and approve the `publish` job if the `pypi` environment requires a reviewer. If the run fails before the PyPI upload, an admin can delete the tag, fix the problem in a PR and tag again; if it fails after the upload, the version is burnt (PyPI versions are immutable) and the fix needs a new version.
+2. An admin creates the tag on the merge commit on `3.1.x` and pushes it: `git tag <version> <commit> && git push origin <version>`. **Push only the tag; do not create a GitHub release in the web UI**, because the workflow creates the release, with generated release notes. Publishing is irreversible; always confirm before tagging.
+3. Watch the workflow run of the tag, and approve the `publish` job if the `pypi` environment requires a reviewer. If the run fails before the PyPI upload, an admin can delete the tag, fix the problem in a PR and tag again; if it fails after the upload, re-run the failed jobs: `publish` skips the files already on PyPI and only attaches the artifacts to an existing GitHub release. A version whose PyPI upload is broken is burnt (PyPI versions are immutable); the fix then needs a new version.
 
 `3.1.x` carries the released version until the next release PR changes it.
 
