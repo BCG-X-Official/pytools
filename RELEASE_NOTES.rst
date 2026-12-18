@@ -17,6 +17,11 @@ now Python |nbsp| 3.12.
 - API: drop support for Python 3.10 and 3.11; *pytools* now requires Python |nbsp| 3.12
   or later
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.12
+- BUILD: enable ruff rule ``TC003``: imports used only in annotations are now declared
+  in ``if TYPE_CHECKING:`` blocks. The Sphinx build (``sphinx/base/conf_base.py``) and
+  ``validate_annotations`` still resolve all type hints at runtime, by executing
+  these blocks for *pytools* only (import hook in ``pytools._type_checking``), not for
+  third-party packages
 - BUILD: *pytools* is no longer released as a conda package, only on PyPI; the
   ``make.py`` build script, which wrapped conda and tox builds, is removed
 - BUILD: replace flit, tox, conda and ``environment.yml`` with

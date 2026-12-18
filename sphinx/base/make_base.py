@@ -16,13 +16,15 @@ import subprocess
 import sys
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
-from collections.abc import Iterable
 from glob import glob
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from weakref import ReferenceType
 
 from make_util import get_package_version as _get_package_version
 from packaging import version as pkg_version
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 DIR_SPHINX_ROOT = os.path.dirname(os.path.dirname(__file__))
 if os.path.basename(DIR_SPHINX_ROOT) != "sphinx":

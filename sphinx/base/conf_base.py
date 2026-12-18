@@ -62,6 +62,8 @@ def set_config(
 
     _check_pytools_version()
 
+    _resolve_type_checking_imports(project)
+
     _document_type_aliases(globals_)
 
     # Update global variables
@@ -88,6 +90,19 @@ def _check_pytools_version() -> None:
             f"later, but version {installed} is installed"
         )
         raise RuntimeError(msg)
+
+
+def _resolve_type_checking_imports(project: str) -> None:
+    # Imports used only in annotations are declared in "if TYPE_CHECKING:" blocks, but
+    # the documentation resolves all type hints at runtime. Execute these blocks for
+    # pytools and the documented project, but not for third-party packages. This must
+    # happen before the first module of these packages is imported, and takes
+    # precedence over sphinx_autodoc_typehints.set_type_checking_flag, which only takes
+    # effect at the start of the build, after the configuration has already imported
+    # some of these modules.
+    from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
+
+    install_type_checking_hook("pytools", project)
 
 
 def _document_type_aliases(globals_: dict[str, Any]) -> None:

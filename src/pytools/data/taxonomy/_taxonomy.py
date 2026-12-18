@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
 from ._category import Category
 from pytools.repr import HasDictRepr
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 log = logging.getLogger(__name__)
 

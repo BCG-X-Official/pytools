@@ -15,12 +15,14 @@ from __future__ import annotations
 
 import logging
 from abc import ABCMeta, abstractmethod
-from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pytools.api import inheritdoc
 from pytools.expression import Expression, HasExpressionRepr, make_expression
 from pytools.expression.operator import BinaryOperator, Operator
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 log = logging.getLogger(__name__)
 

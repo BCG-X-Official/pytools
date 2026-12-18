@@ -8,8 +8,7 @@ from __future__ import annotations
 
 import logging
 import string
-from collections.abc import Iterable, Sized
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pytools.api import as_set, inheritdoc
 from pytools.expression import (
@@ -17,6 +16,9 @@ from pytools.expression import (
     HasExpressionRepr,
     expression_from_init_params,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sized
 
 log = logging.getLogger(__name__)
 
