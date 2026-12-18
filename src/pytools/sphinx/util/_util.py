@@ -118,6 +118,7 @@ __all__ = [
     "TrackCurrentClass",
     "UpdateForwardReferences",
     "format_type_alias",
+    "format_type_hint",
 ]
 
 #
@@ -244,7 +245,7 @@ class AddInheritance(AutodocProcessDocstring):
         # get the full name of the class, including the module prefix
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
-    def _class_name_with_generics(self, cls: object) -> str:
+    def _class_name_with_generics(self, cls: object) -> str:  # noqa: PLR0911
         if isinstance(cls, TypeVar):
             return str(cls)
 
@@ -257,6 +258,9 @@ class AddInheritance(AutodocProcessDocstring):
             cls = _forward_ref_value(cls)
             if cls is _UNRESOLVED:
                 return _class_tag(forward_arg, is_local=True)
+
+        if typing.get_origin(cls) in (Union, UnionType):
+            return self._union_name(cls)
 
         if not hasattr(cls, "__module__"):
             return _class_tag(str(cls))
@@ -275,6 +279,17 @@ class AddInheritance(AutodocProcessDocstring):
                 self._full_name(cls), is_class=isinstance(cls, type), is_short=True
             )
             + generic_arg_str
+        )
+
+    def _union_name(self, union: object) -> str:
+        # unions are shown using the pipe operator
+        return " | ".join(
+            (
+                _class_tag("None", is_class=False)
+                if arg is type(None)
+                else self._class_name_with_generics(arg)
+            )
+            for arg in typing.get_args(union)
         )
 
     def _typevar_name(self, cls: TypeVar) -> str:
@@ -1324,6 +1339,46 @@ def format_type_alias(annotation: object, config: object) -> str | None:  # noqa
     return None if name is None else f":py:data:`~{name}`"
 
 
+# config is part of the signature required by the typehints_formatter option
+def format_type_hint(annotation: object, config: object) -> str | None:
+    """
+    Format a type hint for the API documentation.
+
+    Use this function as the value of configuration option ``typehints_formatter`` of
+    the Sphinx extension *sphinx-autodoc-typehints*. It extends
+    :func:`.format_type_alias` as follows:
+
+    - exported type aliases are formatted as cross-references to their documentation
+    - unions, including optional types, are formatted using the pipe operator
+      (``int | str | None``), instead of ``Union[int, str, None]`` or
+      ``Optional[int]``, regardless of whether they were declared as
+      ``typing.Union``, ``typing.Optional`` or using ``|``. The members of a union
+      are formatted recursively, so type aliases and generic types in a union are
+      formatted as they would be on their own.
+
+    All other type hints are left to the default formatting of
+    *sphinx-autodoc-typehints*.
+
+    :param annotation: the type annotation to format
+    :param config: the Sphinx configuration object
+    :return: the formatted type hint, or ``None`` if the default formatting applies
+    """
+    alias = format_type_alias(annotation, config)
+    if alias is not None:
+        return alias
+
+    if typing.get_origin(annotation) in (Union, UnionType):
+        # import here since sphinx-autodoc-typehints is needed only for building docs
+        from sphinx_autodoc_typehints import format_annotation  # noqa: PLC0415
+
+        return " | ".join(
+            format_annotation(member, cast("Any", config))
+            for member in typing.get_args(annotation)
+        )
+
+    return None
+
+
 @inheritdoc(match="""See superclass.""")
 class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
@@ -1475,8 +1530,9 @@ def _substitute_generic_type_arguments(
 
     if type_args:
         if isinstance(type_expression, UnionType):
-            # typing.Union is needed to rebuild the union with substituted arguments
-            type_expression = Union[type_args[0], type_args[1]]  # noqa: UP007
+            # typing.Union is needed to rebuild the union with substituted arguments;
+            # it must retain all members, not just the first two
+            type_expression = Union[type_args]  # noqa: UP007
         return _copy_generic_type_with_arguments(
             type_expression=type_expression,
             new_arguments=tuple(

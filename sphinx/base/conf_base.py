@@ -107,12 +107,12 @@ def _resolve_type_checking_imports(project: str) -> None:
 
 def _document_type_aliases(globals_: dict[str, Any]) -> None:
     # Refer to the type aliases exported by the package by name in type hints, instead
-    # of expanding them
-    from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
+    # of expanding them, and format unions using the pipe operator
+    from pytools.sphinx.util import format_type_hint  # noqa: PLC0415
 
     # Sphinx cannot cache configuration values that are functions, so we wrap the
     # formatter in a partial object
-    globals_["typehints_formatter"] = functools.partial(format_type_alias)
+    globals_["typehints_formatter"] = functools.partial(format_type_hint)
 
 
 _log.info(f"sys.path = {sys.path}")

@@ -23,6 +23,7 @@ from pytools.sphinx.util import (
     ResolveTypeVariables,
     TrackCurrentClass,
     format_type_alias,
+    format_type_hint,
 )
 from pytools.sphinx.util._util import (
     _copy_generic_type_with_arguments,
@@ -493,19 +494,16 @@ def _class_name_with_generics(
                 f":obj:`~{_MODULE}.Container` [:class:`str`, ~T]]"
             ),
         ),
-        (
-            int | str,
-            # from Python 3.14, int | str is a typing.Union; before, a types.UnionType
-            (
-                ":obj:`~typing.Union` [:class:`int`, :class:`str`]"
-                if sys.version_info >= (3, 14)
-                else ":obj:`~types.UnionType` [:class:`int`, :class:`str`]"
-            ),
-        ),
+        # unions are rendered using the pipe operator, and None as an object
+        (int | str, ":class:`int` | :class:`str`"),
         (
             # typing.Optional is the type expression under test, not a style choice
             typing.Optional[int],  # noqa: UP045
-            ":obj:`~typing.Union` [:class:`int`, :class:`NoneType`]",
+            ":class:`int` | :obj:`None`",
+        ),
+        (
+            typing.Union[int, str, None],  # noqa: UP007
+            ":class:`int` | :class:`str` | :obj:`None`",
         ),
         (typing.Literal[1], ":obj:`~typing.Literal` [:class:`1`]"),
         # the parameter list of a callable is rendered as a list
@@ -812,3 +810,73 @@ def test_type_alias_substitution() -> None:
 
     f.__annotations__["return"] = substitute
     assert typing.get_args(typing.get_type_hints(f)["return"])[1] is JsonLike
+
+
+class _Config:
+    # the options of the Sphinx configuration that sphinx-autodoc-typehints reads
+    typehints_fully_qualified = False
+    simplify_optional_unions = True
+    typehints_formatter = staticmethod(format_type_hint)
+
+
+def test_type_hint_formatting_unions() -> None:
+    """
+    Test that unions are formatted using the pipe operator, however they are declared.
+    """
+    config = _Config()
+    none = ":py:obj:`None`"
+    expected_optional = f":py:class:`int` | {none}"
+
+    # declared as types.UnionType, typing.Optional and typing.Union
+    assert format_type_hint(int | None, config) == expected_optional
+    assert format_type_hint(typing.Optional[int], config) == expected_optional  # noqa: UP045
+    assert format_type_hint(typing.Union[int, None], config) == expected_optional  # noqa: UP007
+    assert (
+        format_type_hint(typing.Union[int, str, None], config)  # noqa: UP007
+        == f":py:class:`int` | :py:class:`str` | {none}"
+    )
+
+    # unions nested in generic types, and generic types nested in unions
+    assert format_type_hint(
+        typing.Union[list[int | None], None],  # noqa: UP007
+        config,
+    ) == (f":py:class:`list`\\ \\[:py:class:`int` | {none}] | {none}")
+
+    # type aliases in unions are formatted as cross-references, as they are on their own
+    assert format_type_hint(typing.Optional[JsonLike], config) == (  # noqa: UP045
+        f":py:data:`~pytools.repr.JsonLike` | {none}"
+    )
+    assert format_type_hint(JsonLike, config) == ":py:data:`~pytools.repr.JsonLike`"
+
+    # forward references in unions
+    assert (
+        format_type_hint(typing.Optional[ForwardRef("Later")], config)  # noqa: UP045
+        == f"Later | {none}"
+    )
+
+    # everything else is left to the default formatting
+    assert format_type_hint(int, config) is None
+    assert format_type_hint(list[int], config) is None
+    assert format_type_hint(typing.Optional, config) is None
+
+
+def test_union_substitution_retains_all_members() -> None:
+    """
+    Test that substituting type arguments does not drop members of large unions.
+    """
+
+    def substitute_type_vars(
+        type_expression: type[Any] | TypeVar,
+    ) -> type[Any] | TypeVar:
+        return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
+
+    substitute = substitute_type_vars(int | str | None)  # type: ignore[arg-type]
+    assert typing.get_args(substitute) == (int, str, type(None))
+
+    substitute = substitute_type_vars(list[int | str | bytes | None])
+    assert typing.get_args(typing.get_args(substitute)[0]) == (
+        int,
+        str,
+        bytes,
+        type(None),
+    )
