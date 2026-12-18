@@ -37,9 +37,9 @@ now Python |nbsp| 3.12.
   ``3.1.0``) on the ``3.1.x`` branch, which only repository admins can create. This
   replaces the ``dev/<version>`` and ``release/<version>`` branches, the merge into
   ``release/<version>`` and the back-merge; see the contribution guide
-- BUILD: add a reusable GitHub Actions workflow for the CI/CD of *pytools*,
-  *sklearndf* and *facet*, specified in the contribution guide; it runs alongside
-  Azure Pipelines, without publishing, until it replaces them
+- BUILD: move the CI/CD from Azure Pipelines to GitHub Actions, as a reusable workflow
+  that *sklearndf* and *facet* can share, specified in the contribution guide; it also
+  publishes releases (to PyPI, as GitHub releases and to GitHub Pages)
 - BUILD: require the first releases of the run dependencies that support Python
   |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
   which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`

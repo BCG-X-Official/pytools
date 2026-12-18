@@ -14,7 +14,7 @@ utilities for reuse, including:
 
 .. Begin-Badges
 
-|pypi| |azure_build| |azure_code_cov|
+|pypi| |ci_build|
 |python_versions| |code_style| |made_with_sphinx_doc| |License_badge|
 
 .. End-Badges
@@ -91,11 +91,8 @@ or have a look at
 .. |pypi| image:: https://badge.fury.io/py/gamma-pytools.svg
     :target: https://pypi.org/project/gamma-pytools/
 
-.. |azure_build| image:: https://dev.azure.com/gamma-facet/facet/_apis/build/status/BCG-X-Official.pytools?branchName=3.1.x
-   :target: https://dev.azure.com/gamma-facet/facet/_build?definitionId=9&_a=summary
-
-.. |azure_code_cov| image:: https://img.shields.io/azure-devops/coverage/gamma-facet/facet/9/3.1.x
-   :target: https://dev.azure.com/gamma-facet/facet/_build?definitionId=9&_a=summary
+.. |ci_build| image:: https://github.com/BCG-X-Official/pytools/actions/workflows/ci.yml/badge.svg?branch=3.1.x
+   :target: https://github.com/BCG-X-Official/pytools/actions/workflows/ci.yml?query=branch%3A3.1.x
 
 .. |python_versions| image:: https://img.shields.io/badge/python-3.12|3.13|3.14-blue.svg
     :target: https://www.python.org/downloads/release/python-380/

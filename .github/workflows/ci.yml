@@ -32,6 +32,6 @@ jobs:
       contents: write
     with:
       baseline-branch: 3.1.x
-      # Azure Pipelines publishes releases until the switch-over to GitHub Actions
-      publish: false
+      # publish releases for release tags, from the "pypi" environment (PyPI token)
+      publish: true
     secrets: inherit
