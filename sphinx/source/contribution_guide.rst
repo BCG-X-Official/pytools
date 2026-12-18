@@ -453,8 +453,9 @@ The calling workflow runs on
 
 - pushes to the baseline branch (``3.1.x``),
 - pull requests targeting the baseline branch,
-- pushes of release tags, i.e., tags matching ``[0-9]*`` such as ``3.1.0`` or
-  ``3.1rc0``,
+- pushes of release tags such as ``3.1.0`` or ``3.1rc0``, i.e., tags matching
+  ``3.[1-9]*`` or ``[4-9]*``: exactly the tags that only admins can create (see the
+  tag ruleset under *Repository settings*),
 - a nightly schedule on weekdays, and
 - manual runs (``workflow_dispatch``).
 
@@ -470,7 +471,9 @@ Jobs
 
 All jobs run on ``ubuntu-latest`` and use `uv <https://docs.astral.sh/uv/>`__,
 installed with the ``astral-sh/setup-uv`` action. uv also installs the Python
-versions.
+versions. All actions are pinned to commit SHAs, so that a moved tag cannot change
+the code that runs next to the PyPI token; Dependabot proposes updates of the pins
+(``.github/dependabot.yml``).
 
 ``pre-commit``
     Runs all pre-commit hooks on all files, with the Python version of the
@@ -494,11 +497,11 @@ versions.
     ``dist`` artifact, and the coverage and test reports.
 
 ``docs``
-    Builds the documentation (``sphinx/make.py html``), merges it with the previous
-    versions from the ``github-pages`` branch (``sphinx/make.py
-    prepare_docs_deployment``) and uploads the result as the ``docs`` artifact. This
-    needs the full git history with all tags, from which the docs build determines the
-    released versions.
+    Builds the documentation (``sphinx/make.py html``) and uploads it as the
+    ``docs-html`` artifact. It then merges it with the previous versions from the
+    ``github-pages`` branch (``sphinx/make.py prepare_docs_deployment``), as a dry run
+    of ``deploy-docs``. This needs the full git history with all tags, from which the
+    docs build determines the released versions.
 
 ``release-check``
     Downloads the ``dist`` artifact and checks it as for a release: the version of
@@ -521,8 +524,13 @@ versions.
     wheel and the sdist attached. It is marked as a pre-release if the version is one.
 
 ``deploy-docs``
-    Only after ``publish``. Replaces the ``docs`` folder of the ``github-pages``
-    branch with the ``docs`` artifact and pushes it, as ``github-actions[bot]``.
+    Only after ``publish``. Merges the ``docs-html`` artifact with the
+    ``github-pages`` branch as it is at that time, not as it was when the
+    documentation was built: ``publish`` may have waited for approval, and other
+    releases (e.g., of older branches) may have pushed their documentation in the
+    meantime. It then replaces the ``docs`` folder of ``github-pages`` with the result
+    and pushes it, as ``github-actions[bot]``. If ``github-pages`` has changed again
+    since, the push fails instead of overwriting the change; re-run the job then.
 
 Only ``publish`` and ``deploy-docs`` have write access to the repository
 (``contents: write``); all other jobs have read access only. ``publish`` and
@@ -551,14 +559,13 @@ Inputs:
 ``pypi-environment`` (default: ``pypi``)
     The GitHub environment of the ``publish`` job.
 
-Secrets:
-
-``PYPI_API_TOKEN``
-    The PyPI API token, required by ``publish``. It is best stored as a secret of the
-    ``pypi`` environment, so that only the ``publish`` job can read it; a repository
-    secret passed by the calling workflow also works. PyPI's token-free
-    `trusted publishing <https://docs.pypi.org/trusted-publishers/>`__ is not used,
-    because PyPI does not accept a reusable workflow as a trusted publisher.
+Secrets: none are passed by the calling workflow. The ``publish`` job reads the PyPI
+API token from the secret ``PYPI_API_TOKEN`` of its environment, which only allows
+tags, so that only ``publish`` can read the token. It must not be a repository
+secret, because the runs of pull requests, whose workflow files the pull request can
+change, could read it. PyPI's token-free
+`trusted publishing <https://docs.pypi.org/trusted-publishers/>`__ is not used,
+because PyPI does not accept a reusable workflow as a trusted publisher.
 
 Permissions: the calling job must grant ``contents: write``, which the reusable
 workflow passes on only to ``publish`` and ``deploy-docs``.

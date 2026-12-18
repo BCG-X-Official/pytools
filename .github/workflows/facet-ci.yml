@@ -38,19 +38,13 @@ on:
         description: The GitHub environment of the publish job
         type: string
         default: pypi
-    secrets:
-      PYPI_API_TOKEN:
-        description: >-
-          The PyPI API token for the publish job; can also be a secret of the
-          environment named by pypi-environment
-        required: false
-
 # the jobs that publish a release ask for write access themselves
 permissions:
   contents: read
 
 env:
-  # the version of uv used by all jobs
+  # the version of uv used by all jobs; the actions are pinned to commit SHAs, which
+  # Dependabot updates (.github/dependabot.yml)
   UV_VERSION: "0.13.17"
   # a "uv run --with" requirement for scripts/check_version.py; with a lower bound, as
   # the test jobs set UV_RESOLUTION, which also applies to --with requirements
@@ -61,18 +55,18 @@ jobs:
     name: pre-commit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # the hooks run with this Python version (default_language_version)
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ inputs.tools-python }}
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
           key: pre-commit-${{ inputs.tools-python }}-${{ hashFiles('.pre-commit-config.yaml') }}
@@ -92,9 +86,9 @@ jobs:
       UV_PYTHON: ${{ matrix.python }}
       UV_RESOLUTION: ${{ matrix.resolution }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
@@ -134,7 +128,7 @@ jobs:
 
       - name: Upload the test and coverage reports
         if: ${{ matrix.primary && !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-reports
           path: |
@@ -143,7 +137,7 @@ jobs:
 
       - name: Upload the wheel and the sdist
         if: matrix.primary
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist/
@@ -153,19 +147,29 @@ jobs:
     name: docs
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # the docs build determines the released versions from the git tags
           fetch-depth: 0
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
       - name: Build the documentation
         run: uv run --python "${{ inputs.tools-python }}" --group docs python sphinx/make.py html
 
-      - name: Merge it with the previous versions from the github-pages branch
+      - name: Upload the HTML documentation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-html
+          path: sphinx/build/html/
+          include-hidden-files: true
+          if-no-files-found: error
+
+      # deploy-docs repeats this merge against the then current github-pages branch;
+      # here, it only checks that the merge works
+      - name: Merge it with the previous versions from the github-pages branch (dry run)
         run: |
           git fetch --depth=1 origin github-pages
           git worktree add "$RUNNER_TEMP/github-pages" FETCH_HEAD
@@ -176,14 +180,6 @@ jobs:
           uv run --python "${{ inputs.tools-python }}" --group docs \
             python sphinx/make.py prepare_docs_deployment
 
-      - name: Upload the documentation
-        uses: actions/upload-artifact@v7
-        with:
-          name: docs
-          path: docs/
-          include-hidden-files: true
-          if-no-files-found: error
-
   release-check:
     name: release-check
     runs-on: ubuntu-latest
@@ -192,15 +188,15 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist/
@@ -250,21 +246,23 @@ jobs:
       # to create the GitHub release
       contents: write
     steps:
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist/
 
+      # PYPI_API_TOKEN is a secret of the environment above, so that only this job can
+      # read it; it must not be a repository secret, which pull request runs could read
       - name: Upload to PyPI
         env:
           UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
         run: |
           if [ -z "$UV_PUBLISH_TOKEN" ]; then
-            echo "::error::the secret PYPI_API_TOKEN is not set"
+            echo "::error::the environment ${{ inputs.pypi-environment }} has no secret PYPI_API_TOKEN"
             exit 1
           fi
           uv publish --trusted-publishing never dist/*
@@ -294,20 +292,40 @@ jobs:
       # to push to the github-pages branch
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: github-pages
+          # the docs build determines the released versions from the git tags
+          fetch-depth: 0
 
-      - name: Replace the documentation with the new build
-        run: git rm -r -q --ignore-unmatch docs
-
-      - uses: actions/download-artifact@v8
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          name: docs
-          path: docs/
+          version: ${{ env.UV_VERSION }}
 
-      - name: Push the documentation to the github-pages branch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-html
+          path: sphinx/build/html/
+
+      # merge with github-pages as it is now, not as it was when the docs were built:
+      # publish may have waited for approval, and other releases may have pushed docs
+      - name: Merge the documentation with the current github-pages branch
         run: |
+          git fetch --depth=1 origin github-pages
+          git worktree add -B github-pages "$RUNNER_TEMP/github-pages" FETCH_HEAD
+          mkdir -p docs
+          if [ -d "$RUNNER_TEMP/github-pages/docs/docs-version" ]; then
+            cp -R "$RUNNER_TEMP/github-pages/docs/docs-version" docs/
+          fi
+          uv run --python "${{ inputs.tools-python }}" --group docs \
+            python sphinx/make.py prepare_docs_deployment
+
+      # if github-pages has changed since the fetch above, the push fails instead of
+      # overwriting the change; then re-run this job
+      - name: Push the documentation to the github-pages branch
+        working-directory: ${{ runner.temp }}/github-pages
+        run: |
+          git rm -r -q --ignore-unmatch docs
+          cp -R "$GITHUB_WORKSPACE/docs" docs
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs
