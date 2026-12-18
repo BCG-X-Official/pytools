@@ -24,7 +24,9 @@ from typing import (
     Final,
     ForwardRef,
     Generic,
+    ParamSpec,
     TypeVar,
+    TypeVarTuple,
     Union,
     cast,
     get_type_hints,
@@ -118,7 +120,6 @@ __all__ = [
     "TrackCurrentClass",
     "UpdateForwardReferences",
     "format_type_alias",
-    "format_type_hint",
 ]
 
 #
@@ -246,8 +247,8 @@ class AddInheritance(AutodocProcessDocstring):
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
     def _class_name_with_generics(self, cls: object) -> str:  # noqa: PLR0911
-        if isinstance(cls, TypeVar):
-            return str(cls)
+        if isinstance(cls, _TYPE_PARAMETER_CLASSES):
+            return _type_parameter_label(cls)
 
         if isinstance(cls, list):
             # the parameter list of a callable, e.g., the [int] in Callable[[int], str]
@@ -292,21 +293,22 @@ class AddInheritance(AutodocProcessDocstring):
             for arg in typing.get_args(union)
         )
 
-    def _typevar_name(self, cls: TypeVar) -> str:
-        if isinstance(cls, TypeVar):
-            args: list[str] = [
-                self._class_name_with_generics(c)
-                for c in getattr(cls, "__constraints__", ())
-            ]
-            if getattr(cls, "__bound__", None):
-                args.append(f"bound= {self._class_name_with_generics(cls.__bound__)}")
-            return f"{cls}({', '.join(args)})" if args else str(cls)
-        return str(cls)
+    def _type_parameter_name(self, param: object) -> str:
+        # format a type parameter using the syntax of PEP 695 (``T: int``)
+        return _format_type_parameter(param, self._class_name_with_generics)
 
     def _get_generics(self, child_class: type) -> list[str]:
+        # type parameters declared with a type parameter list, e.g., class A[T]: ...
+        type_params: tuple[object, ...] = child_class.__dict__.get(
+            "__type_params__", ()
+        )
+        if type_params:
+            return [self._type_parameter_name(param) for param in type_params]
+
+        # type parameters declared using Generic[...], with classic type variables
         return list(
             itertools.chain.from_iterable(
-                (self._typevar_name(arg) for arg in typing.get_args(base))
+                (self._type_parameter_name(arg) for arg in typing.get_args(base))
                 for base in _get_generic_bases(child_class)
                 if typing.get_origin(base) is Generic
             )
@@ -1326,6 +1328,8 @@ def format_type_alias(annotation: object, config: object) -> str | None:  # noqa
     Use this function as the value of configuration option ``typehints_formatter`` of
     the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
     exported type aliases by name, instead of the types they stand for.
+    Version 3 and later of the extension do this without a formatter, so this function
+    is needed only for earlier versions.
 
     Only type aliases declared with the ``type`` statement and exported by a public
     module are recognised; see :func:`.get_public_alias_name`.
@@ -1336,47 +1340,7 @@ def format_type_alias(annotation: object, config: object) -> str | None:  # noqa
         alias; ``None`` otherwise, so that the default formatting applies
     """
     name = get_public_alias_name(annotation)
-    return None if name is None else f":py:data:`~{name}`"
-
-
-# config is part of the signature required by the typehints_formatter option
-def format_type_hint(annotation: object, config: object) -> str | None:
-    """
-    Format a type hint for the API documentation.
-
-    Use this function as the value of configuration option ``typehints_formatter`` of
-    the Sphinx extension *sphinx-autodoc-typehints*. It extends
-    :func:`.format_type_alias` as follows:
-
-    - exported type aliases are formatted as cross-references to their documentation
-    - unions, including optional types, are formatted using the pipe operator
-      (``int | str | None``), instead of ``Union[int, str, None]`` or
-      ``Optional[int]``, regardless of whether they were declared as
-      ``typing.Union``, ``typing.Optional`` or using ``|``. The members of a union
-      are formatted recursively, so type aliases and generic types in a union are
-      formatted as they would be on their own.
-
-    All other type hints are left to the default formatting of
-    *sphinx-autodoc-typehints*.
-
-    :param annotation: the type annotation to format
-    :param config: the Sphinx configuration object
-    :return: the formatted type hint, or ``None`` if the default formatting applies
-    """
-    alias = format_type_alias(annotation, config)
-    if alias is not None:
-        return alias
-
-    if typing.get_origin(annotation) in (Union, UnionType):
-        # import here since sphinx-autodoc-typehints is needed only for building docs
-        from sphinx_autodoc_typehints import format_annotation  # noqa: PLC0415
-
-        return " | ".join(
-            format_annotation(member, cast("Any", config))
-            for member in typing.get_args(annotation)
-        )
-
-    return None
+    return None if name is None else f":py:type:`~{name}`"
 
 
 @inheritdoc(match="""See superclass.""")
@@ -1388,8 +1352,8 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     module that exports it. Only type aliases declared with the ``type`` statement are
     documented; see :func:`.get_public_aliases`.
 
-    Use :func:`format_type_alias` to refer to the documented aliases by name in type
-    hints.
+    *sphinx-autodoc-typehints* 3 and later refer to the documented aliases by name in
+    type hints on its own; with earlier versions, use :func:`format_type_alias`.
     """
 
     @override
@@ -1412,12 +1376,15 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 
         lines.extend(["", "============", "Type aliases", "============", ""])
         for alias_name, alias in aliases.items():
+            # PEP 695 notation: the type parameters follow the alias name
+            type_params = _format_type_parameters(
+                getattr(alias, "__type_params__", ()), _format_alias_definition
+            )
             lines.extend(
                 [
-                    f".. py:data:: {alias_name}",
+                    f".. py:type:: {alias_name}{type_params}",
                     f"   :module: {name}",
-                    "   :type: TypeAliasType",
-                    f"   :value: {_format_alias_definition(_alias_value(alias))}",
+                    f"   :canonical: {_format_alias_definition(_alias_value(alias))}",
                     "",
                 ]
             )
@@ -1459,6 +1426,48 @@ def _defining_class(method: object) -> type | None:
             return None
         defining_class = container
     return defining_class
+
+
+_TYPE_PARAMETER_CLASSES = (TypeVar, ParamSpec, TypeVarTuple)
+
+
+def _type_parameter_label(param: object) -> str:
+    # the name of a type parameter, with the prefix used in its declaration
+    name: str = param.__name__  # type: ignore[attr-defined]
+    if isinstance(param, TypeVarTuple):
+        return f"*{name}"
+    if isinstance(param, ParamSpec):
+        return f"**{name}"
+    return name
+
+
+def _format_type_parameter(param: object, fn_format: Callable[[Any], str]) -> str:
+    # format a type parameter using the syntax of PEP 695:
+    #   T, T: int, T: (int, str), *Ts, **P, and defaults such as T = int
+    result = _type_parameter_label(param)
+
+    if isinstance(param, TypeVar):
+        constraints = param.__constraints__
+        if constraints:
+            result += f": ({', '.join(map(fn_format, constraints))})"
+        elif param.__bound__ is not None:
+            result += f": {fn_format(param.__bound__)}"
+
+    # defaults were added in Python 3.13; has_default() is not available before
+    has_default = getattr(param, "has_default", None)
+    if has_default is not None and has_default():
+        default = param.__default__  # type: ignore[attr-defined]
+        result += f" = {fn_format(default)}"
+
+    return result
+
+
+def _format_type_parameters(
+    params: Iterable[object], fn_format: Callable[[Any], str]
+) -> str:
+    # format a type parameter list as ``[T, U: int]``; empty if there are no parameters
+    formatted = [_format_type_parameter(param, fn_format) for param in params]
+    return f"[{', '.join(formatted)}]" if formatted else ""
 
 
 def _alias_value(alias: object) -> object:

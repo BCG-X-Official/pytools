@@ -7,7 +7,6 @@ For a full list of options see the documentation:
 https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
-import functools
 import logging
 import os
 import shutil
@@ -64,8 +63,6 @@ def set_config(
 
     _resolve_type_checking_imports(project)
 
-    _document_type_aliases(globals_)
-
     # Update global variables
     globals_.update(
         (k, v) for k, v in globals().items() if not (k.startswith("_") or k in globals_)
@@ -103,16 +100,6 @@ def _resolve_type_checking_imports(project: str) -> None:
     from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
 
     install_type_checking_hook("pytools", project)
-
-
-def _document_type_aliases(globals_: dict[str, Any]) -> None:
-    # Refer to the type aliases exported by the package by name in type hints, instead
-    # of expanding them, and format unions using the pipe operator
-    from pytools.sphinx.util import format_type_hint  # noqa: PLC0415
-
-    # Sphinx cannot cache configuration values that are functions, so we wrap the
-    # formatter in a partial object
-    globals_["typehints_formatter"] = functools.partial(format_type_hint)
 
 
 _log.info(f"sys.path = {sys.path}")

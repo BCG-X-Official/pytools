@@ -289,7 +289,7 @@ def test_renamed_alias() -> None:
     # the documentation refers to the alias by its qualified name, independently of
     # the name under which the documenting module imported it
     assert format_type_alias(get_origin(hints["pair"]), None) == (
-        f":py:data:`~{VALID}.Pair`"
+        f":py:type:`~{VALID}.Pair`"
     )
     assert "P" not in get_public_aliases(VALID)
 

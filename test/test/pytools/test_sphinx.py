@@ -11,10 +11,11 @@ import sys
 import typing
 from collections.abc import Iterable
 from types import FunctionType, MethodType
-from typing import Any, ForwardRef, Generic, Protocol, TypeVar, cast
+from typing import Any, ForwardRef, Protocol, TypeVar, cast
 
 import pytest
 
+from .all_fixtures.valid import Pair
 from pytools.repr import JsonLike
 from pytools.sphinx.util import (
     AddInheritance,
@@ -23,10 +24,11 @@ from pytools.sphinx.util import (
     ResolveTypeVariables,
     TrackCurrentClass,
     format_type_alias,
-    format_type_hint,
 )
 from pytools.sphinx.util._util import (
     _copy_generic_type_with_arguments,
+    _format_alias_definition,
+    _format_type_parameters,
     _substitute_generic_type_arguments,
 )
 from pytools.viz import Drawer
@@ -35,13 +37,8 @@ from pytools.viz.distribution.base import ECDFStyle
 
 log = logging.getLogger(__name__)
 
-S = TypeVar("S")
-T = TypeVar("T")
-U = TypeVar("U")
-V = TypeVar("V")
 
-
-class A(Generic[T, U]):
+class A[T, U]:
     """
     Generic base class with methods that use type variables in annotations.
 
@@ -50,28 +47,29 @@ class A(Generic[T, U]):
     resolution.
     """
 
-    # explicit TypeVar annotations are the subject of this test, so PYI019 is ignored
-    def f(self: S, x: type[T]) -> U:  # type: ignore[empty-body]  # noqa: PYI019
+    # explicit type variable annotations are the subject of this test, so PYI019 is
+    # ignored
+    def f[S](self: S, x: type[T]) -> U:  # type: ignore[empty-body]  # noqa: PYI019
         """
         Use class type variables in a parameter and in the return type.
         """
 
     # the self type variable is the subject of the test; PYI019 recommends Self
-    def g(self: S) -> S | None:  # noqa: PYI019
+    def g[S](self: S) -> S | None:  # noqa: PYI019
         """
         Return an optional instance of the (type-variable typed) class of ``self``.
         """
 
     @classmethod
     # the cls type variable is the subject of the test; PYI019 recommends Self
-    def h(cls: type[S]) -> S:  # noqa: PYI019
+    def h[S](cls: type[S]) -> S:  # noqa: PYI019
         """
         Create an instance of the (type-variable typed) class of ``cls``.
         """
         return cls()
 
 
-class B(A[U, int], Generic[U, V]):
+class B[U, V](A[U, int]):
     """
     Subclass of :class:`A` that fixes one of its type parameters.
 
@@ -79,7 +77,7 @@ class B(A[U, int], Generic[U, V]):
     """
 
 
-class C(B[str, T]):
+class C[T](B[str, T]):
     """
     Subclass of :class:`B` that fixes the other type parameter.
 
@@ -138,11 +136,15 @@ def test_resolve_generic_class_parameters() -> None:
 
     type_a = type[A]  # type: ignore[type-arg]
     type_b = type[B]  # type: ignore[type-arg]
-    type_t = type[T]
-    type_u = type[U]
+    type_t = type[A.__type_params__[0]]  # type: ignore[name-defined]
+    type_u = type[B.__type_params__[0]]  # type: ignore[name-defined]
     type_str = type[str]
 
-    assert A.f.__annotations__ == {"self": A, "x": type_t, "return": U}
+    assert A.f.__annotations__ == {
+        "self": A,
+        "x": type_t,
+        "return": A.__type_params__[1],
+    }
     resolve_type_variables.process(app=sphinx, obj=A.g, bound_method=False)
     # typing.Optional is used deliberately: the annotation is the expected result
     assert A.g.__annotations__ == {"self": A, "return": typing.Optional[A]}  # noqa: UP045
@@ -172,7 +174,7 @@ def test_resolve_generic_class_parameters() -> None:
     assert A.f.__annotations__ == {"self": C, "x": type_str, "return": int}
 
 
-class Container(Generic[T, U]):
+class Container[T, U]:
     """
     Generic base class with static, class and instance methods, and no annotated self.
 
@@ -238,7 +240,7 @@ class IntStrContainer(Container[int, str]):
     """
 
 
-class Orphan(Generic[T, U]):
+class Orphan[T, U]:
     """
     Generic class with a class method whose qualified name is changed by the test.
     """
@@ -254,13 +256,13 @@ class Orphan(Generic[T, U]):
 def _make_local_function() -> FunctionType:
     # create a function inside another function, as decorators do, e.g., for the
     # accessors of properties; its qualified name contains "<locals>"
-    def local(self: object, x: T) -> T:  # pragma: no cover
+    def local[T](self: object, x: T) -> T:  # pragma: no cover
         raise NotImplementedError
 
     return cast("FunctionType", local)
 
 
-class Local(Generic[T, U]):
+class Local[T, U]:
     """
     Generic class with a method that is defined inside another function.
     """
@@ -405,6 +407,7 @@ def test_resolve_signature_unknown_defining_class(
     This happens if the qualified name of the method does not name a class in the
     module of the method.
     """
+    T, U = Orphan.__type_params__  # noqa: N806
     func = cast("MethodType", Orphan.method).__func__
     qualname = func.__qualname__
     func.__qualname__ = "Missing.method"
@@ -428,6 +431,7 @@ def test_resolve_signature_function_defined_in_function(
     method = IntStrLocal.method
     assert method.__qualname__ == "_make_local_function.<locals>.local"
     process_in_class(IntStrLocal, method, bound_method=False)
+    (T,) = method.__type_params__  # noqa: N806
     assert method.__annotations__ == {"self": object, "x": T, "return": T}
 
 
@@ -448,6 +452,7 @@ def test_resolve_signature_unannotated_self(
 
 
 _MODULE = Container.__module__
+T, U = Container.__type_params__
 
 
 def _class_name_with_generics(
@@ -464,7 +469,7 @@ def _class_name_with_generics(
     ("type_expression", "expected"),
     [
         # type variables are rendered by name
-        (T, "~T"),
+        (T, "T"),
         # builtins are rendered without module and without type arguments
         (int, ":class:`int`"),
         (list[int], ":class:`list`"),
@@ -485,13 +490,13 @@ def _class_name_with_generics(
         ),
         (
             Container[T, int],  # type: ignore[valid-type]
-            f":obj:`~{_MODULE}.Container` [~T, :class:`int`]",
+            f":obj:`~{_MODULE}.Container` [T, :class:`int`]",
         ),
         (
             Container[int, Container[str, T]],  # type: ignore[valid-type]
             (
                 f":obj:`~{_MODULE}.Container` [:class:`int`, "
-                f":obj:`~{_MODULE}.Container` [:class:`str`, ~T]]"
+                f":obj:`~{_MODULE}.Container` [:class:`str`, T]]"
             ),
         ),
         # unions are rendered using the pipe operator, and None as an object
@@ -744,7 +749,7 @@ def test_type_alias_formatting() -> None:
     """
     Test that exported type aliases are formatted as cross-references.
     """
-    assert format_type_alias(JsonLike, None) == ":py:data:`~pytools.repr.JsonLike`"
+    assert format_type_alias(JsonLike, None) == ":py:type:`~pytools.repr.JsonLike`"
     assert format_type_alias(int | str, None) is None
     assert format_type_alias(dict[str, JsonLike], None) is None
 
@@ -768,11 +773,11 @@ def test_type_alias_documentation() -> None:
     assert text.startswith("Module docstring.\n")
     assert "Type aliases" in text
     assert (
-        ".. py:data:: JsonLike\n   :module: pytools.repr\n   :type: TypeAliasType"
+        ".. py:type:: JsonLike\n   :module: pytools.repr\n   :canonical: str | int"
         in text
     )
     assert (
-        "   :value: str | int | float | bool | list[JsonLike] | dict[str, JsonLike]"
+        "   :canonical: str | int | float | bool | list[JsonLike] | dict[str, JsonLike]"
         " | None" in text
     )
 
@@ -812,71 +817,75 @@ def test_type_alias_substitution() -> None:
     assert typing.get_args(typing.get_type_hints(f)["return"])[1] is JsonLike
 
 
-class _Config:
-    # the options of the Sphinx configuration that sphinx-autodoc-typehints reads
-    typehints_fully_qualified = False
-    simplify_optional_unions = True
-    typehints_formatter = staticmethod(format_type_hint)
-
-
-def test_type_hint_formatting_unions() -> None:
+def test_type_alias_documentation_type_parameters() -> None:
     """
-    Test that unions are formatted using the pipe operator, however they are declared.
+    Test that the documentation of a generic alias shows its type parameters.
     """
-    config = _Config()
-    none = ":py:obj:`None`"
-    expected_optional = f":py:class:`int` | {none}"
+    module = str(Pair.__module__).rsplit(".", 1)[0]
+    lines: list[str] = []
+    DocumentTypeAliases().process(
+        app=None,
+        what="module",
+        name=module,
+        obj=None,
+        options=None,
+        lines=lines,
+    )
+    text = "\n".join(lines)
+    assert f".. py:type:: Pair[T]\n   :module: {module}" in text
+    assert "   :canonical: tuple[T, T]" in text
 
-    # declared as types.UnionType, typing.Optional and typing.Union
-    assert format_type_hint(int | None, config) == expected_optional
-    assert format_type_hint(typing.Optional[int], config) == expected_optional  # noqa: UP045
-    assert format_type_hint(typing.Union[int, None], config) == expected_optional  # noqa: UP007
+
+def test_type_parameter_formatting() -> None:
+    """
+    Test that type parameters are formatted using the syntax of PEP 695.
+    """
+
+    class Declared[T, B: int, C: (int, str), *Ts, **P]:
+        pass
+
+    def fmt(*params: object) -> str:
+        return _format_type_parameters(params, _format_alias_definition)
+
+    assert fmt() == ""
+    assert fmt(*Declared.__type_params__) == "[T, B: int, C: (int, str), *Ts, **P]"
+    assert fmt(*Pair.__type_params__) == "[T]"
+
+
+@pytest.mark.skipif(sys.version_info < (3, 13), reason="type parameter defaults")
+def test_type_parameter_defaults() -> None:
+    """
+    Test that the defaults of type parameters are formatted as in PEP 695.
+    """
+    ns: dict[str, Any] = {}
+    exec("class D[T = int, **P = [int]]: ...", ns)  # noqa: S102
     assert (
-        format_type_hint(typing.Union[int, str, None], config)  # noqa: UP007
-        == f":py:class:`int` | :py:class:`str` | {none}"
+        _format_type_parameters(ns["D"].__type_params__, _format_alias_definition)
+        == "[T = int, **P = [int]]"
     )
 
-    # unions nested in generic types, and generic types nested in unions
-    assert format_type_hint(
-        typing.Union[list[int | None], None],  # noqa: UP007
-        config,
-    ) == (f":py:class:`list`\\ \\[:py:class:`int` | {none}] | {none}")
 
-    # type aliases in unions are formatted as cross-references, as they are on their own
-    assert format_type_hint(typing.Optional[JsonLike], config) == (  # noqa: UP045
-        f":py:data:`~pytools.repr.JsonLike` | {none}"
-    )
-    assert format_type_hint(JsonLike, config) == ":py:data:`~pytools.repr.JsonLike`"
-
-    # forward references in unions
-    assert (
-        format_type_hint(typing.Optional[ForwardRef("Later")], config)  # noqa: UP045
-        == f"Later | {none}"
-    )
-
-    # everything else is left to the default formatting
-    assert format_type_hint(int, config) is None
-    assert format_type_hint(list[int], config) is None
-    assert format_type_hint(typing.Optional, config) is None
-
-
-def test_union_substitution_retains_all_members() -> None:
+def test_generic_types_field() -> None:
     """
-    Test that substituting type arguments does not drop members of large unions.
+    Test that the type parameters of a class are listed using the PEP 695 syntax.
     """
 
-    def substitute_type_vars(
-        type_expression: type[Any] | TypeVar,
-    ) -> type[Any] | TypeVar:
-        return _substitute_generic_type_arguments(type_expression, substitute_type_vars)
+    class Declared[T, B: int, C: (int, str), *Ts, **P]:
+        pass
 
-    substitute = substitute_type_vars(int | str | None)  # type: ignore[arg-type]
-    assert typing.get_args(substitute) == (int, str, type(None))
+    # classic declarations remain supported, as dependent projects still use them
+    S = TypeVar("S")
 
-    substitute = substitute_type_vars(list[int | str | bytes | None])
-    assert typing.get_args(typing.get_args(substitute)[0]) == (
-        int,
-        str,
-        bytes,
-        type(None),
-    )
+    class Classic(typing.Generic[S]):
+        pass
+
+    add_inheritance = AddInheritance({})
+    generics = add_inheritance._get_generics(Declared)  # noqa: SLF001
+    assert [g.replace(":class:", "") for g in generics] == [
+        "T",
+        "B: `int`",
+        "C: (`int`, `str`)",
+        "*Ts",
+        "**P",
+    ]
+    assert add_inheritance._get_generics(Classic) == ["S"]  # noqa: SLF001
