@@ -375,7 +375,8 @@ class PrepareDocsDeployment(Command):
     """
     Command that integrates the new documentation with that of previous versions.
 
-    The result is ready for deployment. Only supported in Azure Pipelines builds.
+    The result is ready for deployment. Only supported in CI builds (GitHub Actions
+    or Azure Pipelines).
     """
 
     def get_description(self) -> str:
@@ -397,8 +398,8 @@ class PrepareDocsDeployment(Command):
     def _run(self) -> None:
         # we expect to find all previous documentation in docs/
         # and the newly built documentation in sphinx/build/
-        if not is_azure_build():
-            msg = "only implemented for Azure Pipelines"
+        if not is_ci_build():
+            msg = "only implemented for GitHub Actions and Azure Pipelines builds"
             raise RuntimeError(msg)
 
         # copy the new docs version to the deployment path
@@ -664,16 +665,17 @@ def log(message: object) -> None:
     print(str(message), file=sys.stderr)
 
 
-def is_azure_build() -> bool:
+def is_ci_build() -> bool:
     """
-    Check if this is an Azure DevOps pipelines build.
+    Check if this is a GitHub Actions or Azure DevOps pipelines build.
     """
-    is_azure = "BUILD_REASON" in os.environ
-
-    if is_azure:
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        log("GitHub Actions build detected")
+        return True
+    if "BUILD_REASON" in os.environ:
         log("Azure build detected")
-
-    return is_azure
+        return True
+    return False
 
 
 def version_string_to_url(version: pkg_version.Version) -> str:
