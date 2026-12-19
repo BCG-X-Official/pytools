@@ -45,7 +45,7 @@ def install_type_checking_hook(*packages: str) -> None:
 
     :param packages: the names of the root packages to apply the hook to
     """
-    for finder in sys.meta_path:
+    for finder in list(sys.meta_path):
         if isinstance(finder, _TypeCheckingFinder):
             sys.meta_path.remove(finder)
     sys.meta_path.insert(0, _TypeCheckingFinder(frozenset(packages)))
@@ -83,27 +83,47 @@ class _TypeCheckingFinder(MetaPathFinder):
                 continue
             spec: ModuleSpec | None = find_spec(fullname, path, target)
             if spec is not None:
-                self._wrap_loader(spec.loader, fullname.partition(".")[0])
+                self._wrap_loader(spec, fullname.partition(".")[0])
                 return spec
         return None
 
-    def _wrap_loader(self, loader: Loader | None, root: str) -> None:
-        # Loaders that are classes (e.g., the loader of frozen modules) are shared and
-        # must not be modified
-        if loader is None or isinstance(loader, type):
+    def _wrap_loader(self, spec: ModuleSpec, root: str) -> None:
+        # Replace the loader of this spec by a wrapper. The original loader is never
+        # modified, since some finders share one loader instance between modules (e.g.,
+        # zipimporter), and loaders that are classes (e.g., the loader of frozen
+        # modules) are shared globally.
+        loader = spec.loader
+        if (
+            loader is None
+            or isinstance(loader, type)
+            or not hasattr(loader, "exec_module")
+        ):
             return
-        exec_module = getattr(loader, "exec_module", None)
-        if exec_module is None:
-            return
+        spec.loader = _TypeCheckingLoader(loader, type_checking=root in self._packages)
 
-        type_checking = root in self._packages
 
-        def _exec_module(module: ModuleType) -> None:
-            previous = typing.TYPE_CHECKING
-            typing.TYPE_CHECKING = type_checking  # type: ignore[misc]
-            try:
-                exec_module(module)
-            finally:
-                typing.TYPE_CHECKING = previous  # type: ignore[misc]
+class _TypeCheckingLoader(Loader):
+    """
+    Wrap a loader to set ``typing.TYPE_CHECKING`` while a module executes.
 
-        loader.exec_module = _exec_module  # type: ignore[method-assign]
+    Everything else is delegated to the wrapped loader.
+    """
+
+    def __init__(self, loader: Loader, *, type_checking: bool) -> None:
+        self._loader = loader
+        self._type_checking = type_checking
+
+    def __getattr__(self, name: str) -> object:
+        # delegate optional loader methods such as get_source or get_resource_reader
+        return getattr(self._loader, name)
+
+    def create_module(self, spec: ModuleSpec) -> ModuleType | None:
+        return self._loader.create_module(spec)
+
+    def exec_module(self, module: ModuleType) -> None:
+        previous = typing.TYPE_CHECKING
+        typing.TYPE_CHECKING = self._type_checking  # type: ignore[misc]
+        try:
+            self._loader.exec_module(module)
+        finally:
+            typing.TYPE_CHECKING = previous  # type: ignore[misc]
