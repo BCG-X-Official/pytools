@@ -18,7 +18,7 @@ import typing
 from abc import ABCMeta, abstractmethod
 from inspect import getattr_static
 from re import Pattern
-from types import CodeType, FunctionType, GenericAlias, MethodType, UnionType
+from types import CodeType, FunctionType, MethodType, UnionType
 from typing import (
     Any,
     Final,
@@ -32,8 +32,6 @@ from typing import (
     get_type_hints,
     override,
 )
-
-import typing_inspect
 
 from pytools._type_checking import _is_hooked_module
 from pytools.api import (
@@ -701,16 +699,14 @@ class _TypeVarBindings:
         # child classes
 
         # if arg cls has generic type parameters, it will have a corresponding
-        cls_origin: type[Any] | None = None
-        if typing_inspect.is_generic_type(cls):
-            cls_origin = typing.get_origin(cls)
+        cls_origin: type[Any] | None = _generic_class_origin(cls)
 
         class_bindings: dict[TypeVar, type[Any] | TypeVar]
         if cls_origin:
             class_bindings = {
                 param: subclass_bindings.get(arg, arg) if subclass_bindings else arg
                 for param, arg in zip(
-                    typing_inspect.get_parameters(cls_origin),
+                    _class_type_parameters(cls_origin),
                     typing.get_args(cls),
                     strict=False,
                 )
@@ -965,10 +961,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
             }
             try:
                 signature_original = get_type_hints(func, localns=localns)
-            except Exception:
-                if _is_hooked_module(func.__module__):
-                    # an error in our own code or in the documented project
-                    raise
+            except Exception as error:
+                self._check_unresolvable_annotations(func, error)
                 # We cannot fix annotations of 3rd party code, e.g., names that are
                 # only imported when type checking: leave them as they are.
                 log.debug(
@@ -981,6 +975,37 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 signature_original = {}
             self.original_signatures[func] = signature_original
         return signature_original
+
+    def _check_unresolvable_annotations(
+        self, func: FunctionType, error: Exception
+    ) -> None:
+        # Raise an error if the annotations of the given function cannot be resolved,
+        # and the function belongs to the documented packages: these are the packages
+        # the type-checking hook is installed for, the package of the class currently
+        # being documented, and pytools itself. Return if the function belongs to a
+        # 3rd party package, whose annotations we cannot fix.
+        package = func.__module__.partition(".")[0]
+        if _is_hooked_module(func.__module__):
+            # an error in our own code or in the documented project
+            raise error
+
+        bindings = self._current_class_bindings
+        documented_packages = {"pytools"}
+        if bindings is not None:
+            documented_packages.add(bindings.current_class.__module__.partition(".")[0])
+        if package not in documented_packages:
+            return
+
+        # without the hook, names that are imported only when type checking are
+        # missing, and the signature would silently lose its annotations
+        msg = (
+            f"cannot resolve the annotations of {func.__module__}.{func.__qualname__}: "
+            f"{error}. If they refer to names imported in an 'if TYPE_CHECKING:' "
+            "block, call pytools._type_checking.install_type_checking_hook("
+            f"{package!r}) before the first module of package {package!r} is "
+            "imported, e.g., at the start of the Sphinx configuration"
+        )
+        raise TypeError(msg) from error
 
     def _get_method_bindings(
         self, method: FunctionType, defining_class: type[Any]
@@ -1507,17 +1532,38 @@ def _copy_generic_type_with_arguments(
 
 def _get_generic_bases(class_: type) -> tuple[type, ...]:
     """
-    Bugfix version of :func:`typing_inspect.get_generic_bases`.
+    Get the generic bases of a class, as stated in its definition.
 
-    Prevents getting the generic bases of the parent class if not defined for the given
-    class.
+    Unlike ``__orig_bases__``, does not return the generic bases of a superclass if the
+    given class has no generic bases of its own.
 
-    :param class_: class to get the generic bases for
+    :param class_: class to get the generic bases for, or a generic alias of a class
     :return: the generic base classes of the given class
     """
-    bases: tuple[type, ...] = typing_inspect.get_generic_bases(class_)
-    if not isinstance(
-        class_, GenericAlias
-    ) and bases is typing_inspect.get_generic_bases(super(class_, class_)):
+    origin = typing.get_origin(class_) or class_
+    if not isinstance(origin, type):
         return ()
-    return bases
+    return cast("tuple[type, ...]", vars(origin).get("__orig_bases__", ()))
+
+
+def _generic_class_origin(tp: object) -> type[Any] | None:
+    # Get the class of a generic alias of a class, e.g., A for A[int], list for
+    # list[int], or None if the given object is not such an alias; special forms such as
+    # unions, tuples, callables and annotated types do not count. On Python 3.12,
+    # typing.Annotated is a class, so it must be excluded explicitly.
+    origin = typing.get_origin(tp)
+    if not isinstance(origin, type) or origin in (
+        tuple,
+        UnionType,
+        collections.abc.Callable,
+        typing.Annotated,
+    ):
+        return None
+    return origin
+
+
+def _class_type_parameters(cls: type[Any]) -> tuple[TypeVar, ...]:
+    # get the type parameters of a generic class; empty for any other class
+    if cls is Generic or not issubclass(cls, Generic):
+        return ()
+    return cast("tuple[TypeVar, ...]", cls.__parameters__)  # type: ignore[attr-defined]

@@ -168,6 +168,10 @@ ban-relative-imports = "parents"
 "test/test/pytools/test_sphinx.py" = ["UP046", "UP047"]
 "test/test/pytools/test_typing.py" = ["UP046", "UP047"]
 
+# INP001 (implicit-namespace-package): the tests of the type-checking hook zip these
+# modules as top-level modules, outside of any package
+"test/test/data/type_checking/zip/*.py" = ["INP001"]
+
 # PLR0917 (too-many-positional-arguments) and FBT001 (boolean-type-hint-positional-
 # argument): the signatures of the Sphinx callbacks mirror the positional arguments of
 # the Sphinx events they handle, which we cannot change

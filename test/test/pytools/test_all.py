@@ -6,9 +6,12 @@ Tests for the validation of ``__all__`` declarations and type annotations.
 Also tests type aliases declared with ``TypeAliasType``.
 """
 
+import shutil
 import subprocess
 import sys
 import typing
+import zipfile
+from pathlib import Path
 from typing import Any, TypeVar, cast, get_args, get_origin, get_type_hints
 
 import pytest
@@ -54,60 +57,50 @@ def test_pytools_all_declarations() -> None:
 
 def test_type_checking_hook() -> None:
     """
-    Test that the hook enables ``TYPE_CHECKING`` for the given packages only.
+    Test that the hook enables ``TYPE_CHECKING`` blocks for the given packages only.
+
+    The hook must not change ``typing.TYPE_CHECKING`` at any time, and must not
+    replace the loaders of modules of other packages.
     """
-    _run_isolated(
-        "import typing\n"
-        "from pytools._type_checking import install_type_checking_hook\n"
-        "install_type_checking_hook('pytools')\n"
-        # a module of the package sees the flag, and so does a repeated import
-        "import pytools.api._missing as m\n"
-        "assert m.TYPE_CHECKING and hasattr(m, 'Callable')\n"
-        # modules of other packages, also those imported by pytools, do not
-        "import pandas, json\n"
-        "assert not typing.TYPE_CHECKING\n"
-    )
-    _run_isolated(
-        "import typing\n"
-        "from pytools._type_checking import install_type_checking_hook\n"
-        "install_type_checking_hook('other')\n"
-        "import pytools.api._missing as m\n"
-        "assert not m.TYPE_CHECKING and not hasattr(m, 'Callable')\n"
-    )
+    _run_isolated("hook_pytools")
+    _run_isolated("hook_other_package")
 
 
-def test_type_checking_hook_shared_loader() -> None:
+def test_type_checking_hook_syntax(tmp_path: Path) -> None:
+    """
+    Test the forms of ``TYPE_CHECKING`` references that the hook enables.
+
+    The hook must not write the modified code to the bytecode cache.
+    """
+    shutil.copytree(_DIR_TYPE_CHECKING_DATA / "tc_pkg", tmp_path / "tc_pkg")
+    _run_isolated("hook_syntax", str(tmp_path))
+
+
+def test_type_checking_hook_shared_loader(tmp_path: Path) -> None:
     """
     Test that the hook does not modify loaders shared between modules.
 
     A ``zipimporter`` serves all modules of a zip file with one loader instance.
     Reinstalling the hook must also leave other finders in ``sys.meta_path`` intact.
     """
-    _run_isolated(
-        "import sys, typing, tempfile, zipfile, os\n"
-        "from pytools._type_checking import install_type_checking_hook\n"
-        "d = tempfile.mkdtemp()\n"
-        "z = os.path.join(d, 'm.zip')\n"
-        "with zipfile.ZipFile(z, 'w') as f:\n"
-        "    for n in ('zm_a', 'zm_b'):\n"
-        "        src = 'import typing\\nflag = typing.TYPE_CHECKING\\n'\n"
-        "        f.writestr(n + '.py', src)\n"
-        "sys.path.insert(0, z)\n"
-        "n_finders = len(sys.meta_path)\n"
-        "install_type_checking_hook('zm_a')\n"
-        "install_type_checking_hook('zm_a')\n"
-        "assert len(sys.meta_path) == n_finders + 1\n"
-        "import zm_a, zm_b\n"
-        "assert zm_a.flag and not zm_b.flag\n"
-        "assert not typing.TYPE_CHECKING\n"
-        "assert 'exec_module' not in vars(zm_a.__loader__._loader)\n"
-    )
+    zip_path = tmp_path / "m.zip"
+    with zipfile.ZipFile(zip_path, "w") as zip_file:
+        for module_file in sorted((_DIR_TYPE_CHECKING_DATA / "zip").glob("*.py")):
+            zip_file.write(module_file, module_file.name)
+    _run_isolated("hook_shared_loader", str(zip_path))
 
 
-def _run_isolated(code: str) -> None:
-    # run the code in a fresh interpreter, and fail with its error output
+# the scenarios of the type-checking hook, which run in a fresh interpreter, and the
+# modules that they import
+_FILE_TYPE_CHECKING_SCENARIOS = Path(__file__).with_name("_type_checking_scenarios.py")
+_DIR_TYPE_CHECKING_DATA = Path(__file__).parents[1] / "data" / "type_checking"
+
+
+def _run_isolated(scenario: str, *args: str) -> None:
+    # run a function of module _type_checking_scenarios in a fresh interpreter, and
+    # fail with its error output
     result = subprocess.run(  # noqa: S603
-        [sys.executable, "-I", "-c", code],
+        [sys.executable, "-I", _FILE_TYPE_CHECKING_SCENARIOS, scenario, *args],
         capture_output=True,
         text=True,
         check=False,
