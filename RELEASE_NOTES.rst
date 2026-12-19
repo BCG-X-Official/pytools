@@ -145,6 +145,18 @@ now Python |nbsp| 3.12.
   string ``"End"``, which it used internally to mark the end of processing
 - FIX: :func:`.async_flatten` now cancels the nested iterators if the consumer abandons
   the returned iterator early or is cancelled, instead of leaving them running
+- API: :func:`.async_flatten` now buffers at most 100 elements that the consumer has
+  not yet requested, and suspends the nested iterators while the buffer is full, so
+  that fast nested iterators with a slow consumer no longer buffer all their elements
+  in memory. The new keyword-only parameter ``max_buffer`` sets the size of the
+  buffer; ``max_buffer=0`` restores the previous unlimited buffer
+- FIX: :func:`.arun` now closes the event loop it creates when called from a running
+  event loop, e.g., in a Jupyter notebook, instead of leaking one event loop and its
+  file descriptors per call
+- FIX: :func:`.arun` now also unpacks a :class:`BaseExceptionGroup` with a single
+  atomic exception, e.g., a :class:`KeyboardInterrupt`, not just an
+  :class:`ExceptionGroup`; :func:`.unpack_exception_group` accepts
+  :class:`BaseExceptionGroup` as well
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
