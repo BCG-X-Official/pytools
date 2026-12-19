@@ -924,6 +924,33 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         for name, tp in signature_original_items:
             signature[name] = _substitute_type_vars_in_type_expression(tp)
 
+        self._update_stated_signature(func, signature)
+
+    @staticmethod
+    def _update_stated_signature(
+        func: FunctionType, annotations: dict[str, Any]
+    ) -> None:
+        # Sphinx stores a copy of the signature in __signature__ if it preserves the
+        # default values as written in the source code (autodoc_preserve_defaults), and
+        # tools that read the signature, e.g., sphinx-autodoc-typehints, use that copy
+        # instead of the annotations of the function. Apply the resolved annotations to
+        # it, and keep everything else, in particular the default values.
+        stated = getattr(func, "__signature__", None)
+        if not isinstance(stated, inspect.Signature):
+            return
+
+        func.__signature__ = stated.replace(  # type: ignore[attr-defined]
+            parameters=[
+                (
+                    parameter.replace(annotation=annotations[parameter.name])
+                    if parameter.name in annotations
+                    else parameter
+                )
+                for parameter in stated.parameters.values()
+            ],
+            return_annotation=annotations.get("return", stated.return_annotation),
+        )
+
     def _get_self_or_cls_type_var(
         self,
         defining_class: type[Any],

@@ -98,6 +98,14 @@ now Python |nbsp| 3.12.
   confirmed members that autodoc had already decided to document. Remove their
   ``connect`` calls from the Sphinx configuration of projects that still call them.
   :func:`.update_forward_references` remains available
+- BUILD: the shared Sphinx configuration now sets ``autodoc_preserve_defaults = True``,
+  so that the documentation shows the default values of parameters as written in the
+  source code, e.g., ``NotFittedError`` or ``np.int64``, instead of
+  ``<class 'pytools.fit._fit.NotFittedError'>`` or ``<class 'numpy.int64'>``
+- FIX: :class:`.ResolveTypeVariables` now also updates the signature that Sphinx stores
+  in ``__signature__`` when it preserves default values, which
+  *sphinx-autodoc-typehints* reads instead of the annotations of the function.
+  Without this, the resolved type arguments of inherited methods were lost
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class

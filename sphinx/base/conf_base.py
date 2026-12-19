@@ -138,6 +138,10 @@ autosummary_generate_overwrite = True
 
 autosummary_imported_members = True
 
+# show the default values of parameters as written in the source code, e.g.,
+# "NotFittedError" instead of "<class 'pytools.fit._fit.NotFittedError'>"
+autodoc_preserve_defaults = True
+
 autodoc_default_options = {
     "ignore-module-all": False,
     "inherited-members": True,

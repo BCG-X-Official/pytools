@@ -322,6 +322,63 @@ def test_resolve_signature_nested_types(
     }
 
 
+class PreservedDefaults[V]:
+    """
+    Generic class with a method whose signature is stored in ``__signature__``.
+    """
+
+    def get(self, item: V, default: int = 0) -> list[V]:
+        """
+        Get items.
+
+        :param item: an item
+        :param default: a default value
+        :return: the items
+        """
+        raise NotImplementedError
+
+
+class IntPreservedDefaults(PreservedDefaults[int]):
+    """
+    Subclass of :class:`PreservedDefaults` that binds its type parameter.
+    """
+
+
+def test_resolve_signature_stored_signature(
+    process_in_class: _ProcessInClass,
+) -> None:
+    """
+    Test that resolved types are also applied to a signature stored by Sphinx.
+
+    With ``autodoc_preserve_defaults``, Sphinx stores a copy of the signature in
+    ``__signature__``, which tools such as *sphinx-autodoc-typehints* read instead of
+    the annotations of the function. The copy keeps the default values.
+    """
+    method = PreservedDefaults.get
+    preserved_default = object()
+    signature = inspect.signature(method)
+    method.__signature__ = signature.replace(  # type: ignore[attr-defined]
+        parameters=[
+            (
+                parameter.replace(default=preserved_default)
+                if parameter.name == "default"
+                else parameter
+            )
+            for parameter in signature.parameters.values()
+        ]
+    )
+    try:
+        process_in_class(IntPreservedDefaults, method, bound_method=False)
+
+        resolved = inspect.signature(method)
+        assert resolved.parameters["item"].annotation is int
+        assert resolved.return_annotation == list[int]
+        assert resolved.parameters["default"].default is preserved_default
+        assert method.__annotations__["item"] is int
+    finally:
+        del method.__signature__  # type: ignore[attr-defined]
+
+
 class ParameterListBox[V]:
     """
     Generic class declared with a type parameter list.
