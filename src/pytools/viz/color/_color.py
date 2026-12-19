@@ -9,7 +9,7 @@ from collections.abc import Callable
 from types import FunctionType
 from typing import TypeVar, cast
 
-from matplotlib import cm
+import matplotlib as mpl
 from matplotlib.colors import Colormap, LinearSegmentedColormap
 
 from ...api import AllTracker, inheritdoc, validate_element_types, validate_type
@@ -347,7 +347,7 @@ class MatplotColorScheme(ColorScheme):
         if isinstance(colormap, Colormap):
             self._colormap = colormap
         elif isinstance(colormap, str):
-            self._colormap = cm.get_cmap(name=colormap)
+            self._colormap = mpl.colormaps[colormap]
         else:
             raise ValueError("arg colormap must be a Colormap or a string")
 

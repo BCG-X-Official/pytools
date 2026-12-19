@@ -1,6 +1,7 @@
+import matplotlib as mpl
 import pytest
 
-from pytools.viz.color import RgbColor, RgbaColor
+from pytools.viz.color import MatplotColorScheme, RgbColor, RgbaColor
 
 
 def test_rgb() -> None:
@@ -148,3 +149,32 @@ def test_rgba() -> None:
     ):
         # noinspection PyArgumentList
         RgbaColor(r=1, g=0, alpha=1)  # type: ignore
+
+
+def test_matplot_color_scheme_colormap() -> None:
+    """
+    Test that a matplotlib color scheme accepts its colormap by name or as an object.
+
+    A name is looked up in matplotlib's colormap registry, which replaced the
+    ``matplotlib.cm.get_cmap`` function removed in matplotlib 3.9.
+    """
+    black = RgbColor("black")
+    white = RgbColor("white")
+    viridis = mpl.colormaps["viridis"]
+
+    by_name = MatplotColorScheme(foreground=black, background=white, colormap="viridis")
+    assert by_name.colormap.name == "viridis"
+    assert by_name.colormap(0.5) == viridis(0.5)
+
+    by_object = MatplotColorScheme(foreground=black, background=white, colormap=viridis)
+    assert by_object.colormap is viridis
+
+    with pytest.raises(KeyError, match="no-such-map"):
+        MatplotColorScheme(foreground=black, background=white, colormap="no-such-map")
+
+    with pytest.raises(ValueError, match="arg colormap must be a Colormap or a string"):
+        MatplotColorScheme(
+            foreground=black,
+            background=white,
+            colormap=0,
+        )
