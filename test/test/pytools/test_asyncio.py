@@ -228,108 +228,128 @@ def test_async_flatten_abandoned_after_failure() -> None:
     assert not reported
 
 
-async def _counting(produced: list[int], n: int) -> AsyncIterator[int]:
-    # yield the numbers 0 to n-1 without pausing; record each number when produced
+async def _counting(
+    produced: dict[str, int], name: str, n: int
+) -> AsyncIterator[tuple[str, int]]:
+    # yield (name, 0) to (name, n-1) without pausing; count the produced elements
     for i in range(n):
-        produced.append(i)
-        yield i
+        produced[name] = i + 1
+        yield name, i
 
 
-def test_async_flatten_backpressure() -> None:
+def _taken(collected: list[tuple[str, int]], name: str) -> int:
+    # the number of elements of the given nested iterator taken by the consumer
+    return sum(1 for source, _ in collected if source == name)
+
+
+@pytest.mark.parametrize("max_ahead", [1, 3])
+def test_async_flatten_max_ahead(max_ahead: int) -> None:
     """
-    Test that a nested iterator is suspended while the buffer is full.
+    Test that each nested iterator runs at most max_ahead elements ahead.
+
+    While the consumer is busy, every nested iterator has its next elements ready, not
+    only the one whose element the consumer is processing.
     """
-    produced: list[int] = []
-    collected: list[int] = []
+    names = ["a", "b", "c"]
+    produced: dict[str, int] = dict.fromkeys(names, 0)
+    collected: list[tuple[str, int]] = []
 
     async def _run() -> None:
         async with asyncio.timeout(_TIMEOUT):
             async for item in async_flatten(
-                iter_sync_to_async([_counting(produced, 100)]), max_buffer=5
+                iter_sync_to_async([_counting(produced, name, 50) for name in names]),
+                max_ahead=max_ahead,
             ):
-                if not collected:
-                    # give the nested iterator ample time to run ahead
-                    await asyncio.sleep(0.1)
-                    # it is suspended once the buffer is full: besides the element
-                    # being returned, at most 5 elements are buffered, and one more is
-                    # waiting for a free slot in the buffer
-                    assert len(produced) <= 1 + 5 + 1
                 collected.append(item)
+                if len(collected) <= 5:
+                    # a slow consumer: give the nested iterators time to run ahead
+                    await asyncio.sleep(0.05)
+                    for name in names:
+                        # max_ahead elements wait in the buffer, and the nested
+                        # iterator holds one more while it is suspended
+                        assert (
+                            produced[name] - _taken(collected, name) == max_ahead + 1
+                        ), name
 
     asyncio.run(_run())
-    assert collected == list(range(100))
+    assert sorted(collected) == sorted((name, i) for name in names for i in range(50))
+    for name in names:
+        assert [i for source, i in collected if source == name] == list(range(50))
 
 
-def test_async_flatten_unbounded() -> None:
+def test_async_flatten_max_ahead_unlimited() -> None:
     """
-    Test that a buffer size of 0 means an unlimited buffer, and negative sizes fail.
+    Test that max_ahead=0 means no limit, and that negative values fail.
     """
-    produced: list[int] = []
+    produced: dict[str, int] = {}
 
     async def _run() -> None:
         async with asyncio.timeout(_TIMEOUT):
             flat = cast(
-                "AsyncGenerator[int]",
+                "AsyncGenerator[tuple[str, int]]",
                 async_flatten(
-                    iter_sync_to_async([_counting(produced, 100)]), max_buffer=0
+                    iter_sync_to_async(
+                        [_counting(produced, "a", 100), _counting(produced, "b", 100)]
+                    ),
+                    max_ahead=0,
                 ),
             )
-            assert await anext(flat) == 0
-            await asyncio.sleep(0.1)
-            assert len(produced) == 100
+            assert (await anext(flat))[1] == 0
+            await asyncio.sleep(0.05)
+            assert produced == {"a": 100, "b": 100}
             await flat.aclose()
 
     asyncio.run(_run())
 
     async def _run_negative() -> None:
-        async for _ in async_flatten(iter_sync_to_async([]), max_buffer=-1):
+        async for _ in async_flatten(iter_sync_to_async([]), max_ahead=-1):
             pass  # pragma: no cover
 
-    with pytest.raises(ValueError, match=r"^arg max_buffer must not be negative"):
+    with pytest.raises(ValueError, match=r"^arg max_ahead must not be negative"):
         asyncio.run(_run_negative())
 
 
-def test_async_flatten_abandoned_with_full_buffer() -> None:
+def test_async_flatten_abandoned_while_suspended() -> None:
     """
-    Test that abandoning the iterator while the buffer is full does not hang.
-
-    The producer must not wait for a free slot to signal the end of processing, once
-    the consumer has left.
+    Test that abandoning the iterator does not hang with suspended nested iterators.
     """
-    produced: list[int] = []
+    names = ["a", "b", "c"]
+    produced: dict[str, int] = dict.fromkeys(names, 0)
 
     async def _run() -> None:
         async with asyncio.timeout(_TIMEOUT):
             flat = cast(
-                "AsyncGenerator[int]",
+                "AsyncGenerator[tuple[str, int]]",
                 async_flatten(
                     iter_sync_to_async(
-                        [_counting(produced, 100), _counting(produced, 100)]
-                    ),
-                    max_buffer=2,
+                        [_counting(produced, name, 100) for name in names]
+                    )
                 ),
             )
-            assert await anext(flat) == 0
-            # let the nested iterators fill the buffer
-            await asyncio.sleep(0.1)
+            assert (await anext(flat))[1] == 0
+            # let the nested iterators run ahead until they are suspended
+            await asyncio.sleep(0.05)
             await flat.aclose()
             await asyncio.sleep(0)
             assert asyncio.all_tasks() == {asyncio.current_task()}
 
     asyncio.run(_run())
-    assert len(produced) < 200
+    assert all(1 <= n <= 3 for n in produced.values()), produced
 
 
-def test_async_flatten_exception_with_full_buffer() -> None:
+def test_async_flatten_exception_while_suspended() -> None:
     """
-    Test that an exception in a nested iterator is propagated with a full buffer.
+    Test that a nested iterator failing while the others are suspended propagates.
 
-    The buffered elements are returned before the exception is raised.
+    The elements that were waiting to be requested are returned before the exception
+    is raised.
     """
-    collected: list[int] = []
+    max_ahead = 2
+    produced: dict[str, int] = {"a": 0, "b": 0}
+    collected: list[tuple[str, int]] = []
 
-    async def _failing_late() -> AsyncIterator[int]:
-        # fail once the other nested iterator has filled the buffer
+    async def _failing_late() -> AsyncIterator[tuple[str, int]]:
+        # fail once the other nested iterators are suspended
         await asyncio.sleep(0.05)
         msg = "nested iterator failed"
         raise ValueError(msg)
@@ -338,21 +358,30 @@ def test_async_flatten_exception_with_full_buffer() -> None:
     async def _run() -> None:
         async with asyncio.timeout(_TIMEOUT):
             async for item in async_flatten(
-                iter_sync_to_async([_counting([], 100), _failing_late()]),
-                max_buffer=3,
+                iter_sync_to_async(
+                    [
+                        _counting(produced, "a", 100),
+                        _counting(produced, "b", 100),
+                        _failing_late(),
+                    ]
+                ),
+                max_ahead=max_ahead,
             ):
                 if not collected:
-                    # let the buffer fill up and the other nested iterator fail
+                    # let the other nested iterators be suspended, and one fail
                     await asyncio.sleep(0.1)
                 collected.append(item)
 
     with pytest.raises(ExceptionGroup) as exc_info:
         asyncio.run(_run())
     assert exc_info.group_contains(ValueError, match=r"^nested iterator failed$")
-    # the elements produced before the failure are returned, but no more than the
-    # buffer can hold, plus the element being returned and one waiting for a slot
-    assert collected == list(range(len(collected)))
-    assert 1 <= len(collected) <= 1 + 3 + 1
+    # all elements in the buffer are returned: max_ahead per nested iterator, plus
+    # the first element, which made room for one more of its nested iterator
+    assert len(collected) == 2 * max_ahead + 1
+    for name in ("a", "b"):
+        indices = [i for source, i in collected if source == name]
+        assert indices == list(range(len(indices)))
+        assert max_ahead <= len(indices) <= max_ahead + 1
 
 
 #

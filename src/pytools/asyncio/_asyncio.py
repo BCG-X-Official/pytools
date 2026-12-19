@@ -87,7 +87,7 @@ async def aenumerate[T](
 async def async_flatten[T](
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
     *,
-    max_buffer: int = 100,
+    max_ahead: int = 1,
 ) -> AsyncIterator[T]:
     """
     Flatten an asynchronous iterator of asynchronous iterators into a single one.
@@ -95,10 +95,21 @@ async def async_flatten[T](
     The nested iterators are processed concurrently in an :class:`asyncio.TaskGroup`,
     and their elements are returned in the order they are produced.
 
-    Elements that the consumer has not yet requested are buffered in a queue of at most
-    ``max_buffer`` elements. If the buffer is full, the nested iterators are suspended
-    until the consumer has requested more elements, so that fast nested iterators with
-    a slow consumer do not buffer an unlimited number of elements in memory.
+    Each nested iterator may run at most ``max_ahead`` elements ahead of the consumer:
+    at most ``max_ahead`` of its elements wait to be requested by the consumer, and
+    while it waits for one of them to be requested, the nested iterator is suspended,
+    holding at most one more element that it has already produced. The limit applies
+    to each nested iterator separately, so the elements waiting to be requested grow
+    with the number of active nested iterators, but not with their length.
+
+    With the default of ``1``, every nested iterator keeps producing its next element
+    while the consumer processes the elements of other nested iterators, so the nested
+    iterators still run concurrently, yet a fast nested iterator with a slow consumer
+    does not buffer all its elements in memory. Raise ``max_ahead`` if the nested
+    iterators produce their elements in bursts, or if producing an element is slow and
+    the consumer should find several elements ready after processing a slow element;
+    set it to ``0`` to let all nested iterators run to completion without waiting for
+    the consumer.
 
     If a nested iterator raises an exception, the remaining nested iterators are
     cancelled, and the elements produced so far are returned before the exception is
@@ -107,26 +118,35 @@ async def async_flatten[T](
     the returned iterator early, all nested iterators are cancelled as well.
 
     :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
-    :param max_buffer: the maximum number of elements to buffer before the nested
-        iterators are suspended; ``0`` for an unlimited buffer (default: 100)
+    :param max_ahead: the maximum number of elements per nested iterator that may
+        wait to be requested by the consumer before the nested iterator is suspended;
+        ``0`` for no limit (default: 1)
     :return: an asynchronous iterator
-    :raises ValueError: if ``max_buffer`` is negative
+    :raises ValueError: if ``max_ahead`` is negative
     """
-    if max_buffer < 0:
-        msg = f"arg max_buffer must not be negative, but is {max_buffer}"
+    if max_ahead < 0:
+        msg = f"arg max_ahead must not be negative, but is {max_ahead}"
         raise ValueError(msg)
 
-    queue: Queue[object] = asyncio.Queue(maxsize=max_buffer)
+    # the queue is unbounded, so that putting the end marker never blocks; the number
+    # of elements per nested iterator is limited by the semaphore of the iterator,
+    # which is passed along with each element
+    queue: Queue[tuple[object, asyncio.Semaphore | None]] = asyncio.Queue()
 
     # start a new producer task to process the nested iterators
-    producer_task = asyncio.create_task(_flatten_producer(async_iter_of_iters, queue))
+    producer_task = asyncio.create_task(
+        _flatten_producer(async_iter_of_iters, queue, max_ahead)
+    )
 
     try:
         # wait for the iterators to add their values to the queue
         while True:
-            value = await queue.get()
+            value, semaphore = await queue.get()
             if value is _END:
                 break
+            if semaphore is not None:
+                # let the nested iterator produce its next element
+                semaphore.release()
             yield cast("T", value)
 
         # wait for the producer task to complete, raising any exception it raised
@@ -145,15 +165,22 @@ async def async_flatten[T](
 
 
 async def _flatten_producer[T](
-    async_iter_of_iters: AsyncIterable[AsyncIterable[T]], queue: Queue[object]
+    async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
+    queue: Queue[tuple[object, asyncio.Semaphore | None]],
+    max_ahead: int,
 ) -> None:
     # The producer of async_flatten: put the elements of the nested iterators into
     # the queue, followed by the end marker
 
     async def _process_nested(async_iter: AsyncIterable[T]) -> None:
+        # each nested iterator has its own semaphore, which the consumer releases
+        # when it takes an element of this iterator from the queue
+        semaphore = asyncio.Semaphore(max_ahead) if max_ahead else None
         async for value in async_iter:
-            # wait for a free slot in the queue if it is full
-            await queue.put(value)
+            if semaphore is not None:
+                # wait until fewer than max_ahead elements of this iterator are queued
+                await semaphore.acquire()
+            queue.put_nowait((value, semaphore))
 
     try:
         # run the nested iterators concurrently; if one fails, the task group
@@ -162,15 +189,9 @@ async def _flatten_producer[T](
             async for async_iter in async_iter_of_iters:
                 task_group.create_task(_process_nested(async_iter))
     finally:
-        # signal the end of processing by putting the end marker in the queue,
-        # waiting for the consumer to make room if the queue is full; but not if
-        # the producer is being cancelled: the consumer cancels the producer only
-        # when it leaves, so nobody would read the end marker, and putting it into a
-        # full queue would block forever (the task group has already consumed the
-        # cancellation request, so it would not interrupt the put)
-        this_task = asyncio.current_task()
-        if this_task is None or not this_task.cancelling():
-            await queue.put(_END)
+        # signal the end of processing; the queue is unbounded, so this never blocks,
+        # also if the consumer has left
+        queue.put_nowait((_END, None))
 
 
 def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
