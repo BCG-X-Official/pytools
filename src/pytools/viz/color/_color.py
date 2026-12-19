@@ -7,9 +7,7 @@ Core implementation of :mod:`pytools.viz.color`.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from types import FunctionType
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from matplotlib import cm
 from matplotlib.colors import Colormap, LinearSegmentedColormap
@@ -19,6 +17,10 @@ from pytools.api import inheritdoc, validate_element_types, validate_type
 from pytools.expression import Expression, HasExpressionRepr
 from pytools.expression.atomic import Id
 from pytools.meta import SingletonABCMeta
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import FunctionType
 
 log = logging.getLogger(__name__)
 

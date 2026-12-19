@@ -50,11 +50,13 @@ test = [
     "pytest-cov ~= 6.2",
 ]
 docs = [
-    "nbsphinx ~= 0.8",
+    "nbsphinx ~= 0.9",
     "packaging >= 25",
-    "pydata-sphinx-theme ~= 0.8",
-    "sphinx ~= 9.1",
-    "sphinx-autodoc-typehints ~= 1.19",
+    "pydata-sphinx-theme ~= 0.25",
+    # Sphinx 9.2 requires Python 3.13; Sphinx 9.1 is the latest release for Python 3.12
+    "sphinx ~= 9.2; python_version >= '3.13'",
+    "sphinx ~= 9.1; python_version < '3.13'",
+    "sphinx-autodoc-typehints ~= 3.17",
 ]
 notebooks = [
     "ipywidgets ~= 8.1",
@@ -86,9 +88,6 @@ show_missing = true
 [tool.ruff]
 line-length = 88
 target-version = "py312"
-# the shared Sphinx build files are also run by sklearndf and facet, which still
-# support Python 3.11
-per-file-target-version = { "sphinx/**" = "py311" }
 src = ["src", "test"]
 # .claude holds local tooling for the Claude Code workflow, not library code
 extend-exclude = [".claude"]
@@ -119,12 +118,6 @@ ignore = [
     # D400: missing-trailing-period; redundant, as D415 (missing-terminal-punctuation)
     # reports every violation of D400, and accepts "?" and "!" in addition to "."
     "D400",
-
-    # TC003: typing-only-standard-library-import; the Sphinx documentation and the
-    # unit test calling pytools.api.validate_annotations resolve type hints at
-    # runtime, so imports used only in annotations must remain available at runtime
-    # and cannot be moved into an "if TYPE_CHECKING:" block
-    "TC003",
 ]
 
 # D205 (missing-blank-line-after-summary) is not disabled globally, but suppressed with

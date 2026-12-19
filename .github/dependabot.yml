@@ -1,0 +1,14 @@
+# keeps the GitHub Actions in .github/workflows up to date; they are pinned to commit
+# SHAs. Dependabot reads this file from the default branch only.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: 3.1.x
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: BUILD

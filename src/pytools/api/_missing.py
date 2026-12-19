@@ -7,8 +7,10 @@ Implementation of ``MissingClassMeta``.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from typing import Any, NoReturn, override
+from typing import TYPE_CHECKING, Any, NoReturn, override
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 log = logging.getLogger(__name__)
 

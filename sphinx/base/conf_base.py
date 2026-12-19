@@ -7,9 +7,9 @@ For a full list of options see the documentation:
 https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
-import functools
 import logging
 import os
+import re
 import shutil
 import sys
 from typing import Any
@@ -62,7 +62,7 @@ def set_config(
 
     _check_pytools_version()
 
-    _document_type_aliases(globals_)
+    _resolve_type_checking_imports(project)
 
     # Update global variables
     globals_.update(
@@ -90,14 +90,17 @@ def _check_pytools_version() -> None:
         raise RuntimeError(msg)
 
 
-def _document_type_aliases(globals_: dict[str, Any]) -> None:
-    # Refer to the type aliases exported by the package by name in type hints, instead
-    # of expanding them
-    from pytools.sphinx.util import format_type_alias  # noqa: PLC0415
+def _resolve_type_checking_imports(project: str) -> None:
+    # Imports used only in annotations are declared in "if TYPE_CHECKING:" blocks, but
+    # the documentation resolves all type hints at runtime. Execute these blocks for
+    # pytools and the documented project, but not for third-party packages. This must
+    # happen before the first module of these packages is imported, and takes
+    # precedence over any TYPE_CHECKING handling of sphinx_autodoc_typehints, which
+    # would only take effect at the start of the build, after the configuration has
+    # already imported some of these modules.
+    from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
 
-    # Sphinx cannot cache configuration values that are functions, so we wrap the
-    # formatter in a partial object
-    globals_["typehints_formatter"] = functools.partial(format_type_alias)
+    install_type_checking_hook("pytools", project)
 
 
 _log.info(f"sys.path = {sys.path}")
@@ -135,6 +138,10 @@ autosummary_generate = False
 autosummary_generate_overwrite = True
 
 autosummary_imported_members = True
+
+# show the default values of parameters as written in the source code, e.g.,
+# "NotFittedError" instead of "<class 'pytools.fit._fit.NotFittedError'>"
+autodoc_preserve_defaults = True
 
 autodoc_default_options = {
     "ignore-module-all": False,
@@ -179,7 +186,6 @@ source_suffix = {
 exclude_patterns = ["*/.ipynb_checkpoints/*"]
 
 # -- Options for sphinx_autodoc_typehints ----------------------------------------------
-set_type_checking_flag = False
 typehints_fully_qualified = False
 always_document_param_types = False
 autodoc_typehints_format = "short"
@@ -230,7 +236,30 @@ def setup(app: Sphinx) -> None:
     """
     _connect_callbacks(app=app)
 
+    _ignore_3rd_party_forward_references()
+
     _add_custom_css_and_js(app=app)
+
+
+def _ignore_3rd_party_forward_references() -> None:
+    # Annotations of inherited members of 3rd party classes may refer to names that
+    # are only imported when type checking, e.g., "_T_Artist" in matplotlib. We cannot
+    # fix these, so we do not report them; we still report unresolvable forward
+    # references in the documented packages.
+    from pytools._type_checking import _is_hooked_module  # noqa: PLC0415
+
+    class _Filter(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:
+            message = record.getMessage()
+            if "Cannot resolve forward reference" not in message:
+                return True
+            match = re.search(r"\(module ([\w.]+)\)", message)
+            return match is None or _is_hooked_module(match.group(1))
+
+    # Sphinx counts and reports warnings in filters of its handlers, so ours has to
+    # run first
+    for handler in logging.getLogger("sphinx").handlers:
+        handler.filters.insert(0, _Filter())
 
 
 def _connect_callbacks(app: Sphinx) -> None:
@@ -239,15 +268,11 @@ def _connect_callbacks(app: Sphinx) -> None:
     from pytools.sphinx.util import (  # noqa: PLC0415
         AddInheritance,
         CollapseModulePathsInDocstring,
-        CollapseModulePathsInSignature,
-        CollapseModulePathsInXRef,
         DocumentTypeAliases,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
         ResolveTypeVariables,
-        SkipIndirectImports,
         TrackCurrentClass,
-        UpdateForwardReferences,
     )
 
     AddInheritance(collapsible_submodules=intersphinx_collapsible_submodules).connect(
@@ -258,27 +283,15 @@ def _connect_callbacks(app: Sphinx) -> None:
         collapsible_submodules=intersphinx_collapsible_submodules
     ).connect(app=app, priority=100000)
 
-    CollapseModulePathsInSignature(
-        collapsible_submodules=intersphinx_collapsible_submodules
-    ).connect(app=app, priority=100000)
-
-    SkipIndirectImports().connect(app=app)
-
     Replace3rdPartyDoc().connect(app=app)
 
     TrackCurrentClass().connect(app=app)
 
     ResolveTypeVariables().connect(app=app)
 
-    CollapseModulePathsInXRef(
-        collapsible_submodules=intersphinx_collapsible_submodules
-    ).connect(app=app)
-
     RenamePrivateArguments().connect(app=app)
 
     DocumentTypeAliases().connect(app=app)
-
-    UpdateForwardReferences().connect(app=app)
 
 
 def _add_custom_css_and_js(app: Sphinx) -> None:

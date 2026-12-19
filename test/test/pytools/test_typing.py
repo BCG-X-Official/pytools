@@ -34,10 +34,8 @@ Iterable_typing = typing.Iterable
 Iterator_typing = typing.Iterator
 
 
-T = TypeVar("T")
-U = TypeVar("U")
-T_bound = TypeVar("T_bound", bound=int)
-T_constrained = TypeVar("T_constrained", int, str)
+# classic type variables with declared variance are kept deliberately: type parameter
+# lists infer the variance, but dependent projects still declare it explicitly
 T_arg_contra = TypeVar("T_arg_contra", contravariant=True)
 T_ret_co = TypeVar("T_ret_co", covariant=True)
 
@@ -48,7 +46,7 @@ class A:
     """
 
 
-class B(A, Generic[T]):
+class B[T](A):
     """
     Generic class that derives from a non-generic class, with a free type parameter.
     """
@@ -90,37 +88,37 @@ class CNotGeneric(B):  # type: ignore[type-arg]
     """
 
 
-class Pair(Generic[T, U]):
+class Pair[T, U]:
     """
     Generic class with two type parameters.
     """
 
 
-class Swapped(Pair[U, T], Generic[T, U]):
+class Swapped[T, U](Pair[U, T]):
     """
     Generic class that passes on its type parameters to its base in reverse order.
     """
 
 
-class Nested(B[list[T]], Generic[T]):
+class Nested[T](B[list[T]]):
     """
     Generic class that passes on its type parameter inside a list type argument.
     """
 
 
-class DeeplyNested(B[list[dict[T, U]]], Generic[T, U]):
+class DeeplyNested[T, U](B[list[dict[T, U]]]):
     """
     Generic class that passes on its type parameters in deeply nested type arguments.
     """
 
 
-class SwappedTwice(Swapped[U, T], Generic[T, U]):
+class SwappedTwice[T, U](Swapped[U, T]):
     """
     Generic class that reverses the type parameters of an already reversed base.
     """
 
 
-class NestedTwice(Nested[list[T]], Generic[T]):
+class NestedTwice[T](Nested[list[T]]):
     """
     Generic class that passes on its type parameter inside the type argument of a base.
     """
@@ -132,13 +130,13 @@ class MultipleBases(C, Nested[str]):
     """
 
 
-class Bounded(B[T_bound], Generic[T_bound]):
+class Bounded[T_bound: int](B[T_bound]):
     """
     Generic class whose type parameter has an upper bound.
     """
 
 
-class Constrained(B[T_constrained], Generic[T_constrained]):
+class Constrained[T_constrained: (int, str)](B[T_constrained]):
     """
     Generic class whose type parameter is constrained to several types.
     """
@@ -332,7 +330,7 @@ def test_get_generic_instance_errors() -> None:
 
     # an unbound type variable with several constraints has no unique type argument
     with pytest.raises(
-        TypeError, match=r"^Type variable ~T_constrained has multiple constraints"
+        TypeError, match=r"^Type variable T_constrained has multiple constraints"
     ):
         get_generic_instance(Constrained, B)
 
