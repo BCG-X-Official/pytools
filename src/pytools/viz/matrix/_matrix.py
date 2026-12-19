@@ -64,7 +64,7 @@ def _set_ticks(
         # locations determined by the MaxNLocator. This is needed for
         # compatibility with the FixedFormatter that will be created when
         # setting the tick labels
-        axis.set_major_locator(FixedLocator(tick_locations))
+        axis.set_major_locator(FixedLocator(tick_locations.tolist()))
 
         # Set the tick labels; behind the scenes this will create a
         # FixedFormatter.
@@ -145,6 +145,7 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         :param nan_substitute: value to look up in the colormap for undefined matrix
             cells (default: 0.0)
         """  # noqa: D205
+        cell_formatter: Formatter | None
         if cell_format is None:
             cell_formatter = None
         elif isinstance(cell_format, str):
@@ -339,8 +340,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
         ax = self.ax
 
         # create a white grid using minor tick positions
-        ax.xaxis.set_minor_locator(FixedLocator(column_bounds[1:-1]))
-        ax.yaxis.set_minor_locator(FixedLocator(row_bounds[1:-1]))
+        ax.xaxis.set_minor_locator(FixedLocator(column_bounds[1:-1].tolist()))
+        ax.yaxis.set_minor_locator(FixedLocator(row_bounds[1:-1].tolist()))
 
         ax.grid(
             which="minor",
@@ -509,7 +510,7 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
         def _axis_marks(
             axis_names: npt.NDArray[Any] | None,
             axis_weights: npt.NDArray[np.float64] | None,
-        ) -> Iterable[str] | None:
+        ) -> npt.NDArray[Any] | list[str] | None:
             axis_names_iter: Iterable[Any]
 
             if axis_names is None:
@@ -521,10 +522,10 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
             else:
                 axis_names_iter = axis_names
 
-            return (
+            return [
                 f"{name} ({weight:g})"
                 for name, weight in zip(axis_names_iter, axis_weights, strict=False)
-            )
+            ]
 
         row_labels, column_labels = (
             _axis_marks(axis_names, axis_weights)

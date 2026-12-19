@@ -117,7 +117,8 @@ class HTMLStyle[T_ColorScheme: ColorScheme](
             # IPython is an optional dependency, only needed in a notebook
             from IPython.display import HTML, display  # noqa: PLC0415
 
-            display(HTML(cast("StringIO", self.out).getvalue()))
+            # IPython leaves these functions unannotated
+            display(HTML(cast("StringIO", self.out).getvalue()))  # type: ignore[no-untyped-call]
 
     # noinspection PyMethodMayBeStatic
     def render_title(self, title: str) -> str:

@@ -51,7 +51,11 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
     """
 
     _TEXT_PADDING_RATIO = 0.1
-    _DEFAULT_FONT_FAMILY = "font.monospace"
+    _DEFAULT_FONT_FAMILY: Final = "font.monospace"
+
+    #: name of the figure attribute holding the background color of the color scheme
+    _ATTR_FIGURE_BACKGROUND: Final = "_pytools_viz_background"
+
     # noinspection SpellCheckingInspection
     _DEFAULT_FONT: Final = [
         ".SF NS Mono",
@@ -126,21 +130,17 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
         :return: the renderer
         """
-        renderer: RendererBase | None = self.ax.figure.canvas.get_renderer()
-
-        if renderer is not None:
-            return renderer
-
         canvas: FigureCanvasBase = self.ax.figure.canvas
-        try:
-            # noinspection PyUnresolvedReferences
-            canvas_get_renderer: Callable[[], RendererBase] = canvas.get_renderer
-        except AttributeError:
+        # only some canvas types, e.g. the Agg canvas, provide a renderer
+        canvas_get_renderer: Callable[[], RendererBase] | None = getattr(
+            canvas, "get_renderer", None
+        )
+        if canvas_get_renderer is None:
             msg = (
                 "get_renderer() is not supported "
                 f"for canvas type {type(canvas).__name__}"
             )
-            raise TypeError(msg) from None
+            raise TypeError(msg)
         return canvas_get_renderer()
 
     def start_drawing(self, *, title: str, **kwargs: Any) -> None:
@@ -168,30 +168,28 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
 
         bg_color = self.colors.background
 
-        # set the figure background color
-        try:
-            # does the axes' background color conflict with the figure background color?
-            # SLF001: the background color is stored as a private attribute on the
-            # matplotlib figure, which has no other way of holding it
-            if ax.figure.__pytools_viz_background != bg_color:  # noqa: SLF001
-                log.warning(
-                    "subplots have conflicting color schemes; setting background color "
-                    'according to color scheme %r of chart "%s"',
-                    self.colors,
-                    title,
-                )
-        except AttributeError:
-            pass
+        # set the figure background color; the background color of the color scheme
+        # is stored as a private attribute on the matplotlib figure, which has no
+        # other way of holding it
+        figure = ax.figure
+        figure_bg_color = getattr(figure, MatplotStyle._ATTR_FIGURE_BACKGROUND, None)
+        # does the axes' background color conflict with the figure background color?
+        if figure_bg_color is not None and figure_bg_color != bg_color:
+            log.warning(
+                "subplots have conflicting color schemes; setting background color "
+                'according to color scheme %r of chart "%s"',
+                self.colors,
+                title,
+            )
 
-        ax.figure.set_facecolor(bg_color)
-        # see the comment above: the background is stored on the figure
-        ax.figure.__pytools_viz_background = bg_color  # noqa: SLF001
+        figure.set_facecolor(bg_color)
+        setattr(figure, MatplotStyle._ATTR_FIGURE_BACKGROUND, bg_color)
 
     def finalize_drawing(self, **kwargs: Any) -> None:
         """See superclass."""
         try:
             # set legend color
-            legend: Legend = self.ax.get_legend()
+            legend: Legend | None = self.ax.get_legend()
 
             if legend:
                 patch = legend.legendPatch
@@ -258,7 +256,7 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
         ax: Axes | None = None,
         colors: MatplotColorScheme | None = None,
         font_family: str | Iterable[str] | None = None,
-        colormap_normalize: Normalize = None,
+        colormap_normalize: Normalize | None = None,
         colorbar_major_formatter: Formatter | None = None,
         colorbar_minor_formatter: Formatter | None = None,
     ) -> None:
