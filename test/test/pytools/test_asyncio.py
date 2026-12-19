@@ -108,7 +108,8 @@ async def _slow_tracked(
         yield name
         await asyncio.sleep(30)
         yield f"{name} late"
-    except asyncio.CancelledError:
+    except (asyncio.CancelledError, GeneratorExit):
+        # cancelled while running, or closed while suspended at a yield
         cancelled.append(name)
         raise
 
@@ -175,7 +176,7 @@ def test_async_flatten_multiple_exceptions() -> None:
 
 def test_async_flatten_abandoned() -> None:
     """
-    Test that abandoning the iterator early cancels the nested iterators.
+    Test that abandoning the iterator early cancels or closes the nested iterators.
     """
     started: list[str] = []
     cancelled: list[str] = []
@@ -196,6 +197,9 @@ def test_async_flatten_abandoned() -> None:
         await flat.aclose()
         await asyncio.sleep(0)
         assert asyncio.all_tasks() == {asyncio.current_task()}
+        # nested iterators suspended at a yield are closed right away, not only when
+        # the event loop shuts down
+        assert sorted(cancelled) == sorted(started)
 
     asyncio.run(_run())
     assert sorted(cancelled) == sorted(started)
@@ -265,11 +269,11 @@ def test_async_flatten_max_ahead(max_ahead: int) -> None:
                     # a slow consumer: give the nested iterators time to run ahead
                     await asyncio.sleep(0.05)
                     for name in names:
-                        # max_ahead elements wait in the buffer, and the nested
-                        # iterator holds one more while it is suspended
-                        assert (
-                            produced[name] - _taken(collected, name) == max_ahead + 1
-                        ), name
+                        # exactly max_ahead elements wait in the buffer, and the
+                        # nested iterator is suspended before producing the next one
+                        assert produced[name] - _taken(collected, name) == max_ahead, (
+                            name
+                        )
 
     asyncio.run(_run())
     assert sorted(collected) == sorted((name, i) for name in names for i in range(50))
@@ -334,7 +338,9 @@ def test_async_flatten_abandoned_while_suspended() -> None:
             assert asyncio.all_tasks() == {asyncio.current_task()}
 
     asyncio.run(_run())
-    assert all(1 <= n <= 3 for n in produced.values()), produced
+    # max_ahead=1: one element per nested iterator, plus one more for the nested
+    # iterator whose first element the consumer took
+    assert sorted(produced.values()) == [1, 1, 2], produced
 
 
 def test_async_flatten_exception_while_suspended() -> None:
@@ -376,12 +382,12 @@ def test_async_flatten_exception_while_suspended() -> None:
         asyncio.run(_run())
     assert exc_info.group_contains(ValueError, match=r"^nested iterator failed$")
     # all elements in the buffer are returned: max_ahead per nested iterator, plus
-    # the first element, which made room for one more of its nested iterator
-    assert len(collected) == 2 * max_ahead + 1
+    # the first element, whose nested iterator then produced one more
+    first_name = collected[0][0]
     for name in ("a", "b"):
         indices = [i for source, i in collected if source == name]
-        assert indices == list(range(len(indices)))
-        assert max_ahead <= len(indices) <= max_ahead + 1
+        assert indices == list(range(max_ahead + (name == first_name)))
+    assert len(collected) == 2 * max_ahead + 1
 
 
 #

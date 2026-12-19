@@ -96,11 +96,12 @@ async def async_flatten[T](
     and their elements are returned in the order they are produced.
 
     Each nested iterator may run at most ``max_ahead`` elements ahead of the consumer:
-    at most ``max_ahead`` of its elements wait to be requested by the consumer, and
-    while it waits for one of them to be requested, the nested iterator is suspended,
-    holding at most one more element that it has already produced. The limit applies
-    to each nested iterator separately, so the elements waiting to be requested grow
-    with the number of active nested iterators, but not with their length.
+    at most ``max_ahead`` of its elements have been produced but not yet requested by
+    the consumer. Once this limit is reached, the nested iterator is suspended before
+    producing its next element, until the consumer requests one of its elements. The
+    limit applies to each nested iterator separately, so the elements waiting to be
+    requested grow with the number of active nested iterators, but not with their
+    length.
 
     With the default of ``1``, every nested iterator keeps producing its next element
     while the consumer processes the elements of other nested iterators, so the nested
@@ -115,7 +116,8 @@ async def async_flatten[T](
     cancelled, and the elements produced so far are returned before the exception is
     propagated as an :class:`ExceptionGroup`, which contains all exceptions raised
     (see :func:`.arun` and :func:`.unpack_exception_group`). If the consumer abandons
-    the returned iterator early, all nested iterators are cancelled as well.
+    the returned iterator early, all nested iterators are cancelled as well, and
+    nested iterators suspended at a ``yield`` are closed.
 
     :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
     :param max_ahead: the maximum number of elements per nested iterator that may
@@ -130,7 +132,7 @@ async def async_flatten[T](
 
     # the queue is unbounded, so that putting the end marker never blocks; the number
     # of elements per nested iterator is limited by the semaphore of the iterator,
-    # which is passed along with each element
+    # which is passed along with each element, so that the consumer can release it
     queue: Queue[tuple[object, asyncio.Semaphore | None]] = asyncio.Queue()
 
     # start a new producer task to process the nested iterators
@@ -176,11 +178,30 @@ async def _flatten_producer[T](
         # each nested iterator has its own semaphore, which the consumer releases
         # when it takes an element of this iterator from the queue
         semaphore = asyncio.Semaphore(max_ahead) if max_ahead else None
-        async for value in async_iter:
-            if semaphore is not None:
-                # wait until fewer than max_ahead elements of this iterator are queued
-                await semaphore.acquire()
-            queue.put_nowait((value, semaphore))
+        iterator = aiter(async_iter)
+        try:
+            while True:
+                if semaphore is not None:
+                    # wait until fewer than max_ahead elements of this iterator have
+                    # been produced but not yet taken by the consumer, before
+                    # producing the next one
+                    await semaphore.acquire()
+                try:
+                    value = await anext(iterator)
+                except StopAsyncIteration:
+                    # the permit acquired for the missing element need not be
+                    # released: the semaphore belongs to this iterator, and nothing
+                    # waits for it
+                    return
+                queue.put_nowait((value, semaphore))
+        except BaseException:
+            # we were cancelled, or the iterator failed: close the iterator if it is
+            # suspended at a yield (e.g., while we waited for the semaphore), instead
+            # of leaving it to the garbage collector
+            aclose = getattr(iterator, "aclose", None)
+            if aclose is not None:
+                await aclose()
+            raise
 
     try:
         # run the nested iterators concurrently; if one fails, the task group
