@@ -16,7 +16,7 @@ import subprocess
 import sys
 from abc import ABCMeta, abstractmethod
 from collections import defaultdict
-from glob import glob
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from weakref import ReferenceType
 
@@ -26,9 +26,9 @@ from packaging import version as pkg_version
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-DIR_SPHINX_ROOT = os.path.dirname(os.path.dirname(__file__))
-if os.path.basename(DIR_SPHINX_ROOT) != "sphinx":
-    msg = f"Sphinx root dir {DIR_SPHINX_ROOT!r} must be named 'sphinx'"
+DIR_SPHINX_ROOT = Path(__file__).parent.parent
+if DIR_SPHINX_ROOT.name != "sphinx":
+    msg = f"Sphinx root dir '{DIR_SPHINX_ROOT}' must be named 'sphinx'"
     raise RuntimeError(msg)
 
 # Sphinx commands
@@ -36,36 +36,32 @@ CMD_SPHINX_BUILD = "sphinx-build"
 CMD_SPHINX_AUTOGEN = "sphinx-autogen"
 
 # File paths
-DIR_SPHINX_BASE = os.path.dirname(os.path.realpath(__file__))
-DIR_REPO_ROOT = os.path.dirname(DIR_SPHINX_ROOT)
-DIR_REPO_PARENT = os.path.dirname(DIR_REPO_ROOT)
-DIR_PACKAGE_SRC = os.path.join(DIR_REPO_ROOT, "src")
+DIR_SPHINX_BASE = Path(__file__).resolve().parent
+DIR_REPO_ROOT = DIR_SPHINX_ROOT.parent
+DIR_REPO_PARENT = DIR_REPO_ROOT.parent
+DIR_PACKAGE_SRC = DIR_REPO_ROOT / "src"
 # get all subdirectories of DIR_PACKAGE_SRC
-PACKAGE_NAMES = [
-    package
-    for package in os.listdir(DIR_PACKAGE_SRC)
-    if os.path.isdir(os.path.join(DIR_PACKAGE_SRC, package))
-]
+PACKAGE_NAMES = [path.name for path in DIR_PACKAGE_SRC.iterdir() if path.is_dir()]
 if len(PACKAGE_NAMES) != 1:
     msg = f"only one package per Sphinx build is supported, but found: {PACKAGE_NAMES}"
     raise RuntimeError(msg)
 PROJECT_NAME = PACKAGE_NAMES[0]
-DIR_DOCS = os.path.join(DIR_REPO_ROOT, "docs")
-DIR_DOCS_VERSION = os.path.join(DIR_DOCS, "docs-version")
-DIR_SPHINX_SOURCE = os.path.join(DIR_SPHINX_ROOT, "source")
-DIR_SPHINX_AUX = os.path.join(DIR_SPHINX_ROOT, "auxiliary")
-DIR_SPHINX_API_GENERATED = os.path.join(DIR_SPHINX_SOURCE, "apidoc")
-DIR_SPHINX_GENERATED = os.path.join(DIR_SPHINX_SOURCE, "_generated")
-DIR_SPHINX_BUILD = os.path.join(DIR_SPHINX_ROOT, "build")
-DIR_SPHINX_BUILD_DOCS_VERSION = os.path.join(DIR_SPHINX_BUILD, "docs-version")
-DIR_SPHINX_BUILD_HTML = os.path.join(DIR_SPHINX_BUILD, "html")
-DIR_SPHINX_TEMPLATES = os.path.join(DIR_SPHINX_ROOT, "base", "_templates")
-DIR_SPHINX_TUTORIAL = os.path.join(DIR_SPHINX_SOURCE, "tutorial")
-DIR_PACKAGE_ROOT = os.path.abspath(os.path.join(DIR_REPO_ROOT, "src", PROJECT_NAME))
+DIR_DOCS = DIR_REPO_ROOT / "docs"
+DIR_DOCS_VERSION = DIR_DOCS / "docs-version"
+DIR_SPHINX_SOURCE = DIR_SPHINX_ROOT / "source"
+DIR_SPHINX_AUX = DIR_SPHINX_ROOT / "auxiliary"
+DIR_SPHINX_API_GENERATED = DIR_SPHINX_SOURCE / "apidoc"
+DIR_SPHINX_GENERATED = DIR_SPHINX_SOURCE / "_generated"
+DIR_SPHINX_BUILD = DIR_SPHINX_ROOT / "build"
+DIR_SPHINX_BUILD_DOCS_VERSION = DIR_SPHINX_BUILD / "docs-version"
+DIR_SPHINX_BUILD_HTML = DIR_SPHINX_BUILD / "html"
+DIR_SPHINX_TEMPLATES = DIR_SPHINX_ROOT / "base" / "_templates"
+DIR_SPHINX_TUTORIAL = DIR_SPHINX_SOURCE / "tutorial"
+DIR_PACKAGE_ROOT = (DIR_PACKAGE_SRC / PROJECT_NAME).absolute()
 
-FILE_AUTOSUMMARY_TEMPLATE = os.path.join(DIR_SPHINX_GENERATED, "autosummary.rst_")
-FILE_JS_VERSIONS_RELATIVE = os.path.join("_static", "js", "versions.js")
-FILE_JS_VERSIONS = os.path.join(DIR_SPHINX_BASE, FILE_JS_VERSIONS_RELATIVE)
+FILE_AUTOSUMMARY_TEMPLATE = DIR_SPHINX_GENERATED / "autosummary.rst_"
+FILE_JS_VERSIONS_RELATIVE = Path("_static", "js", "versions.js")
+FILE_JS_VERSIONS = DIR_SPHINX_BASE / FILE_JS_VERSIONS_RELATIVE
 
 # Environment variables
 # noinspection SpellCheckingInspection
@@ -205,12 +201,9 @@ class Clean(Command):
         return ()
 
     def _run(self) -> None:
-        if os.path.exists(DIR_SPHINX_BUILD):
-            shutil.rmtree(path=DIR_SPHINX_BUILD)
-        if os.path.exists(DIR_SPHINX_API_GENERATED):
-            shutil.rmtree(path=DIR_SPHINX_API_GENERATED)
-        if os.path.exists(DIR_SPHINX_GENERATED):
-            shutil.rmtree(path=DIR_SPHINX_GENERATED)
+        for path in (DIR_SPHINX_BUILD, DIR_SPHINX_API_GENERATED, DIR_SPHINX_GENERATED):
+            if path.exists():
+                shutil.rmtree(path=path)
 
 
 class ApiDoc(Command):
@@ -237,7 +230,7 @@ class ApiDoc(Command):
 
     def _run(self) -> None:
         packages = [
-            package for package in os.listdir(DIR_PACKAGE_SRC) if package[:1].isalnum()
+            path.name for path in DIR_PACKAGE_SRC.iterdir() if path.name[:1].isalnum()
         ]
         log(f"Generating api documentation for {', '.join(packages)}")
 
@@ -251,9 +244,8 @@ class ApiDoc(Command):
    {package_lines}
 """
 
-        os.makedirs(os.path.dirname(FILE_AUTOSUMMARY_TEMPLATE), exist_ok=True)
-        with open(FILE_AUTOSUMMARY_TEMPLATE, "w") as f:
-            f.writelines(autosummary_rst)
+        FILE_AUTOSUMMARY_TEMPLATE.parent.mkdir(parents=True, exist_ok=True)
+        FILE_AUTOSUMMARY_TEMPLATE.write_text(autosummary_rst)
         # the command and its arguments are our own constants, not external input
         subprocess.run(  # noqa: S603
             args=[
@@ -297,11 +289,10 @@ class GettingStartedDoc(Command):
     def _run(self) -> None:
 
         # make dir if it does not exist
-        os.makedirs(DIR_SPHINX_GENERATED, exist_ok=True)
+        DIR_SPHINX_GENERATED.mkdir(parents=True, exist_ok=True)
 
-        # open the rst readme file
-        with open(os.path.join(DIR_REPO_ROOT, "README.rst")) as file:
-            readme_data = file.read()
+        # read the rst readme file
+        readme_data = (DIR_REPO_ROOT / "README.rst").read_text()
 
         # modify links (step back needed as build will add subdirectory to paths)
         readme_data = readme_data.replace("sphinx/source/", "/")
@@ -309,24 +300,19 @@ class GettingStartedDoc(Command):
             r"\.\. Begin-Badges.*?\.\. End-Badges", "", readme_data, flags=re.DOTALL
         )
 
-        with open(os.path.join(DIR_SPHINX_GENERATED, "release_notes.rst"), "w") as dst:
-            dst.write(".. _release-notes:\n\n")
-            with open(os.path.join(DIR_REPO_ROOT, "RELEASE_NOTES.rst")) as src:
-                dst.write(src.read())
+        (DIR_SPHINX_GENERATED / "release_notes.rst").write_text(
+            ".. _release-notes:\n\n" + (DIR_REPO_ROOT / "RELEASE_NOTES.rst").read_text()
+        )
 
         # create a new getting_started.rst that combines the header from templates and
         # adds an include for the README
-        with open(
-            os.path.join(DIR_SPHINX_TEMPLATES, "getting-started-header.rst")
-        ) as file:
-            template_data = file.read()
+        template_data = (
+            DIR_SPHINX_TEMPLATES / "getting-started-header.rst"
+        ).read_text()
 
-        with open(
-            os.path.join(DIR_SPHINX_GENERATED, "getting_started.rst"),
-            "w",
-        ) as file:
-            file.writelines(template_data)
-            file.writelines(readme_data)
+        (DIR_SPHINX_GENERATED / "getting_started.rst").write_text(
+            template_data + readme_data
+        )
 
 
 class FetchPkgVersions(Command):
@@ -365,10 +351,9 @@ class FetchPkgVersions(Command):
             f"const DOCS_VERSIONS = {json.dumps(version_data, indent=4)}"
         )
 
-        with open(FILE_JS_VERSIONS, "w") as f:
-            f.write(version_data_as_js)
+        FILE_JS_VERSIONS.write_text(version_data_as_js)
 
-        log(f"Version data written to: {FILE_JS_VERSIONS!r}")
+        log(f"Version data written to: '{FILE_JS_VERSIONS}'")
 
 
 class PrepareDocsDeployment(Command):
@@ -413,19 +398,18 @@ class PrepareDocsDeployment(Command):
 
     @staticmethod
     def _copy_new_documentation() -> None:
-        dir_docs_current_version = os.path.join(
-            DIR_DOCS_VERSION,
-            version_string_to_url(PACKAGE_VERSION),
+        dir_docs_current_version = DIR_DOCS_VERSION / version_string_to_url(
+            PACKAGE_VERSION
         )
 
         log(
-            f"Copying new documentation from {DIR_SPHINX_BUILD_HTML!r} "
-            f"to documentation version history at {dir_docs_current_version!r}"
+            f"Copying new documentation from '{DIR_SPHINX_BUILD_HTML}' "
+            f"to documentation version history at '{dir_docs_current_version}'"
         )
 
-        os.makedirs(DIR_DOCS_VERSION, exist_ok=True)
+        DIR_DOCS_VERSION.mkdir(parents=True, exist_ok=True)
 
-        if os.path.exists(dir_docs_current_version):
+        if dir_docs_current_version.exists():
             # remove a previous version of the same documentation if it exists
             shutil.rmtree(dir_docs_current_version)
 
@@ -436,18 +420,22 @@ class PrepareDocsDeployment(Command):
     def _update_historic_docs() -> None:
         # Replace all docs version lists with the most up-to-date to have all versions
         # accessible also from older versions
-        new_versions_js = os.path.join(
-            DIR_DOCS_VERSION,
-            version_string_to_url(PACKAGE_VERSION),
-            FILE_JS_VERSIONS_RELATIVE,
+        new_versions_js = (
+            DIR_DOCS_VERSION
+            / version_string_to_url(PACKAGE_VERSION)
+            / FILE_JS_VERSIONS_RELATIVE
         )
 
-        for d in glob(os.path.join(DIR_DOCS_VERSION, "*")):
-            old_versions_js = os.path.join(d, FILE_JS_VERSIONS_RELATIVE)
+        for d in DIR_DOCS_VERSION.iterdir():
+            # skip files and hidden entries such as .DS_Store, which glob.glob()
+            # used to skip and Path.glob() does not
+            if not d.is_dir() or d.name.startswith("."):
+                continue
+            old_versions_js = d / FILE_JS_VERSIONS_RELATIVE
             if old_versions_js != new_versions_js:
                 log(
                     "Copying 'versions.js' file from "
-                    f"{new_versions_js!r} to {old_versions_js!r}"
+                    f"'{new_versions_js}' to '{old_versions_js}'"
                 )
                 shutil.copyfile(src=new_versions_js, dst=old_versions_js)
 
@@ -455,13 +443,13 @@ class PrepareDocsDeployment(Command):
     def _copy_latest_to_docs_root() -> None:
         # copy the latest version to root
 
-        dir_latest_version = os.path.join(
-            DIR_DOCS_VERSION, version_string_to_url(get_versions().latest_version)
+        dir_latest_version = DIR_DOCS_VERSION / version_string_to_url(
+            get_versions().latest_version
         )
 
         log(
-            f"Copying latest documentation from {dir_latest_version!r} "
-            f"to documentation root at {DIR_DOCS!r}"
+            f"Copying latest documentation from '{dir_latest_version}' "
+            f"to documentation root at '{DIR_DOCS}'"
         )
 
         shutil.copytree(src=dir_latest_version, dst=DIR_DOCS, dirs_exist_ok=True)
@@ -469,16 +457,16 @@ class PrepareDocsDeployment(Command):
     @staticmethod
     def _tidy_up_docs_root() -> None:
         # remove .buildinfo which interferes with GitHub Pages build
-        file_build_info = os.path.join(DIR_DOCS, ".buildinfo")
-        if os.path.exists(file_build_info):
-            log(f"Removing file {file_build_info!r}")
-            os.remove(file_build_info)
+        file_build_info = DIR_DOCS / ".buildinfo"
+        if file_build_info.exists():
+            log(f"Removing file '{file_build_info}'")
+            file_build_info.unlink()
 
         # create empty file to signal that no GitHub auto-rendering is required
         # noinspection SpellCheckingInspection
-        file_no_jekyll = os.path.join(DIR_DOCS, ".nojekyll")
-        log(f"Creating empty file {file_no_jekyll!r}")
-        open(file_no_jekyll, "a").close()
+        file_no_jekyll = DIR_DOCS / ".nojekyll"
+        log(f"Creating empty file '{file_no_jekyll}'")
+        file_no_jekyll.touch()
 
 
 class Html(Command):
@@ -509,7 +497,7 @@ class Html(Command):
 
         check_sphinx_version()
 
-        os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
+        DIR_SPHINX_BUILD.mkdir(parents=True, exist_ok=True)
 
         # the command and its arguments are our own constants, not external input
         subprocess.run(  # noqa: S603
@@ -581,7 +569,7 @@ def get_versions() -> Versions:
 
     :return: the released versions
     """
-    os.makedirs(DIR_SPHINX_BUILD, exist_ok=True)
+    DIR_SPHINX_BUILD.mkdir(parents=True, exist_ok=True)
     start_from_version_tag: pkg_version.Version = pkg_version.Version("1.0")
 
     version_tags: Iterable[pkg_version.Version] = (
@@ -639,7 +627,7 @@ def make() -> None:
         sys.exit(1)
 
     # set up the Python path
-    module_paths = [os.path.abspath(os.path.join(DIR_REPO_ROOT, "src"))]
+    module_paths = [str(DIR_PACKAGE_SRC.absolute())]
     if ENV_PYTHON_PATH in os.environ:
         module_paths.append(os.environ[ENV_PYTHON_PATH])
     os.environ[ENV_PYTHON_PATH] = os.pathsep.join(module_paths)

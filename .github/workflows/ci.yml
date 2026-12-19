@@ -16,6 +16,13 @@ on:
   schedule:
     - cron: "0 2 * * 1-5"
   workflow_dispatch:
+    inputs:
+      redeploy-docs:
+        description: >-
+          Re-deploy the documentation of the current release (3.1.x only; refused if
+          the package changed since the release tag)
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -35,3 +42,5 @@ jobs:
       baseline-branch: 3.1.x
       # publish releases for release tags, from the "pypi" environment (PyPI token)
       publish: true
+      # manual runs only: re-deploy the documentation of the current release
+      redeploy-docs: ${{ github.event_name == 'workflow_dispatch' && inputs.redeploy-docs }}
