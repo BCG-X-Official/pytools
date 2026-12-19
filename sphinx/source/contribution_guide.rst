@@ -457,7 +457,9 @@ The calling workflow runs on
   ``3.[1-9]*`` or ``[4-9]*``: exactly the tags that only admins can create (see the
   tag ruleset under *Repository settings*),
 - a nightly schedule on weekdays, and
-- manual runs (``workflow_dispatch``).
+- manual runs (``workflow_dispatch``), optionally with the option ``redeploy-docs``
+  to re-deploy the documentation of the current release (see
+  *Re-deploying the documentation of a release* below).
 
 GitHub runs scheduled workflows, and offers manual runs, only for the default branch
 of the repository. This is why ``3.1.x`` must be the default branch (see
@@ -525,8 +527,18 @@ the code that runs next to the PyPI token; Dependabot proposes updates of the pi
     The job can be re-run after a failure: ``uv publish`` skips the files that are
     already on PyPI, and an existing release only gets the artifacts attached again.
 
+``redeploy-check``
+    Only for a manual run with the ``redeploy-docs`` input set to ``true``. Checks that
+    the run is for the baseline branch, that the package version (as in
+    ``pyproject.toml`` and ``__version__``) has a release tag on the baseline branch
+    and a GitHub release, and that the package is unchanged since that tag: ``src/``,
+    and the tables ``[project]``, ``[build-system]`` and ``[tool.uv]`` of
+    ``pyproject.toml``. Its output, the version, is used by ``deploy-docs``.
+
 ``deploy-docs``
-    Only after ``publish``. Merges the ``docs-html`` artifact with the
+    Only after a successful ``publish`` (release tags, if the ``publish`` input is
+    ``true``), or after a successful ``redeploy-check`` (manual re-deployment), and
+    only if ``docs`` succeeded. Merges the ``docs-html`` artifact with the
     ``github-pages`` branch as it is at that time, not as it was when the
     documentation was built: ``publish`` may have waited for approval, and other
     releases (e.g., of older branches) may have pushed their documentation in the
@@ -535,8 +547,9 @@ the code that runs next to the PyPI token; Dependabot proposes updates of the pi
     since, the push fails instead of overwriting the change; re-run the job then.
 
 Only ``publish`` and ``deploy-docs`` have write access to the repository
-(``contents: write``); all other jobs have read access only. ``publish`` and
-``deploy-docs`` never run for pull requests or branch builds.
+(``contents: write``); all other jobs have read access only. ``publish`` never runs
+for pull requests or branch builds, and ``deploy-docs`` only for a manual
+re-deployment from the baseline branch.
 
 Interface of the reusable workflow
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -556,7 +569,15 @@ Inputs:
 
 ``publish`` (default: ``false``)
     Whether to publish releases. As long as this is ``false``, a release tag runs all
-    jobs except ``publish`` and ``deploy-docs``.
+    jobs except ``publish`` and ``deploy-docs``: the documentation of a release is only
+    deployed together with the release, never on its own, so that the documentation
+    on GitHub Pages always belongs to a published package.
+
+``redeploy-docs`` (default: ``false``)
+    Whether to re-deploy the documentation of the current release, without publishing
+    anything (see *Re-deploying the documentation of a release*). It only has an effect
+    in manual runs (``workflow_dispatch``); the calling workflow passes it on from an
+    input of its own manual runs.
 
 ``pypi-environment`` (default: ``pypi``)
     The GitHub environment of the ``publish`` job.
@@ -657,5 +678,39 @@ The release process has the following key steps:
   done. If the uploaded package itself is broken, the version cannot be reused: fix
   the problem in a PR and release a new version.
 - Remove any test versions from PyPI test.
+
+Re-deploying the documentation of a release
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Errors in the documentation that are not part of the package can be fixed after a
+release, without a new release. Such fixes leave ``src/`` and the tables ``[project]``,
+``[build-system]`` and ``[tool.uv]`` of ``pyproject.toml`` unchanged, e.g.,
+
+- the pages in ``sphinx/source`` (including the tutorials and this guide) and
+  ``RELEASE_NOTES.rst``,
+- the shared Sphinx build in ``sphinx/base`` (configuration, templates, styles,
+  ``intersphinx_mapping``),
+- the notebooks, and
+- the dependencies of the ``docs`` dependency group, e.g., an update of Sphinx or of
+  the theme that fixes the rendering.
+
+Fixes of docstrings, and of the Sphinx extensions in ``pytools.sphinx``, change the
+package, and the documentation must always describe the package as released: they are
+published with the next release, e.g., a patch release.
+
+To re-deploy the documentation:
+
+#. Merge the fix into the baseline branch with a PR, as usual. The baseline branch keeps
+   the version of the last release until the next release PR changes it.
+#. Run the CI workflow manually on the baseline branch (Actions > CI > Run workflow),
+   with the option ``redeploy-docs``, or with
+   ``gh workflow run ci.yml --ref 3.1.x -f redeploy-docs=true``.
+
+``redeploy-check`` refuses to deploy if the version has no release tag or no GitHub
+release, or if ``src/`` or one of these tables of ``pyproject.toml`` changed since
+the release tag, e.g., because other changes were merged for the next release. Then
+the documentation fix has to wait for the next release. ``deploy-docs`` replaces the documentation of that
+version on GitHub Pages, and the commit message on ``github-pages`` names the version
+and the commit it was built from.
 
 The baseline branch keeps the released version until the next release PR changes it.
