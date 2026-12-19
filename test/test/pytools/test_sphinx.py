@@ -14,6 +14,7 @@ from types import FunctionType, MethodType, ModuleType
 from typing import Any, ForwardRef, Protocol, TypeVar, cast
 
 import pytest
+import typing_inspect
 
 from .all_fixtures.valid import Pair
 from pytools.repr import JsonLike
@@ -25,9 +26,12 @@ from pytools.sphinx.util import (
     TrackCurrentClass,
 )
 from pytools.sphinx.util._util import (
+    _class_type_parameters,
     _copy_generic_type_with_arguments,
     _format_alias_definition,
     _format_type_parameters,
+    _generic_class_origin,
+    _get_generic_bases,
     _substitute_generic_type_arguments,
 )
 from pytools.viz import Drawer
@@ -1083,3 +1087,219 @@ def test_generic_types_field() -> None:
         "**P",
     ]
     assert add_inheritance._get_generics(Classic) == ["S"]  # noqa: SLF001
+
+
+#
+# Helpers that replaced typing_inspect in the Sphinx extensions
+#
+
+_S = TypeVar("_S")
+
+
+class _Pep695[X, Y]:
+    """
+    Generic class declared with a type parameter list.
+    """
+
+
+class _Classic(typing.Generic[_S]):
+    """
+    Generic class declared with a classic type variable.
+    """
+
+
+class _Plain:
+    """
+    Non-generic class.
+    """
+
+
+class _Partial[Z](_Pep695[int, Z]):
+    """
+    Partially specialised subclass of a generic class.
+    """
+
+
+class _Bound(_Partial[str]):
+    """
+    Subclass that binds all type parameters.
+    """
+
+
+class _BoundPlain(_Bound, _Plain):
+    """
+    Subclass of a generic subclass without generic bases of its own.
+    """
+
+
+type _ListAlias[V] = list[V]
+
+# type expressions with the class returned by _generic_class_origin, or None
+_GENERIC_CLASS_ORIGINS: dict[str, tuple[object, type[Any] | None]] = {
+    # generic classes are not aliases
+    "pep695": (_Pep695, None),
+    "classic": (_Classic, None),
+    "partial": (_Partial, None),
+    "plain": (_Plain, None),
+    "int": (int, None),
+    "list": (list, None),
+    # aliases of user, builtin and collections.abc classes
+    "pep695_alias": (_Pep695[int, str], _Pep695),
+    "classic_alias": (_Classic[int], _Classic),
+    "partial_alias": (_Partial[int], _Partial),
+    "list_alias": (list[int], list),
+    "dict_alias": (dict[str, int], dict),
+    "mapping_alias": (collections.abc.Mapping[str, int], collections.abc.Mapping),
+    "typing_mapping_alias": (typing.Mapping[str, int], collections.abc.Mapping),
+    "typing_list": (typing.List, list),  # noqa: UP006
+    "type_alias": (type[int], type),
+    "generic_alias": (typing.Generic[_S], typing.Generic),  # type: ignore[index]
+    # excluded special forms
+    "tuple_alias": (tuple[int, ...], None),
+    "typing_tuple_alias": (typing.Tuple[int], None),  # noqa: UP006
+    "union": (int | str, None),
+    "typing_union": (typing.Union[int, str], None),  # noqa: UP007
+    "optional": (typing.Optional[int], None),  # noqa: UP045
+    "callable_alias": (collections.abc.Callable[[int], str], None),
+    "typing_callable_alias": (typing.Callable[[int], str], None),
+    "callable": (collections.abc.Callable, None),
+    # special forms whose origin is not a class
+    "literal": (typing.Literal[1], None),
+    "annotated": (typing.Annotated[int, "x"], None),
+    "class_var": (typing.ClassVar[int], None),
+    "type_alias_type": (_ListAlias, None),
+    "type_alias_type_alias": (_ListAlias[int], None),
+}
+
+# special forms for which typing_inspect.is_generic_type() is true, but whose origin
+# is not a class: typing_inspect returned the special form, e.g., typing.Literal, which
+# ResolveTypeVariables then treated as a generic class, and failed when looking up its
+# generic bases; _generic_class_origin does not count them as aliases of a class
+_NON_CLASS_ORIGINS = {"literal", "annotated", "type_alias_type_alias"}
+
+
+@pytest.mark.parametrize(
+    ("type_expression", "expected"),
+    list(_GENERIC_CLASS_ORIGINS.values()),
+    ids=list(_GENERIC_CLASS_ORIGINS),
+)
+def test_generic_class_origin(type_expression: object, expected: type | None) -> None:
+    """
+    Test that the class of a generic alias of a class is determined.
+    """
+    assert _generic_class_origin(type_expression) is expected
+
+
+@pytest.mark.parametrize(
+    ("name", "type_expression"),
+    [(name, tp) for name, (tp, _) in _GENERIC_CLASS_ORIGINS.items()],
+    ids=list(_GENERIC_CLASS_ORIGINS),
+)
+def test_generic_class_origin_typing_inspect(
+    name: str, type_expression: object
+) -> None:
+    """
+    Test that _generic_class_origin agrees with the typing_inspect code it replaced.
+    """
+    previous = (
+        typing.get_origin(type_expression)
+        if typing_inspect.is_generic_type(type_expression)
+        else None
+    )
+    if name in _NON_CLASS_ORIGINS:
+        # an intended difference; see _NON_CLASS_ORIGINS
+        assert previous is not None
+        assert not isinstance(previous, type)
+        assert _generic_class_origin(type_expression) is None
+    else:
+        assert _generic_class_origin(type_expression) is previous
+
+
+_CLASS_TYPE_PARAMETERS: dict[str, tuple[type[Any], tuple[object, ...]]] = {
+    "generic": (typing.Generic, ()),
+    "pep695": (_Pep695, _Pep695.__type_params__),
+    "classic": (_Classic, (_S,)),
+    "partial": (_Partial, _Partial.__type_params__),
+    "bound": (_Bound, ()),
+    "bound_plain": (_BoundPlain, ()),
+    "plain": (_Plain, ()),
+    "list": (list, ()),
+    "mapping": (collections.abc.Mapping, ()),
+    "protocol": (typing.Protocol, ()),
+}
+
+
+@pytest.mark.parametrize(
+    ("cls", "expected"),
+    list(_CLASS_TYPE_PARAMETERS.values()),
+    ids=list(_CLASS_TYPE_PARAMETERS),
+)
+def test_class_type_parameters(cls: type[Any], expected: tuple[object, ...]) -> None:
+    """
+    Test that the type parameters of a class are determined, and match typing_inspect.
+    """
+    assert _class_type_parameters(cls) == expected
+    assert _class_type_parameters(cls) == typing_inspect.get_parameters(cls)
+
+
+# typing.Generic, indexed with type parameters obtained at runtime
+_Generic: Any = typing.Generic
+_PEP695_PARAMS: tuple[Any, ...] = _Pep695.__type_params__
+_PARTIAL_PARAM: Any = _Partial.__type_params__[0]
+
+_GENERIC_BASES: dict[str, tuple[object, tuple[object, ...]]] = {
+    "pep695": (_Pep695, (_Generic[_PEP695_PARAMS],)),
+    "classic": (_Classic, (_Generic[_S],)),
+    "partial": (_Partial, (_Pep695[int, _PARTIAL_PARAM], _Generic[_PARTIAL_PARAM])),
+    "bound": (_Bound, (_Partial[str],)),
+    # a subclass without generic bases of its own: not the bases of its superclass
+    "bound_plain": (_BoundPlain, ()),
+    "plain": (_Plain, ()),
+    "int": (int, ()),
+    "list": (list, ()),
+}
+
+# generic aliases and other type expressions: the bases of the class of an alias, and
+# no bases for type expressions that are not aliases of a class
+_GENERIC_BASES_NON_CLASS: dict[str, tuple[object, tuple[object, ...]]] = {
+    "pep695_alias": (_Pep695[int, str], _GENERIC_BASES["pep695"][1]),
+    "partial_alias": (_Partial[int], _GENERIC_BASES["partial"][1]),
+    "list_alias": (list[int], ()),
+    "mapping_alias": (collections.abc.Mapping[str, int], ()),
+    "union": (int | str, ()),
+    "literal": (typing.Literal[1], ()),
+    "type_alias_type": (_ListAlias, ()),
+    "none": (None, ()),
+}
+
+
+@pytest.mark.parametrize(
+    ("tp", "expected"),
+    [*_GENERIC_BASES.values(), *_GENERIC_BASES_NON_CLASS.values()],
+    ids=[*_GENERIC_BASES, *_GENERIC_BASES_NON_CLASS],
+)
+def test_get_generic_bases(tp: type, expected: tuple[object, ...]) -> None:
+    """
+    Test that only the generic bases stated in the definition of a class are returned.
+    """
+    assert _get_generic_bases(tp) == expected
+
+
+@pytest.mark.parametrize(
+    "cls",
+    [cls for cls, _ in _GENERIC_BASES.values()],
+    ids=list(_GENERIC_BASES),
+)
+def test_get_generic_bases_typing_inspect(cls: type) -> None:
+    """
+    Test that _get_generic_bases agrees with the typing_inspect code it replaced.
+
+    The previous implementation failed with a :class:`TypeError` for type expressions
+    other than classes and builtin generic aliases, such as ``A[int]`` for a user
+    class; these are covered by :func:`test_get_generic_bases`.
+    """
+    bases = typing_inspect.get_generic_bases(cls)
+    previous = (
+        () if bases is typing_inspect.get_generic_bases(super(cls, cls)) else bases
+    )
+    assert _get_generic_bases(cls) == previous
