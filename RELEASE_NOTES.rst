@@ -59,11 +59,6 @@ now Python |nbsp| 3.12.
   instead of module-level :class:`~typing.TypeVar` objects and
   :class:`~typing.Generic`; the type variables are no longer attributes of the
   private modules that declared them
-- API: :func:`.update_forward_references` now
-  resolve references to the type parameters of classes and functions declared with
-  type parameter lists, including in the methods of such classes and in modules using
-  ``from __future__ import annotations``, where :func:`typing.get_type_hints` alone
-  cannot resolve them
 - BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py``, which is also
   used to build the documentation of *sklearndf* and *facet*, now requires
   *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
@@ -96,8 +91,7 @@ now Python |nbsp| 3.12.
   Sphinx configuration. Sphinx and *sphinx-autodoc-typehints* |nbsp| 3 resolve forward
   references on their own, and ``SkipIndirectImports`` never had an effect: it only
   confirmed members that autodoc had already decided to document. Remove their
-  ``connect`` calls from the Sphinx configuration of projects that still call them.
-  :func:`.update_forward_references` remains available
+  ``connect`` calls from the Sphinx configuration of projects that still call them
 - API: remove the Sphinx extensions ``pytools.sphinx.util.CollapseModulePathsInSignature``
   and ``pytools.sphinx.util.CollapseModulePathsInXRef``, and stop connecting them in the
   shared Sphinx configuration. They no longer had an effect: *sphinx-autodoc-typehints*
@@ -110,6 +104,11 @@ now Python |nbsp| 3.12.
   so that the documentation shows the default values of parameters as written in the
   source code, e.g., ``NotFittedError`` or ``np.int64``, instead of
   ``<class 'pytools.fit._fit.NotFittedError'>`` or ``<class 'numpy.int64'>``
+- API: remove function ``pytools.api.update_forward_references``, which resolved the
+  forward references in the annotations of a class or function. Nothing in *pytools*
+  needs it any more: forward references are no longer resolved at import time
+  (``AllTracker`` is gone), and the documentation build resolves annotations itself.
+  Use :func:`typing.get_type_hints` instead, which resolves annotations on demand
 - BUILD: the shared Sphinx build (``sphinx/base/make_base.py``) now runs
   ``sphinx-build`` with ``-W --keep-going``: all warnings are reported, and any warning
   fails the build. Projects that download ``sphinx/base`` must be free of Sphinx
@@ -138,13 +137,6 @@ now Python |nbsp| 3.12.
   warning; errors in the documented packages are still reported
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
-- FIX: :func:`.update_forward_references` now resolves only the annotations a class
-  declares itself, and keeps any that cannot be resolved in the class's module. It
-  previously copied the annotations of all base classes into the class, and failed
-  with a :class:`NameError` on annotations that Sphinx autodoc adds to a documented
-  class as source code strings taken from other modules, e.g., for inherited
-  attributes. This stopped the documentation build, e.g., at
-  ``DendrogramDrawer`` (Python |nbsp| 3.12) and ``Epsilon`` (Python |nbsp| 3.14)
 - FIX: the Sphinx extension no longer logs an error when it documents a function that
   is defined inside another function, such as an accessor of a property that
   :mod:`matplotlib` creates with a decorator; it previously tried to evaluate the
@@ -250,17 +242,14 @@ now Python |nbsp| 3.12.
   exported under a different name (constants and imports can be allowed by name),
   and reports all violations together. Annotations that cannot be resolved
   fail the documentation build, which now treats warnings as errors. Forward
-  references are no longer resolved at import time; :func:`.update_forward_references`
-  now also handles functions and methods (resolved in the namespace of their class,
-  including static and class methods and properties). Packages
+  references are no longer resolved at import time. Packages
   that use ``AllTracker``, including *sklearndf* |nbsp| 2.4 and *facet* |nbsp| 2.2
   and earlier, are not compatible with *pytools* |nbsp| 3.1
 - API: exported type aliases are now declared with the ``type`` statement; such aliases can be specialised if they
   are generic, are not expanded by :func:`typing.get_type_hints`, and are identified
   by their module and name, so the documentation refers to them by name even where
   they are imported under a different name. New function :func:`.is_type_alias_type`
-  recognises them. :func:`.update_forward_references` has a new parameter
-  ``keep_unresolved`` for names that should not be resolved
+  recognises them
 - API: new type alias :class:`.JsonLike` in :mod:`pytools.repr` for recursive
   JSON-like objects, declared with the ``type`` statement;
   :meth:`.HasDictRepr.to_dict` is now annotated as returning ``dict[str, JsonLike]``

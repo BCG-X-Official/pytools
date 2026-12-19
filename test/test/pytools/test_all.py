@@ -16,7 +16,6 @@ import pytest
 import pytools
 from .all_fixtures import invalid, valid
 from .all_fixtures.valid import (
-    Box,
     Holder,
     JsonLike,
     Later,
@@ -25,22 +24,17 @@ from .all_fixtures.valid import (
     first,
     make_later,
     swap,
-    unbox,
 )
 from pytools.api import (
     get_public_alias_name,
     get_public_aliases,
     is_type_alias_type,
-    update_forward_references,
     validate__all__declarations,
 )
 from pytools.sphinx.util._util import (
     _format_alias_definition,
     _substitute_generic_type_arguments,
 )
-
-if typing.TYPE_CHECKING:
-    from types import FunctionType
 
 VALID = valid.__name__
 INVALID = invalid.__name__
@@ -282,28 +276,6 @@ def test_future_annotations() -> None:
     assert hints == {"pair": Pair[int], "data": JsonLike, "return": Later}
 
 
-def test_future_annotations_type_parameters() -> None:
-    """
-    Test that lazily evaluated annotations resolve to declared type parameters.
-
-    The type parameters of a class with a type parameter list are neither global names
-    nor class attributes, so the annotations of its methods only resolve if the class's
-    type parameters are passed on to :func:`typing.get_type_hints`.
-    """
-    (t,) = Box.__type_params__
-    update_forward_references(Box)
-    assert Box.get.__annotations__ == {"return": t}
-    assert Box.__init__.__annotations__ == {"item": t, "return": type(None)}
-
-    (u,) = unbox.__type_params__
-    update_forward_references(cast("FunctionType", unbox))
-    hints = unbox.__annotations__
-    origin: object = get_origin(hints["box"])
-    assert origin is Box
-    assert get_args(hints["box"]) == (u,)
-    assert hints["return"] is u
-
-
 def test_type_alias_type_call() -> None:
     """
     Test that aliases created by calling ``typing.TypeAliasType`` are recognised, too.
@@ -342,57 +314,3 @@ def test_alias_substitution() -> None:
     (_, value) = get_args(substitute(dict[str, JsonLike]))
     assert value is JsonLike
     assert substitute(Pair[int]) == Pair[int]
-
-
-def test_forward_references_in_class_namespace() -> None:
-    """
-    Test that method annotations are resolved in the namespace of their class.
-
-    This applies to static methods resolved together with their class.
-    """
-    original = dict(vars(Holder)["nested"].__func__.__annotations__)
-    try:
-        update_forward_references(Holder)
-        assert Holder.nested.__annotations__["return"] is Holder.Nested
-    finally:
-        Holder.nested.__annotations__.clear()
-        Holder.nested.__annotations__.update(original)
-
-
-def test_forward_references_in_class_annotations() -> None:
-    """
-    Test that only the annotations a class declares itself are resolved.
-
-    The annotations of base classes and of the metaclass are not copied into the
-    annotations of the class, and annotations that cannot be resolved in the class's
-    module are kept as they are: Sphinx autodoc adds the annotations of inherited
-    attributes to the annotations of a documented class, as strings taken from the
-    source code of the base class's module.
-    """
-
-    class Meta(type):
-        # cannot be resolved in this module
-        ref: "UndefinedInThisModule[Meta]"  # type: ignore[name-defined] # noqa: F821
-
-    class WithMeta(metaclass=Meta):
-        pass
-
-    class Base:
-        x: "Holder"
-
-    class Sub(Base):
-        y: "Holder"
-        c: "typing.ClassVar[int]" = 0
-
-    # an inherited annotation, as added by Sphinx autodoc
-    Sub.__annotations__["z"] = "UndefinedInThisModule[int]"
-
-    update_forward_references(WithMeta)
-    assert "ref" not in vars(WithMeta).get("__annotations__", {})
-
-    update_forward_references(Sub)
-    assert Sub.__annotations__ == {
-        "y": Holder,
-        "c": typing.ClassVar[int],
-        "z": "UndefinedInThisModule[int]",
-    }

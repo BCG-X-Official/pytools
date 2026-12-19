@@ -95,9 +95,9 @@ def _resolve_type_checking_imports(project: str) -> None:
     # the documentation resolves all type hints at runtime. Execute these blocks for
     # pytools and the documented project, but not for third-party packages. This must
     # happen before the first module of these packages is imported, and takes
-    # precedence over sphinx_autodoc_typehints.set_type_checking_flag, which only takes
-    # effect at the start of the build, after the configuration has already imported
-    # some of these modules.
+    # precedence over any TYPE_CHECKING handling of sphinx_autodoc_typehints, which
+    # would only take effect at the start of the build, after the configuration has
+    # already imported some of these modules.
     from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
 
     install_type_checking_hook("pytools", project)
@@ -186,7 +186,6 @@ source_suffix = {
 exclude_patterns = ["*/.ipynb_checkpoints/*"]
 
 # -- Options for sphinx_autodoc_typehints ----------------------------------------------
-set_type_checking_flag = False
 typehints_fully_qualified = False
 always_document_param_types = False
 autodoc_typehints_format = "short"
