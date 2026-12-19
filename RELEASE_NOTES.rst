@@ -218,9 +218,15 @@ now Python |nbsp| 3.12.
   :meth:`.LinkageTree.iter_nodes`, ``single_line`` of
   :meth:`.ExpressionFormatter.default` and :class:`.PythonExpressionFormatter`,
   ``collapse_private_modules`` of :class:`.CollapseModulePaths` and its subclasses,
-  and ``hide_far_outliers`` of :class:`.ECDFDrawer`
+  ``hide_far_outliers`` of :class:`.ECDFDrawer`, and ``include_return`` and
+  ``convert_private`` of :meth:`.FunctionDefinition.list_actual_parameters`
 - API: all parameters of :func:`.sim_data` except ``n`` are now keyword-only; this
   breaks calls that passed them positionally
+- API: :func:`.sim_data` no longer seeds NumPy's global random generator: it used to
+  call ``np.random.seed(seed_val)``, and now uses a local
+  :class:`~numpy.random.RandomState`. The generated data for a given ``seed_val`` is
+  unchanged, but code that relied on :func:`.sim_data` to seed later ``np.random.*``
+  calls must now call ``np.random.seed(...)`` itself
 - API: :func:`.make_expression` has a new keyword-only argument ``strict``; if
   ``True``, it raises a :class:`TypeError` for values that have no expression
   representation, e.g., instances of arbitrary classes, including such values that are
