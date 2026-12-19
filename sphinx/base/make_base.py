@@ -426,7 +426,11 @@ class PrepareDocsDeployment(Command):
             / FILE_JS_VERSIONS_RELATIVE
         )
 
-        for d in DIR_DOCS_VERSION.glob("*"):
+        for d in DIR_DOCS_VERSION.iterdir():
+            # skip files and hidden entries such as .DS_Store, which glob.glob()
+            # used to skip and Path.glob() does not
+            if not d.is_dir() or d.name.startswith("."):
+                continue
             old_versions_js = d / FILE_JS_VERSIONS_RELATIVE
             if old_versions_js != new_versions_js:
                 log(
