@@ -45,6 +45,11 @@ now Python |nbsp| 3.12.
 - BUILD: move the CI/CD from Azure Pipelines to GitHub Actions, as a reusable workflow
   that *sklearndf* and *facet* can share, specified in the contribution guide; it also
   publishes releases (to PyPI, as GitHub releases and to GitHub Pages)
+- BUILD: the documentation of the current release can be re-deployed to GitHub Pages
+  by a manual run of the CI workflow with the option ``redeploy-docs``, after fixes
+  that leave the package unchanged (e.g., to the documentation pages or the shared
+  Sphinx build); the workflow refuses if the package sources or metadata changed since
+  the release tag, so that the documentation always matches the released package
 - BUILD: require the first releases of the run dependencies that support Python
   |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
   which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`
