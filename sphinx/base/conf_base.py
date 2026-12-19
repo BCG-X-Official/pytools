@@ -245,8 +245,6 @@ def _connect_callbacks(app: Sphinx) -> None:
     from pytools.sphinx.util import (  # noqa: PLC0415
         AddInheritance,
         CollapseModulePathsInDocstring,
-        CollapseModulePathsInSignature,
-        CollapseModulePathsInXRef,
         DocumentTypeAliases,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
@@ -262,19 +260,11 @@ def _connect_callbacks(app: Sphinx) -> None:
         collapsible_submodules=intersphinx_collapsible_submodules
     ).connect(app=app, priority=100000)
 
-    CollapseModulePathsInSignature(
-        collapsible_submodules=intersphinx_collapsible_submodules
-    ).connect(app=app, priority=100000)
-
     Replace3rdPartyDoc().connect(app=app)
 
     TrackCurrentClass().connect(app=app)
 
     ResolveTypeVariables().connect(app=app)
-
-    CollapseModulePathsInXRef(
-        collapsible_submodules=intersphinx_collapsible_submodules
-    ).connect(app=app)
 
     RenamePrivateArguments().connect(app=app)
 

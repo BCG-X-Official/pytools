@@ -98,6 +98,14 @@ now Python |nbsp| 3.12.
   confirmed members that autodoc had already decided to document. Remove their
   ``connect`` calls from the Sphinx configuration of projects that still call them.
   :func:`.update_forward_references` remains available
+- API: remove the Sphinx extensions ``pytools.sphinx.util.CollapseModulePathsInSignature``
+  and ``pytools.sphinx.util.CollapseModulePathsInXRef``, and stop connecting them in the
+  shared Sphinx configuration. They no longer had an effect: *sphinx-autodoc-typehints*
+  |nbsp| 3 renders types with public module paths, and the shared configuration now
+  preserves the default values as written in the source code, so signatures and
+  cross-references contain no private module paths left to collapse.
+  :class:`.CollapseModulePathsInDocstring` remains. Remove the ``connect`` calls from the
+  Sphinx configuration of projects that still call them
 - BUILD: the shared Sphinx configuration now sets ``autodoc_preserve_defaults = True``,
   so that the documentation shows the default values of parameters as written in the
   source code, e.g., ``NotFittedError`` or ``np.int64``, instead of

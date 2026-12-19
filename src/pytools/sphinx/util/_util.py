@@ -46,7 +46,6 @@ from pytools.sphinx import (
     AutodocBeforeProcessSignature,
     AutodocProcessDocstring,
     AutodocProcessSignature,
-    ObjectDescriptionTransform,
 )
 
 if typing.TYPE_CHECKING:
@@ -106,8 +105,6 @@ __all__ = [
     "AddInheritance",
     "CollapseModulePaths",
     "CollapseModulePathsInDocstring",
-    "CollapseModulePathsInSignature",
-    "CollapseModulePathsInXRef",
     "DocumentTypeAliases",
     "RenamePrivateArguments",
     "Replace3rdPartyDoc",
@@ -435,97 +432,6 @@ class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstrin
         self, old: str, new: str
     ) -> tuple[Pattern[str], str]:
         return re.compile(f"(`~?){old}"), f"\\1{new}"
-
-
-@inheritdoc(match="""See superclass.""")
-class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignature):
-    """
-    Replace private module paths in signatures with their public prefix.
-
-    This allows object references to be matched by *intersphinx*.
-    """
-
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        options: object,
-        signature: str | None,
-        return_annotation: str | None,
-    ) -> tuple[str | None, str | None] | None:
-        """See superclass."""
-        if signature or return_annotation:
-            return (
-                self.collapse_module_paths(signature) if signature else None,
-                (
-                    self.collapse_module_paths(return_annotation)
-                    if return_annotation
-                    else None
-                ),
-            )
-
-        return None
-
-    def _make_substitution_pattern(
-        self, old: str, new: str
-    ) -> tuple[Pattern[str], str]:
-        return re.compile(old), new
-
-
-@inheritdoc(match="""See superclass.""")
-class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths):
-    # noinspection GrazieInspection
-    """
-    Replace private module paths in cross-references with their public prefix.
-
-    This allows object references to be matched by *intersphinx*, and makes module paths
-    correspond to what users are expected to use in their code.
-    """
-
-    # noinspection SpellCheckingInspection
-    @override
-    def process(
-        self, app: Sphinx, domain: str, objtype: str, contentnode: Element
-    ) -> None:
-        """See superclass."""
-        if domain == "py" and objtype == "class":
-            self._process_children(contentnode)
-
-    def _process_children(self, parent_node: Element) -> None:
-        self._process_child(parent_node)
-        try:
-            children: Iterable[Element] = parent_node.children
-        except AttributeError:
-            # parent node is not an Element instance
-            return
-        for child_node in children:
-            self._process_children(child_node)
-
-    def _process_child(self, content_node: Element) -> None:
-        if type(content_node).__name__ == "pending_xref" and tuple(
-            type(c).__name__ for c in content_node.children
-        ) == ("Text",):
-            text_node: Text = cast("Text", content_node.children[0])
-            text = text_node.astext()
-            text_collapsed: str = self.collapse_module_paths(text)
-            if text_collapsed != text:
-                text_collapsed = text_collapsed.replace(
-                    f"{content_node.attributes['py:module']}.", ""
-                )
-                content_node.replace(
-                    old=text_node,
-                    new=type(text_node)(
-                        data=text_collapsed, rawsource=text_node.rawsource
-                    ),
-                )
-
-    def _make_substitution_pattern(
-        self, old: str, new: str
-    ) -> tuple[Pattern[str], str]:
-        return re.compile(old), new
 
 
 @inheritdoc(match="""See superclass.""")
