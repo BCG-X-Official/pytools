@@ -1166,6 +1166,7 @@ _GENERIC_CLASS_ORIGINS: dict[str, tuple[object, type[Any] | None]] = {
     # special forms whose origin is not a class
     "literal": (typing.Literal[1], None),
     "annotated": (typing.Annotated[int, "x"], None),
+    "annotated_alias": (typing.Annotated[list[int], "x"], None),
     "class_var": (typing.ClassVar[int], None),
     "type_alias_type": (_ListAlias, None),
     "type_alias_type_alias": (_ListAlias[int], None),
@@ -1175,7 +1176,12 @@ _GENERIC_CLASS_ORIGINS: dict[str, tuple[object, type[Any] | None]] = {
 # is not a class: typing_inspect returned the special form, e.g., typing.Literal, which
 # ResolveTypeVariables then treated as a generic class, and failed when looking up its
 # generic bases; _generic_class_origin does not count them as aliases of a class
-_NON_CLASS_ORIGINS = {"literal", "annotated", "type_alias_type_alias"}
+_NON_CLASS_ORIGINS = {
+    "literal",
+    "annotated",
+    "annotated_alias",
+    "type_alias_type_alias",
+}
 
 
 @pytest.mark.parametrize(
@@ -1209,7 +1215,11 @@ def test_generic_class_origin_typing_inspect(
     if name in _NON_CLASS_ORIGINS:
         # an intended difference; see _NON_CLASS_ORIGINS
         assert previous is not None
-        assert not isinstance(previous, type)
+        if previous is not typing.Annotated:
+            assert not isinstance(previous, type)
+        # typing.Annotated is a class on Python 3.12, and a special form from Python
+        # 3.13 on; typing_inspect returns it as the origin on all versions, but it is
+        # never the class of a generic alias
         assert _generic_class_origin(type_expression) is None
     else:
         assert _generic_class_origin(type_expression) is previous

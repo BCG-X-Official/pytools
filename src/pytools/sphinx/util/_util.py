@@ -1549,12 +1549,14 @@ def _get_generic_bases(class_: type) -> tuple[type, ...]:
 def _generic_class_origin(tp: object) -> type[Any] | None:
     # Get the class of a generic alias of a class, e.g., A for A[int], list for
     # list[int], or None if the given object is not such an alias; special forms such as
-    # unions, tuples and callables do not count.
+    # unions, tuples, callables and annotated types do not count. On Python 3.12,
+    # typing.Annotated is a class, so it must be excluded explicitly.
     origin = typing.get_origin(tp)
     if not isinstance(origin, type) or origin in (
         tuple,
         UnionType,
         collections.abc.Callable,
+        typing.Annotated,
     ):
         return None
     return origin
