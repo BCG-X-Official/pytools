@@ -77,6 +77,10 @@ now Python |nbsp| 3.12.
   defaults (Python |nbsp| 3.13 and later), and no longer shows the variance prefix
   (``~T``); it lists the type parameters of classes declared with a type parameter
   list as well as those declared using :class:`~typing.Generic`
+- API: :class:`.AddInheritance` renders unions in the type arguments of base classes
+  using the pipe operator, e.g., ``int | None`` instead of ``Union [int, NoneType]``,
+  identically on all supported Python versions, whether the union was declared using
+  ``|``, :obj:`~typing.Union` or :obj:`~typing.Optional`
 - API: :class:`.DocumentTypeAliases` documents type aliases with the ``py:type``
   directive, instead of ``py:data``, so that the documentation shows the declaration
   ``type Pair[T] = tuple[T, T]``, including the type parameters of generic aliases.
@@ -170,6 +174,10 @@ now Python |nbsp| 3.12.
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage
+- BUILD: the Sphinx build scripts shared with *sklearndf* and *facet*
+  (``sphinx/base``) now use :mod:`pathlib` instead of :mod:`os.path`, and ruff's
+  ``PTH`` rules apply to them; the custom CSS and JavaScript files are now referenced
+  with forward slashes on all platforms, also on Windows
 - FIX: the Sphinx extension no longer mistakes the first annotated parameter of a
   method for ``self`` if ``self`` has no annotation; type variables in such
   signatures are now resolved against the class hierarchy instead of being replaced
