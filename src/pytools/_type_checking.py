@@ -5,8 +5,8 @@ Support for resolving annotations at runtime that refer to type-checking-only im
 
 Imports that are used only in annotations are declared in ``if TYPE_CHECKING:``
 blocks (ruff rule ``TC003``), so these names are missing at runtime. The Sphinx
-documentation and :func:`pytools.api.validate_annotations` resolve all annotations at
-runtime, so they need these imports to be executed.
+documentation resolves all annotations at runtime, so it needs these imports to be
+executed.
 
 Setting :data:`typing.TYPE_CHECKING` to ``True`` globally is not an option, since the
 type-checking blocks of third-party packages would be executed, too, and some of these

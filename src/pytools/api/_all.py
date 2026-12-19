@@ -1,7 +1,7 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
 """
-Validation of ``__all__`` declarations and of type annotations, for use in unit tests.
+Validation of ``__all__`` declarations, for use in unit tests.
 """
 
 import logging
@@ -9,21 +9,14 @@ import typing
 from collections.abc import Collection, Iterator
 from importlib import import_module
 from pathlib import Path
-from types import FunctionType, ModuleType
-from typing import Any, get_type_hints
+from types import ModuleType
 
-from ._aliases import (
-    _class_namespace,
-    _iter_member_functions,
-    _with_type_params,
-    is_type_alias_type,
-)
+from ._aliases import is_type_alias_type
 
 log = logging.getLogger(__name__)
 
 __all__ = [
     "validate__all__declarations",
-    "validate_annotations",
 ]
 
 
@@ -130,47 +123,6 @@ def validate__all__declarations(
 
     if errors:
         msg = "invalid __all__ declarations:\n" + "\n".join(errors)
-        raise ValueError(msg)
-
-
-def validate_annotations(root_module: ModuleType) -> None:
-    """
-    Validate that all type annotations of the public API of a package can be resolved.
-
-    For each module in the file system directory of the root module, including private
-    modules and the root module itself, resolves the type annotations of each class
-    and function listed in the module's ``__all__`` declaration using
-    :func:`typing.get_type_hints`. For classes, this includes the annotations of the
-    class itself, and of the functions, class and static methods, properties, and
-    nested classes defined in the class.
-
-    Annotations that cannot be resolved, e.g., because they refer to names that are
-    only imported when type checking, would break the generated documentation.
-
-    Intended for use in a unit test, e.g.:
-
-    .. code-block:: python
-
-        def test_annotations() -> None:
-            validate_annotations(my_package)
-
-    :param root_module: the root module to validate
-    :raise ValueError: one or more annotations cannot be resolved; the error message
-        lists all failures
-    """
-    errors: list[str] = []
-
-    for module in _iter_modules(root_module):
-        module_name = module.__name__
-        for name in getattr(module, "__all__", ()):
-            obj = getattr(module, name, None)
-            if getattr(obj, "__module__", None) == module_name:
-                errors.extend(_validate_annotations(obj, module_name=module_name))
-
-    if errors:
-        msg = "unresolvable type annotations:\n" + "\n".join(
-            f"  {error}" for error in errors
-        )
         raise ValueError(msg)
 
 
@@ -285,47 +237,6 @@ def _is_definition(obj: object) -> bool:
     # callables created by decorators), or a type alias; everything else, including
     # instances of classes, is a constant
     return is_type_alias_type(obj) or hasattr(obj, "__qualname__")
-
-
-def _validate_annotations(obj: object, *, module_name: str) -> Iterator[str]:
-    # resolve the annotations of a class or function, and of the members of a class;
-    # yield a message for each failure
-
-    if isinstance(obj, type):
-        yield from _resolve(obj, localns=None)
-        localns = _class_namespace(obj)
-        nested_prefix = f"{obj.__qualname__}."
-        for member in vars(obj).values():
-            if isinstance(member, type):
-                # only descend into classes defined inside this class; other
-                # class-valued attributes, e.g., a reference of the class to itself,
-                # would lead to infinite recursion
-                if member.__module__ == module_name and member.__qualname__.startswith(
-                    nested_prefix
-                ):
-                    yield from _validate_annotations(member, module_name=module_name)
-            else:
-                for function in _iter_member_functions(member):
-                    if function.__module__ == module_name:
-                        yield from _resolve(function, localns=localns)
-
-    elif isinstance(obj, FunctionType):
-        yield from _resolve(obj, localns=None)
-
-
-def _resolve(
-    obj: type | FunctionType, *, localns: dict[str, Any] | None
-) -> Iterator[str]:
-    # resolve the annotations of a class or function; yield a message on failure
-
-    # unwrap decorated functions to get the underlying function
-    while isinstance(obj, FunctionType) and hasattr(obj, "__wrapped__"):
-        obj = obj.__wrapped__
-
-    try:
-        get_type_hints(obj, localns=_with_type_params(obj, localns))
-    except Exception as e:  # noqa: BLE001 (report all failures, of any kind)
-        yield f"{obj.__module__}.{obj.__qualname__}: {type(e).__name__}: {e}"
 
 
 def _iter_modules(root_module: ModuleType) -> Iterator[ModuleType]:

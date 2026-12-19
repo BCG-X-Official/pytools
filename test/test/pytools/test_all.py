@@ -6,7 +6,6 @@ Tests for the validation of ``__all__`` declarations and type annotations.
 Also tests type aliases declared with ``TypeAliasType``.
 """
 
-import re
 import subprocess
 import sys
 import typing
@@ -34,7 +33,6 @@ from pytools.api import (
     is_type_alias_type,
     update_forward_references,
     validate__all__declarations,
-    validate_annotations,
 )
 from pytools.sphinx.util._util import (
     _format_alias_definition,
@@ -58,25 +56,6 @@ def test_pytools_all_declarations() -> None:
     Test that the ``__all__`` declarations of all pytools modules are complete.
     """
     validate__all__declarations(pytools)
-
-
-def test_pytools_annotations() -> None:
-    """
-    Test that the type annotations of the public pytools API can be resolved.
-
-    Imports used only in annotations are declared in ``if TYPE_CHECKING:`` blocks, so
-    the annotations only resolve if ``typing.TYPE_CHECKING`` is true while the pytools
-    modules are imported, as is the case in the Sphinx build. Since the modules of this
-    test run have already been imported without the flag, the validation runs in a
-    fresh interpreter.
-    """
-    _run_isolated(
-        "from pytools._type_checking import install_type_checking_hook\n"
-        "install_type_checking_hook('pytools')\n"
-        "import pytools\n"
-        "from pytools.api import validate_annotations\n"
-        "validate_annotations(pytools)\n"
-    )
 
 
 def test_type_checking_hook() -> None:
@@ -127,7 +106,6 @@ def test_valid_package() -> None:
     under a different name, and a module using ``from __future__ import annotations``.
     """
     validate__all__declarations(valid)
-    validate_annotations(valid)
 
 
 def test_single_module() -> None:
@@ -137,7 +115,6 @@ def test_single_module() -> None:
     from .all_fixtures.valid import _aliases  # noqa: PLC0415
 
     validate__all__declarations(_aliases)
-    validate_annotations(_aliases)
 
 
 def _all_errors(**kwargs: Any) -> str:
@@ -207,20 +184,6 @@ def test_allowed_import_of_renamed_alias() -> None:
     message = _all_errors(allow_imported_definitions=[f"{module}.P"])
     assert f"defined in module {VALID}._aliases: P" not in message
     assert "type alias Pair is listed in __all__ under a different name: P" in message
-
-
-def test_invalid_annotations() -> None:
-    """
-    Test that all unresolvable annotations are reported together.
-    """
-    with pytest.raises(ValueError, match=r"^unresolvable type annotations:") as e:
-        validate_annotations(invalid)
-    message = str(e.value)
-    module = f"{INVALID}._annotations"
-    assert re.search(rf"{re.escape(module)}\.broken: NameError: .*Decimal", message)
-    assert re.search(
-        rf"{re.escape(module)}\.Broken\.method: NameError: .*Undefined", message
-    )
 
 
 #

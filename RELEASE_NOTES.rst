@@ -18,8 +18,8 @@ now Python |nbsp| 3.12.
   or later
 - BUILD: the minimum dependency build now uses Python |nbsp| 3.12
 - BUILD: enable ruff rule ``TC003``: imports used only in annotations are now declared
-  in ``if TYPE_CHECKING:`` blocks. The Sphinx build (``sphinx/base/conf_base.py``) and
-  ``validate_annotations`` still resolve all type hints at runtime, by executing
+  in ``if TYPE_CHECKING:`` blocks. The Sphinx build (``sphinx/base/conf_base.py``)
+  still resolves all type hints at runtime, by executing
   these blocks for *pytools* only (import hook in ``pytools._type_checking``), not for
   third-party packages
 - BUILD: *pytools* is no longer released as a conda package, only on PyPI; the
@@ -59,7 +59,7 @@ now Python |nbsp| 3.12.
   instead of module-level :class:`~typing.TypeVar` objects and
   :class:`~typing.Generic`; the type variables are no longer attributes of the
   private modules that declared them
-- API: :func:`.update_forward_references` and :func:`.validate_annotations` now
+- API: :func:`.update_forward_references` now
   resolve references to the type parameters of classes and functions declared with
   type parameter lists, including in the methods of such classes and in modules using
   ``from __future__ import annotations``, where :func:`typing.get_type_hints` alone
@@ -248,8 +248,8 @@ now Python |nbsp| 3.12.
   :func:`.validate__all__declarations` now also rejects global constants (including
   class instances), plain type expressions, imported definitions and type aliases
   exported under a different name (constants and imports can be allowed by name),
-  and reports all violations together; the new :func:`.validate_annotations`
-  checks that all annotations of a package's public API can be resolved. Forward
+  and reports all violations together. Annotations that cannot be resolved
+  fail the documentation build, which now treats warnings as errors. Forward
   references are no longer resolved at import time; :func:`.update_forward_references`
   now also handles functions and methods (resolved in the namespace of their class,
   including static and class methods and properties). Packages
