@@ -698,6 +698,9 @@ class _TypeVarBindings:
         # hierarchy of the given parent class, applying the given bindings derived from
         # child classes
 
+        # the type arguments of an annotated alias are those of the annotated type
+        cls = cast("type[Any]", _unwrap_annotated(cls))
+
         # if arg cls has generic type parameters, it will have a corresponding
         cls_origin: type[Any] | None = _generic_class_origin(cls)
 
@@ -1537,9 +1540,11 @@ def _get_generic_bases(class_: type) -> tuple[type, ...]:
     Unlike ``__orig_bases__``, does not return the generic bases of a superclass if the
     given class has no generic bases of its own.
 
-    :param class_: class to get the generic bases for, or a generic alias of a class
+    :param class_: class to get the generic bases for, or a generic alias of a class,
+        possibly wrapped in :data:`typing.Annotated`
     :return: the generic base classes of the given class
     """
+    class_ = cast("type", _unwrap_annotated(class_))
     origin = typing.get_origin(class_) or class_
     if not isinstance(origin, type):
         return ()
@@ -1549,17 +1554,25 @@ def _get_generic_bases(class_: type) -> tuple[type, ...]:
 def _generic_class_origin(tp: object) -> type[Any] | None:
     # Get the class of a generic alias of a class, e.g., A for A[int], list for
     # list[int], or None if the given object is not such an alias; special forms such as
-    # unions, tuples, callables and annotated types do not count. On Python 3.12,
-    # typing.Annotated is a class, so it must be excluded explicitly.
-    origin = typing.get_origin(tp)
+    # unions, tuples and callables do not count. Annotated types are unwrapped on every
+    # Python version, e.g., Annotated[list[int], "x"] gives list, so typing.Annotated
+    # (a class on Python 3.12) is never returned.
+    origin = typing.get_origin(_unwrap_annotated(tp))
     if not isinstance(origin, type) or origin in (
         tuple,
         UnionType,
         collections.abc.Callable,
-        typing.Annotated,
     ):
         return None
     return origin
+
+
+def _unwrap_annotated(tp: object) -> object:
+    # get the type that an Annotated[...] type expression annotates; any other object
+    # is returned unchanged
+    while typing.get_origin(tp) is typing.Annotated:
+        tp = typing.get_args(tp)[0]
+    return tp
 
 
 def _class_type_parameters(cls: type[Any]) -> tuple[TypeVar, ...]:

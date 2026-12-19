@@ -1220,23 +1220,32 @@ _GENERIC_CLASS_ORIGINS: dict[str, tuple[object, type[Any] | None]] = {
     "callable": (collections.abc.Callable, None),
     # special forms whose origin is not a class
     "literal": (typing.Literal[1], None),
-    "annotated": (typing.Annotated[int, "x"], None),
-    "annotated_alias": (typing.Annotated[list[int], "x"], None),
     "class_var": (typing.ClassVar[int], None),
     "type_alias_type": (_ListAlias, None),
     "type_alias_type_alias": (_ListAlias[int], None),
+    # annotated types are unwrapped
+    "annotated": (typing.Annotated[int, "x"], None),
+    "annotated_plain": (typing.Annotated[_Plain, "x"], None),
+    "annotated_union": (typing.Annotated[int | str, "x"], None),
+    "annotated_list_alias": (typing.Annotated[list[int], "x"], list),
+    "annotated_pep695_alias": (typing.Annotated[_Pep695[int, str], "x"], _Pep695),
+    "annotated_nested": (
+        typing.Annotated[typing.Annotated[_Classic[int], "x"], "y"],
+        _Classic,
+    ),
 }
 
 # special forms for which typing_inspect.is_generic_type() is true, but whose origin
 # is not a class: typing_inspect returned the special form, e.g., typing.Literal, which
 # ResolveTypeVariables then treated as a generic class, and failed when looking up its
 # generic bases; _generic_class_origin does not count them as aliases of a class
-_NON_CLASS_ORIGINS = {
-    "literal",
-    "annotated",
-    "annotated_alias",
-    "type_alias_type_alias",
-}
+_NON_CLASS_ORIGINS = {"literal", "type_alias_type_alias"}
+
+# annotated types, for which typing_inspect.is_generic_type() is true, and which
+# typing_inspect.get_origin() maps to typing.Annotated; _generic_class_origin looks
+# inside them instead, and gets the class of the annotated type, if it is a generic
+# alias of a class
+_ANNOTATED = {name for name in _GENERIC_CLASS_ORIGINS if name.startswith("annotated")}
 
 
 @pytest.mark.parametrize(
@@ -1270,12 +1279,12 @@ def test_generic_class_origin_typing_inspect(
     if name in _NON_CLASS_ORIGINS:
         # an intended difference; see _NON_CLASS_ORIGINS
         assert previous is not None
-        if previous is not typing.Annotated:
-            assert not isinstance(previous, type)
-        # typing.Annotated is a class on Python 3.12, and a special form from Python
-        # 3.13 on; typing_inspect returns it as the origin on all versions, but it is
-        # never the class of a generic alias
+        assert not isinstance(previous, type)
         assert _generic_class_origin(type_expression) is None
+    elif name in _ANNOTATED:
+        # an intended difference; see _ANNOTATED
+        assert previous is typing.Annotated
+        assert _generic_class_origin(type_expression) is _GENERIC_CLASS_ORIGINS[name][1]
     else:
         assert _generic_class_origin(type_expression) is previous
 
@@ -1335,6 +1344,17 @@ _GENERIC_BASES_NON_CLASS: dict[str, tuple[object, tuple[object, ...]]] = {
     "literal": (typing.Literal[1], ()),
     "type_alias_type": (_ListAlias, ()),
     "none": (None, ()),
+    # annotated types are unwrapped
+    "annotated_pep695_alias": (
+        typing.Annotated[_Pep695[int, str], "x"],
+        _GENERIC_BASES["pep695"][1],
+    ),
+    "annotated_partial": (
+        typing.Annotated[_Partial, "x"],
+        _GENERIC_BASES["partial"][1],
+    ),
+    "annotated_bound_plain": (typing.Annotated[_BoundPlain, "x"], ()),
+    "annotated_union": (typing.Annotated[int | str, "x"], ()),
 }
 
 
