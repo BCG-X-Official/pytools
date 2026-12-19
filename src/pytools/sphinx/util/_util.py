@@ -529,7 +529,6 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
 
 
 @inheritdoc(match="""See superclass.""")
-@inheritdoc(match="""See superclass.""")
 class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
     Replace 3rd party docstrings with a reference to the 3rd party documentation.
