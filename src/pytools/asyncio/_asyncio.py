@@ -89,9 +89,14 @@ async def async_flatten[T](
     """
     Flatten an asynchronous iterator of asynchronous iterators into a single one.
 
-    The nested iterators are processed concurrently, and their elements are returned
-    in the order they are produced. If a nested iterator raises an exception, the
-    exception is propagated once the elements produced so far have been returned.
+    The nested iterators are processed concurrently in an :class:`asyncio.TaskGroup`,
+    and their elements are returned in the order they are produced.
+
+    If a nested iterator raises an exception, the remaining nested iterators are
+    cancelled, and the elements produced so far are returned before the exception is
+    propagated as an :class:`ExceptionGroup`, which contains all exceptions raised
+    (see :func:`.arun` and :func:`.unpack_exception_group`). If the consumer abandons
+    the returned iterator early, all nested iterators are cancelled as well.
 
     :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
     :return: an asynchronous iterator
@@ -104,13 +109,11 @@ async def async_flatten[T](
 
     async def _producer() -> None:
         try:
-            # wait for all tasks to complete, propagating any exceptions
-            await asyncio.gather(
-                *[
-                    asyncio.create_task(_process_nested(async_iter))
-                    async for async_iter in async_iter_of_iters
-                ]
-            )
+            # run the nested iterators concurrently; if one fails, the task group
+            # cancels the others, then raises an exception group
+            async with asyncio.TaskGroup() as task_group:
+                async for async_iter in async_iter_of_iters:
+                    task_group.create_task(_process_nested(async_iter))
         finally:
             # signal the end of processing by putting the sentinel in the queue
             await queue.put(_END)
@@ -118,15 +121,22 @@ async def async_flatten[T](
     # start a new producer task to process the nested iterators
     producer_task = asyncio.create_task(_producer())
 
-    # then wait for the iterators to add their values to the queue
-    while True:
-        value = await queue.get()
-        if value is _END:
-            break
-        yield cast("T", value)
+    try:
+        # wait for the iterators to add their values to the queue
+        while True:
+            value = await queue.get()
+            if value is _END:
+                break
+            yield cast("T", value)
 
-    # wait for the producer task to complete, raising any exception it raised
-    await producer_task
+        # wait for the producer task to complete, raising any exception it raised
+        await producer_task
+    finally:
+        # if we get here early (the consumer abandoned the iterator, or was
+        # cancelled), cancel the producer, which cancels the nested iterators
+        if not producer_task.done():
+            producer_task.cancel()
+            await asyncio.gather(producer_task, return_exceptions=True)
 
 
 def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
