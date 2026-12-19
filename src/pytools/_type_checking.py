@@ -5,8 +5,8 @@ Support for resolving annotations at runtime that refer to type-checking-only im
 
 Imports that are used only in annotations are declared in ``if TYPE_CHECKING:``
 blocks (ruff rule ``TC003``), so these names are missing at runtime. The Sphinx
-documentation and :func:`pytools.api.validate_annotations` resolve all annotations at
-runtime, so they need these imports to be executed.
+documentation resolves all annotations at runtime, so it needs these imports to be
+executed.
 
 Setting :data:`typing.TYPE_CHECKING` to ``True`` globally is not an option, since the
 type-checking blocks of third-party packages would be executed, too, and some of these
@@ -49,6 +49,16 @@ def install_type_checking_hook(*packages: str) -> None:
         if isinstance(finder, _TypeCheckingFinder):
             sys.meta_path.remove(finder)
     sys.meta_path.insert(0, _TypeCheckingFinder(frozenset(packages)))
+
+
+def _is_hooked_module(module_name: str) -> bool:
+    # check whether the type-checking hook applies to the given module, i.e., whether it
+    # belongs to one of the packages the hook is installed for
+    root = module_name.partition(".")[0]
+    return any(
+        isinstance(finder, _TypeCheckingFinder) and root in finder._packages  # noqa: SLF001
+        for finder in sys.meta_path
+    )
 
 
 class _TypeCheckingFinder(MetaPathFinder):

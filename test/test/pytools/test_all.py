@@ -6,7 +6,6 @@ Tests for the validation of ``__all__`` declarations and type annotations.
 Also tests type aliases declared with ``TypeAliasType``.
 """
 
-import re
 import subprocess
 import sys
 import typing
@@ -17,7 +16,6 @@ import pytest
 import pytools
 from .all_fixtures import invalid, valid
 from .all_fixtures.valid import (
-    Box,
     Holder,
     JsonLike,
     Later,
@@ -26,24 +24,17 @@ from .all_fixtures.valid import (
     first,
     make_later,
     swap,
-    unbox,
 )
 from pytools.api import (
     get_public_alias_name,
     get_public_aliases,
     is_type_alias_type,
-    update_forward_references,
     validate__all__declarations,
-    validate_annotations,
 )
-from pytools.sphinx.util import UpdateForwardReferences, format_type_alias
 from pytools.sphinx.util._util import (
     _format_alias_definition,
     _substitute_generic_type_arguments,
 )
-
-if typing.TYPE_CHECKING:
-    from types import FunctionType
 
 VALID = valid.__name__
 INVALID = invalid.__name__
@@ -59,25 +50,6 @@ def test_pytools_all_declarations() -> None:
     Test that the ``__all__`` declarations of all pytools modules are complete.
     """
     validate__all__declarations(pytools)
-
-
-def test_pytools_annotations() -> None:
-    """
-    Test that the type annotations of the public pytools API can be resolved.
-
-    Imports used only in annotations are declared in ``if TYPE_CHECKING:`` blocks, so
-    the annotations only resolve if ``typing.TYPE_CHECKING`` is true while the pytools
-    modules are imported, as is the case in the Sphinx build. Since the modules of this
-    test run have already been imported without the flag, the validation runs in a
-    fresh interpreter.
-    """
-    _run_isolated(
-        "from pytools._type_checking import install_type_checking_hook\n"
-        "install_type_checking_hook('pytools')\n"
-        "import pytools\n"
-        "from pytools.api import validate_annotations\n"
-        "validate_annotations(pytools)\n"
-    )
 
 
 def test_type_checking_hook() -> None:
@@ -128,7 +100,6 @@ def test_valid_package() -> None:
     under a different name, and a module using ``from __future__ import annotations``.
     """
     validate__all__declarations(valid)
-    validate_annotations(valid)
 
 
 def test_single_module() -> None:
@@ -138,7 +109,6 @@ def test_single_module() -> None:
     from .all_fixtures.valid import _aliases  # noqa: PLC0415
 
     validate__all__declarations(_aliases)
-    validate_annotations(_aliases)
 
 
 def _all_errors(**kwargs: Any) -> str:
@@ -210,20 +180,6 @@ def test_allowed_import_of_renamed_alias() -> None:
     assert "type alias Pair is listed in __all__ under a different name: P" in message
 
 
-def test_invalid_annotations() -> None:
-    """
-    Test that all unresolvable annotations are reported together.
-    """
-    with pytest.raises(ValueError, match=r"^unresolvable type annotations:") as e:
-        validate_annotations(invalid)
-    message = str(e.value)
-    module = f"{INVALID}._annotations"
-    assert re.search(rf"{re.escape(module)}\.broken: NameError: .*Decimal", message)
-    assert re.search(
-        rf"{re.escape(module)}\.Broken\.method: NameError: .*Undefined", message
-    )
-
-
 #
 # Type aliases declared with TypeAliasType
 #
@@ -288,9 +244,7 @@ def test_renamed_alias() -> None:
 
     # the documentation refers to the alias by its qualified name, independently of
     # the name under which the documenting module imported it
-    assert format_type_alias(get_origin(hints["pair"]), None) == (
-        f":py:data:`~{VALID}.Pair`"
-    )
+    assert get_public_alias_name(get_origin(hints["pair"])) == f"{VALID}.Pair"
     assert "P" not in get_public_aliases(VALID)
 
 
@@ -320,28 +274,6 @@ def test_future_annotations() -> None:
     """
     hints = get_type_hints(make_later)
     assert hints == {"pair": Pair[int], "data": JsonLike, "return": Later}
-
-
-def test_future_annotations_type_parameters() -> None:
-    """
-    Test that lazily evaluated annotations resolve to declared type parameters.
-
-    The type parameters of a class with a type parameter list are neither global names
-    nor class attributes, so the annotations of its methods only resolve if the class's
-    type parameters are passed on to :func:`typing.get_type_hints`.
-    """
-    (t,) = Box.__type_params__
-    update_forward_references(Box)
-    assert Box.get.__annotations__ == {"return": t}
-    assert Box.__init__.__annotations__ == {"item": t, "return": type(None)}
-
-    (u,) = unbox.__type_params__
-    update_forward_references(cast("FunctionType", unbox))
-    hints = unbox.__annotations__
-    origin: object = get_origin(hints["box"])
-    assert origin is Box
-    assert get_args(hints["box"]) == (u,)
-    assert hints["return"] is u
 
 
 def test_type_alias_type_call() -> None:
@@ -382,70 +314,3 @@ def test_alias_substitution() -> None:
     (_, value) = get_args(substitute(dict[str, JsonLike]))
     assert value is JsonLike
     assert substitute(Pair[int]) == Pair[int]
-
-
-def test_forward_references_in_class_namespace() -> None:
-    """
-    Test that method annotations are resolved in the namespace of their class.
-
-    This applies to methods resolved on their own by the Sphinx extension, and to static
-    methods resolved together with their class.
-    """
-    original = dict(vars(Holder)["nested"].__func__.__annotations__)
-    try:
-        UpdateForwardReferences().process(
-            app=cast("Any", None),
-            what="method",
-            name=f"{VALID}.Holder.nested",
-            obj=Holder.nested,
-            options=None,
-            signature=None,
-            return_annotation=None,
-        )
-        assert Holder.nested.__annotations__["return"] is Holder.Nested
-
-        Holder.nested.__annotations__.update(original)
-        update_forward_references(Holder)
-        assert Holder.nested.__annotations__["return"] is Holder.Nested
-    finally:
-        Holder.nested.__annotations__.clear()
-        Holder.nested.__annotations__.update(original)
-
-
-def test_forward_references_in_class_annotations() -> None:
-    """
-    Test that only the annotations a class declares itself are resolved.
-
-    The annotations of base classes and of the metaclass are not copied into the
-    annotations of the class, and annotations that cannot be resolved in the class's
-    module are kept as they are: Sphinx autodoc adds the annotations of inherited
-    attributes to the annotations of a documented class, as strings taken from the
-    source code of the base class's module.
-    """
-
-    class Meta(type):
-        # cannot be resolved in this module
-        ref: "UndefinedInThisModule[Meta]"  # type: ignore[name-defined] # noqa: F821
-
-    class WithMeta(metaclass=Meta):
-        pass
-
-    class Base:
-        x: "Holder"
-
-    class Sub(Base):
-        y: "Holder"
-        c: "typing.ClassVar[int]" = 0
-
-    # an inherited annotation, as added by Sphinx autodoc
-    Sub.__annotations__["z"] = "UndefinedInThisModule[int]"
-
-    update_forward_references(WithMeta)
-    assert "ref" not in vars(WithMeta).get("__annotations__", {})
-
-    update_forward_references(Sub)
-    assert Sub.__annotations__ == {
-        "y": Holder,
-        "c": typing.ClassVar[int],
-        "z": "UndefinedInThisModule[int]",
-    }

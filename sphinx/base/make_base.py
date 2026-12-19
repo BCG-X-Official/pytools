@@ -519,6 +519,9 @@ class Html(Command):
                 "html",
                 DIR_SPHINX_SOURCE,
                 DIR_SPHINX_BUILD,
+                # warnings are errors, but report all of them before failing
+                "-W",
+                "--keep-going",
             ],
             check=True,
         )
@@ -689,17 +692,17 @@ def version_string_to_url(version: pkg_version.Version) -> str:
 
 def check_sphinx_version() -> None:
     """
-    Check that the installed version of Sphinx is 4.5 or newer.
+    Check that the installed version of Sphinx is 9.1 or newer.
 
-    :raise RuntimeError: if the installed Sphinx version is older than 4.5
+    :raise RuntimeError: if the installed Sphinx version is older than 9.1
     """
     # Sphinx is only needed, and only required to be installed, for building the
     # docs, not for the other make commands
     import sphinx  # noqa: PLC0415
 
     sphinx_version = pkg_version.parse(sphinx.__version__)  # type: ignore[attr-defined]
-    if sphinx_version < pkg_version.parse("4.5"):
-        msg = "please upgrade sphinx to version 4.5 or newer"
+    if sphinx_version < pkg_version.parse("9.1"):
+        msg = "please upgrade sphinx to version 9.1 or newer"
         raise RuntimeError(msg)
 
 

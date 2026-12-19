@@ -50,11 +50,13 @@ test = [
     "pytest-cov ~= 6.2",
 ]
 docs = [
-    "nbsphinx ~= 0.8",
+    "nbsphinx ~= 0.9",
     "packaging >= 25",
-    "pydata-sphinx-theme ~= 0.8",
-    "sphinx ~= 9.1",
-    "sphinx-autodoc-typehints ~= 1.25",
+    "pydata-sphinx-theme ~= 0.25",
+    # Sphinx 9.2 requires Python 3.13; Sphinx 9.1 is the latest release for Python 3.12
+    "sphinx ~= 9.2; python_version >= '3.13'",
+    "sphinx ~= 9.1; python_version < '3.13'",
+    "sphinx-autodoc-typehints ~= 3.17",
 ]
 notebooks = [
     "ipywidgets ~= 8.1",
@@ -66,8 +68,6 @@ notebooks = [
 dev = [
     { include-group = "test" },
     "pre-commit",
-    # needed by the unit tests of pytools.sphinx.util.format_type_hint
-    "sphinx-autodoc-typehints ~= 1.25",
 ]
 
 [tool.uv]
@@ -88,9 +88,6 @@ show_missing = true
 [tool.ruff]
 line-length = 88
 target-version = "py312"
-# the shared Sphinx build files are also run by sklearndf and facet, which still
-# support Python 3.11
-per-file-target-version = { "sphinx/**" = "py311" }
 src = ["src", "test"]
 # .claude holds local tooling for the Claude Code workflow, not library code
 extend-exclude = [".claude"]
@@ -207,7 +204,6 @@ module = [
     "joblib.*",
     "scipy.*",
     "sphinx.*",
-    "sphinx_autodoc_typehints.*",
     "typing_inspect.*",
     "google.*",
     "IPython.*",

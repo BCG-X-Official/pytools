@@ -24,7 +24,9 @@ from typing import (
     Final,
     ForwardRef,
     Generic,
+    ParamSpec,
     TypeVar,
+    TypeVarTuple,
     Union,
     cast,
     get_type_hints,
@@ -33,22 +35,18 @@ from typing import (
 
 import typing_inspect
 
+from pytools._type_checking import _is_hooked_module
 from pytools.api import (
-    get_public_alias_name,
     get_public_aliases,
     inheritdoc,
     is_type_alias_type,
     public_module_prefix,
-    subsdoc,
-    update_forward_references,
 )
 from pytools.meta import SingletonABCMeta
 from pytools.sphinx import (
     AutodocBeforeProcessSignature,
     AutodocProcessDocstring,
     AutodocProcessSignature,
-    AutodocSkipMember,
-    ObjectDescriptionTransform,
 )
 
 if typing.TYPE_CHECKING:
@@ -108,17 +106,11 @@ __all__ = [
     "AddInheritance",
     "CollapseModulePaths",
     "CollapseModulePathsInDocstring",
-    "CollapseModulePathsInSignature",
-    "CollapseModulePathsInXRef",
     "DocumentTypeAliases",
     "RenamePrivateArguments",
     "Replace3rdPartyDoc",
     "ResolveTypeVariables",
-    "SkipIndirectImports",
     "TrackCurrentClass",
-    "UpdateForwardReferences",
-    "format_type_alias",
-    "format_type_hint",
 ]
 
 #
@@ -216,6 +208,12 @@ class AddInheritance(AutodocProcessDocstring):
 
         bases_lines.append("")
 
+        # The prefixes of type variable tuples (*Ts) and parameter specifications
+        # (**P) are the only asterisks in these lines; the start of emphasis in reST
+        # unless escaped. Cross-references contain none, as they are enclosed in
+        # backticks.
+        bases_lines = [line.replace("*", r"\*") for line in bases_lines]
+
         # insert this after the intro text, and before class parameters
 
         self._insert_bases_lines(bases_lines, lines)
@@ -246,8 +244,8 @@ class AddInheritance(AutodocProcessDocstring):
         return f"{self._class_module(cls)}.{_class_name(cls)}"
 
     def _class_name_with_generics(self, cls: object) -> str:  # noqa: PLR0911
-        if isinstance(cls, TypeVar):
-            return str(cls)
+        if isinstance(cls, _TYPE_PARAMETER_CLASSES):
+            return _type_parameter_label(cls)
 
         if isinstance(cls, list):
             # the parameter list of a callable, e.g., the [int] in Callable[[int], str]
@@ -292,21 +290,22 @@ class AddInheritance(AutodocProcessDocstring):
             for arg in typing.get_args(union)
         )
 
-    def _typevar_name(self, cls: TypeVar) -> str:
-        if isinstance(cls, TypeVar):
-            args: list[str] = [
-                self._class_name_with_generics(c)
-                for c in getattr(cls, "__constraints__", ())
-            ]
-            if getattr(cls, "__bound__", None):
-                args.append(f"bound= {self._class_name_with_generics(cls.__bound__)}")
-            return f"{cls}({', '.join(args)})" if args else str(cls)
-        return str(cls)
+    def _type_parameter_name(self, param: object) -> str:
+        # format a type parameter using the syntax of PEP 695 (``T: int``)
+        return _format_type_parameter(param, self._class_name_with_generics)
 
     def _get_generics(self, child_class: type) -> list[str]:
+        # type parameters declared with a type parameter list, e.g., class A[T]: ...
+        type_params: tuple[object, ...] = child_class.__dict__.get(
+            "__type_params__", ()
+        )
+        if type_params:
+            return [self._type_parameter_name(param) for param in type_params]
+
+        # type parameters declared using Generic[...], with classic type variables
         return list(
             itertools.chain.from_iterable(
-                (self._typevar_name(arg) for arg in typing.get_args(base))
+                (self._type_parameter_name(arg) for arg in typing.get_args(base))
                 for base in _get_generic_bases(child_class)
                 if typing.get_origin(base) is Generic
             )
@@ -440,121 +439,6 @@ class CollapseModulePathsInDocstring(CollapseModulePaths, AutodocProcessDocstrin
         self, old: str, new: str
     ) -> tuple[Pattern[str], str]:
         return re.compile(f"(`~?){old}"), f"\\1{new}"
-
-
-@inheritdoc(match="""See superclass.""")
-class CollapseModulePathsInSignature(CollapseModulePaths, AutodocProcessSignature):
-    """
-    Replace private module paths in signatures with their public prefix.
-
-    This allows object references to be matched by *intersphinx*.
-    """
-
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        options: object,
-        signature: str | None,
-        return_annotation: str | None,
-    ) -> tuple[str | None, str | None] | None:
-        """See superclass."""
-        if signature or return_annotation:
-            return (
-                self.collapse_module_paths(signature) if signature else None,
-                (
-                    self.collapse_module_paths(return_annotation)
-                    if return_annotation
-                    else None
-                ),
-            )
-
-        return None
-
-    def _make_substitution_pattern(
-        self, old: str, new: str
-    ) -> tuple[Pattern[str], str]:
-        return re.compile(old), new
-
-
-@inheritdoc(match="""See superclass.""")
-class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths):
-    # noinspection GrazieInspection
-    """
-    Replace private module paths in cross-references with their public prefix.
-
-    This allows object references to be matched by *intersphinx*, and makes module paths
-    correspond to what users are expected to use in their code.
-    """
-
-    # noinspection SpellCheckingInspection
-    @override
-    def process(
-        self, app: Sphinx, domain: str, objtype: str, contentnode: Element
-    ) -> None:
-        """See superclass."""
-        if domain == "py" and objtype == "class":
-            self._process_children(contentnode)
-
-    def _process_children(self, parent_node: Element) -> None:
-        self._process_child(parent_node)
-        try:
-            children: Iterable[Element] = parent_node.children
-        except AttributeError:
-            # parent node is not an Element instance
-            return
-        for child_node in children:
-            self._process_children(child_node)
-
-    def _process_child(self, content_node: Element) -> None:
-        if type(content_node).__name__ == "pending_xref" and tuple(
-            type(c).__name__ for c in content_node.children
-        ) == ("Text",):
-            text_node: Text = cast("Text", content_node.children[0])
-            text = text_node.astext()
-            text_collapsed: str = self.collapse_module_paths(text)
-            if text_collapsed != text:
-                text_collapsed = text_collapsed.replace(
-                    f"{content_node.attributes['py:module']}.", ""
-                )
-                content_node.replace(
-                    old=text_node,
-                    new=type(text_node)(
-                        data=text_collapsed, rawsource=text_node.rawsource
-                    ),
-                )
-
-    def _make_substitution_pattern(
-        self, old: str, new: str
-    ) -> tuple[Pattern[str], str]:
-        return re.compile(old), new
-
-
-@inheritdoc(match="""See superclass.""")
-class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
-    """
-    Skip members imported by a private package.
-    """
-
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        skip: bool,
-        options: object,
-    ) -> bool | None:
-        """See superclass."""
-        if not skip and what == "module" and name.startswith("_"):
-            log.info("skipping: %s: %s", what, name)
-            return False
-
-        return None
 
 
 @inheritdoc(match="""See superclass.""")
@@ -953,6 +837,33 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         for name, tp in signature_original_items:
             signature[name] = _substitute_type_vars_in_type_expression(tp)
 
+        self._update_stated_signature(func, signature)
+
+    @staticmethod
+    def _update_stated_signature(
+        func: FunctionType, annotations: dict[str, Any]
+    ) -> None:
+        # Sphinx stores a copy of the signature in __signature__ if it preserves the
+        # default values as written in the source code (autodoc_preserve_defaults), and
+        # tools that read the signature, e.g., sphinx-autodoc-typehints, use that copy
+        # instead of the annotations of the function. Apply the resolved annotations to
+        # it, and keep everything else, in particular the default values.
+        stated = getattr(func, "__signature__", None)
+        if not isinstance(stated, inspect.Signature):
+            return
+
+        func.__signature__ = stated.replace(  # type: ignore[attr-defined]
+            parameters=[
+                (
+                    parameter.replace(annotation=annotations[parameter.name])
+                    if parameter.name in annotations
+                    else parameter
+                )
+                for parameter in stated.parameters.values()
+            ],
+            return_annotation=annotations.get("return", stated.return_annotation),
+        )
+
     def _get_self_or_cls_type_var(
         self,
         defining_class: type[Any],
@@ -1038,19 +949,74 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         try:
             signature_original = self.original_signatures[func]
         except KeyError:
-            # the type parameters of a class or method declared with a type parameter
-            # list are neither global names nor class attributes, so get_type_hints
-            # only resolves them in string annotations if we pass them on explicitly
-            signature_original = get_type_hints(
-                func,
-                localns={
-                    param.__name__: param
-                    for obj in (defining_class, func)
-                    for param in getattr(obj, "__type_params__", ())
+            # Annotations are evaluated in the scope of the class body, so names defined
+            # there, e.g., nested classes, must be resolved, too. The type parameters
+            # of a class or method declared with a type parameter list are neither
+            # global names nor class attributes, so get_type_hints only resolves them
+            # in string annotations if we pass them on explicitly; names defined in the
+            # class body shadow the type parameters of the class.
+            localns: dict[str, Any] = {
+                **{
+                    p.__name__: p
+                    for p in getattr(defining_class, "__type_params__", ())
                 },
-            )
+                **vars(defining_class),
+                **{p.__name__: p for p in getattr(func, "__type_params__", ())},
+            }
+            try:
+                signature_original = get_type_hints(func, localns=localns)
+            except Exception:
+                if _is_hooked_module(func.__module__):
+                    # an error in our own code or in the documented project
+                    raise
+                # We cannot fix annotations of 3rd party code, e.g., names that are
+                # only imported when type checking: leave them as they are.
+                log.debug(
+                    "not resolving type variables of %s.%s: annotations cannot be "
+                    "resolved",
+                    func.__module__,
+                    func.__qualname__,
+                    exc_info=True,
+                )
+                signature_original = {}
             self.original_signatures[func] = signature_original
         return signature_original
+
+    def _get_method_bindings(
+        self, method: FunctionType, defining_class: type[Any]
+    ) -> _TypeVarBindings:
+        # get the type variable bindings for the class in which an unbound method is
+        # processed
+        bindings: _TypeVarBindings
+        if method.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
+            method.__name__ == "__call__" and issubclass(defining_class, type)
+        ):
+            # special case of class initializer, this usually means that we are
+            # starting to document a new class, or refer to a special method
+            # of a metaclass
+            bindings = self._update_current_class(defining_class)
+        else:
+            bindings = self._get_current_class_bindings()
+
+        if not issubclass(bindings.current_class, defining_class):
+            # autodoc may continue with the members of an enclosing class after it
+            # has documented a nested class
+            enclosing = self._track_current_class.restore_enclosing_class(
+                defining_class
+            )
+            if enclosing is not None:
+                bindings = self._update_current_class(enclosing)
+
+        if not issubclass(bindings.current_class, defining_class):
+            msg = (
+                f"current class {bindings.current_class.__name__} "
+                f"is not a subclass of the class of unbound method "
+                f"{method.__qualname__}, class={defining_class}"
+            )
+            # an inconsistent state rather than an invalid argument type
+            raise RuntimeError(msg)  # noqa: TRY004
+
+        return bindings
 
     @override
     def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
@@ -1081,25 +1047,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 )
                 return
 
-            if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
-                obj.__name__ == "__call__" and issubclass(defining_class, type)
-            ):
-                # special case of class initializer, this usually means that we are
-                # starting to document a new class, or refer to a special method
-                # of a metaclass
-                bindings = self._update_current_class(defining_class)
-            else:
-                bindings = self._get_current_class_bindings()
-
-            if not issubclass(bindings.current_class, defining_class):
-                msg = (
-                    f"current class {bindings.current_class.__name__} "
-                    f"is not a subclass of the class of unbound method "
-                    f"{obj.__qualname__}, class={defining_class}"
-                )
-                # an inconsistent state rather than an invalid argument type
-                raise RuntimeError(msg)  # noqa: TRY004
-
+            bindings = self._get_method_bindings(obj, defining_class)
             self._resolve_function_signature(bindings=bindings, func=obj)
 
         elif isinstance(obj, MethodType):
@@ -1160,10 +1108,33 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
     #: The class currently being processed by autodoc.
     current_class: type[Any] | None
 
+    # the class currently being processed, preceded by the classes it is nested in
+    _class_stack: list[type[Any]]
+
     def __init__(self) -> None:
         super().__init__()
 
         self.current_class = None
+        self._class_stack = []
+
+    def restore_enclosing_class(self, cls: type[Any]) -> type[Any] | None:
+        """
+        Return to the class that autodoc continues to process after a nested class.
+
+        Autodoc documents the members of a class one after the other, including nested
+        classes with all their members, and then continues with the remaining members
+        of the enclosing class. Drops the nested classes from the tracked classes, up
+        to the innermost class that is a subclass of the given class.
+
+        :param cls: the class that defines the member that autodoc processes
+        :return: the new current class, or ``None`` if no tracked class is a subclass
+            of ``cls``
+        """
+        stack = self._class_stack
+        while stack and not issubclass(stack[-1], cls):
+            stack.pop()
+        self.current_class = stack[-1] if stack else None
+        return self.current_class
 
     @override
     def process(
@@ -1179,6 +1150,14 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
         """See superclass."""
         if what == "class":
             cls = cast("type", obj)
+            stack = self._class_stack
+            # keep the enclosing classes of a nested class, drop all other classes
+            while stack and not (
+                cls.__module__ == stack[-1].__module__
+                and cls.__qualname__.startswith(f"{stack[-1].__qualname__}.")
+            ):
+                stack.pop()
+            stack.append(cls)
             self.current_class = cls
 
         return None
@@ -1279,106 +1258,6 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
                 )
 
 
-class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
-    """
-    A Sphinx autodoc process signature resolving forward references in annotations.
-
-    Resolves the forward references in the annotations of documented classes, including
-    their methods, and of documented functions, so that the documentation refers to
-    the referenced types; see :func:`.update_forward_references`.
-    """
-
-    @subsdoc(
-        # match and delete the row that declares :return:
-        # remember this is a multiline string, so we need to match the whole line
-        pattern=r"\s*:return:.*",
-        replacement="",
-        using=AutodocProcessSignature.process,
-    )
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        options: object,
-        signature: str | None,
-        return_annotation: str | None,
-    ) -> None:
-        if what in ("class", "function", "method"):
-            # resolve a method together with the class that defines it, so that its
-            # annotations can refer to names in the class namespace
-            target = (_defining_class(obj) if what == "method" else None) or obj
-            try:
-                update_forward_references(cast("type", target))
-            except Exception:
-                # log.exception also logs the traceback
-                log.exception("failed to update forward references for %s", name)
-                raise
-
-
-# config is part of the signature required by the typehints_formatter option
-def format_type_alias(annotation: object, config: object) -> str | None:  # noqa: ARG001
-    """
-    Format an exported type alias as a cross-reference to its documentation.
-
-    Use this function as the value of configuration option ``typehints_formatter`` of
-    the Sphinx extension *sphinx-autodoc-typehints*, so that signatures refer to
-    exported type aliases by name, instead of the types they stand for.
-
-    Only type aliases declared with the ``type`` statement and exported by a public
-    module are recognised; see :func:`.get_public_alias_name`.
-
-    :param annotation: the type annotation to format
-    :param config: the Sphinx configuration object (not used)
-    :return: a cross-reference to the alias if the annotation is an exported type
-        alias; ``None`` otherwise, so that the default formatting applies
-    """
-    name = get_public_alias_name(annotation)
-    return None if name is None else f":py:data:`~{name}`"
-
-
-# config is part of the signature required by the typehints_formatter option
-def format_type_hint(annotation: object, config: object) -> str | None:
-    """
-    Format a type hint for the API documentation.
-
-    Use this function as the value of configuration option ``typehints_formatter`` of
-    the Sphinx extension *sphinx-autodoc-typehints*. It extends
-    :func:`.format_type_alias` as follows:
-
-    - exported type aliases are formatted as cross-references to their documentation
-    - unions, including optional types, are formatted using the pipe operator
-      (``int | str | None``), instead of ``Union[int, str, None]`` or
-      ``Optional[int]``, regardless of whether they were declared as
-      ``typing.Union``, ``typing.Optional`` or using ``|``. The members of a union
-      are formatted recursively, so type aliases and generic types in a union are
-      formatted as they would be on their own.
-
-    All other type hints are left to the default formatting of
-    *sphinx-autodoc-typehints*.
-
-    :param annotation: the type annotation to format
-    :param config: the Sphinx configuration object
-    :return: the formatted type hint, or ``None`` if the default formatting applies
-    """
-    alias = format_type_alias(annotation, config)
-    if alias is not None:
-        return alias
-
-    if typing.get_origin(annotation) in (Union, UnionType):
-        # import here since sphinx-autodoc-typehints is needed only for building docs
-        from sphinx_autodoc_typehints import format_annotation  # noqa: PLC0415
-
-        return " | ".join(
-            format_annotation(member, cast("Any", config))
-            for member in typing.get_args(annotation)
-        )
-
-    return None
-
-
 @inheritdoc(match="""See superclass.""")
 class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
@@ -1388,8 +1267,7 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     module that exports it. Only type aliases declared with the ``type`` statement are
     documented; see :func:`.get_public_aliases`.
 
-    Use :func:`format_type_alias` to refer to the documented aliases by name in type
-    hints.
+    *sphinx-autodoc-typehints* refers to the documented aliases by name in type hints.
     """
 
     @override
@@ -1412,12 +1290,15 @@ class DocumentTypeAliases(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 
         lines.extend(["", "============", "Type aliases", "============", ""])
         for alias_name, alias in aliases.items():
+            # PEP 695 notation: the type parameters follow the alias name
+            type_params = _format_type_parameters(
+                getattr(alias, "__type_params__", ()), _format_alias_definition
+            )
             lines.extend(
                 [
-                    f".. py:data:: {alias_name}",
+                    f".. py:type:: {alias_name}{type_params}",
                     f"   :module: {name}",
-                    "   :type: TypeAliasType",
-                    f"   :value: {_format_alias_definition(_alias_value(alias))}",
+                    f"   :canonical: {_format_alias_definition(_alias_value(alias))}",
                     "",
                 ]
             )
@@ -1459,6 +1340,48 @@ def _defining_class(method: object) -> type | None:
             return None
         defining_class = container
     return defining_class
+
+
+_TYPE_PARAMETER_CLASSES = (TypeVar, ParamSpec, TypeVarTuple)
+
+
+def _type_parameter_label(param: object) -> str:
+    # the name of a type parameter, with the prefix used in its declaration
+    name: str = param.__name__  # type: ignore[attr-defined]
+    if isinstance(param, TypeVarTuple):
+        return f"*{name}"
+    if isinstance(param, ParamSpec):
+        return f"**{name}"
+    return name
+
+
+def _format_type_parameter(param: object, fn_format: Callable[[Any], str]) -> str:
+    # format a type parameter using the syntax of PEP 695:
+    #   T, T: int, T: (int, str), *Ts, **P, and defaults such as T = int
+    result = _type_parameter_label(param)
+
+    if isinstance(param, TypeVar):
+        constraints = param.__constraints__
+        if constraints:
+            result += f": ({', '.join(map(fn_format, constraints))})"
+        elif param.__bound__ is not None:
+            result += f": {fn_format(param.__bound__)}"
+
+    # defaults were added in Python 3.13; has_default() is not available before
+    has_default = getattr(param, "has_default", None)
+    if has_default is not None and has_default():
+        default = param.__default__  # type: ignore[attr-defined]
+        result += f" = {fn_format(default)}"
+
+    return result
+
+
+def _format_type_parameters(
+    params: Iterable[object], fn_format: Callable[[Any], str]
+) -> str:
+    # format a type parameter list as ``[T, U: int]``; empty if there are no parameters
+    formatted = [_format_type_parameter(param, fn_format) for param in params]
+    return f"[{', '.join(formatted)}]" if formatted else ""
 
 
 def _alias_value(alias: object) -> object:
