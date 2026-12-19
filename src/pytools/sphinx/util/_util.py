@@ -35,6 +35,7 @@ from typing import (
 
 import typing_inspect
 
+from pytools._type_checking import _is_hooked_module
 from pytools.api import (
     get_public_aliases,
     inheritdoc,
@@ -942,19 +943,74 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         try:
             signature_original = self.original_signatures[func]
         except KeyError:
-            # the type parameters of a class or method declared with a type parameter
-            # list are neither global names nor class attributes, so get_type_hints
-            # only resolves them in string annotations if we pass them on explicitly
-            signature_original = get_type_hints(
-                func,
-                localns={
-                    param.__name__: param
-                    for obj in (defining_class, func)
-                    for param in getattr(obj, "__type_params__", ())
+            # Annotations are evaluated in the scope of the class body, so names defined
+            # there, e.g., nested classes, must be resolved, too. The type parameters
+            # of a class or method declared with a type parameter list are neither
+            # global names nor class attributes, so get_type_hints only resolves them
+            # in string annotations if we pass them on explicitly; names defined in the
+            # class body shadow the type parameters of the class.
+            localns: dict[str, Any] = {
+                **{
+                    p.__name__: p
+                    for p in getattr(defining_class, "__type_params__", ())
                 },
-            )
+                **vars(defining_class),
+                **{p.__name__: p for p in getattr(func, "__type_params__", ())},
+            }
+            try:
+                signature_original = get_type_hints(func, localns=localns)
+            except Exception:
+                if _is_hooked_module(func.__module__):
+                    # an error in our own code or in the documented project
+                    raise
+                # We cannot fix annotations of 3rd party code, e.g., names that are
+                # only imported when type checking: leave them as they are.
+                log.debug(
+                    "not resolving type variables of %s.%s: annotations cannot be "
+                    "resolved",
+                    func.__module__,
+                    func.__qualname__,
+                    exc_info=True,
+                )
+                signature_original = {}
             self.original_signatures[func] = signature_original
         return signature_original
+
+    def _get_method_bindings(
+        self, method: FunctionType, defining_class: type[Any]
+    ) -> _TypeVarBindings:
+        # get the type variable bindings for the class in which an unbound method is
+        # processed
+        bindings: _TypeVarBindings
+        if method.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
+            method.__name__ == "__call__" and issubclass(defining_class, type)
+        ):
+            # special case of class initializer, this usually means that we are
+            # starting to document a new class, or refer to a special method
+            # of a metaclass
+            bindings = self._update_current_class(defining_class)
+        else:
+            bindings = self._get_current_class_bindings()
+
+        if not issubclass(bindings.current_class, defining_class):
+            # autodoc may continue with the members of an enclosing class after it
+            # has documented a nested class
+            enclosing = self._track_current_class.restore_enclosing_class(
+                defining_class
+            )
+            if enclosing is not None:
+                bindings = self._update_current_class(enclosing)
+
+        if not issubclass(bindings.current_class, defining_class):
+            msg = (
+                f"current class {bindings.current_class.__name__} "
+                f"is not a subclass of the class of unbound method "
+                f"{method.__qualname__}, class={defining_class}"
+            )
+            # an inconsistent state rather than an invalid argument type
+            raise RuntimeError(msg)  # noqa: TRY004
+
+        return bindings
 
     @override
     def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
@@ -985,25 +1041,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 )
                 return
 
-            if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
-                obj.__name__ == "__call__" and issubclass(defining_class, type)
-            ):
-                # special case of class initializer, this usually means that we are
-                # starting to document a new class, or refer to a special method
-                # of a metaclass
-                bindings = self._update_current_class(defining_class)
-            else:
-                bindings = self._get_current_class_bindings()
-
-            if not issubclass(bindings.current_class, defining_class):
-                msg = (
-                    f"current class {bindings.current_class.__name__} "
-                    f"is not a subclass of the class of unbound method "
-                    f"{obj.__qualname__}, class={defining_class}"
-                )
-                # an inconsistent state rather than an invalid argument type
-                raise RuntimeError(msg)  # noqa: TRY004
-
+            bindings = self._get_method_bindings(obj, defining_class)
             self._resolve_function_signature(bindings=bindings, func=obj)
 
         elif isinstance(obj, MethodType):
@@ -1064,10 +1102,33 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
     #: The class currently being processed by autodoc.
     current_class: type[Any] | None
 
+    # the class currently being processed, preceded by the classes it is nested in
+    _class_stack: list[type[Any]]
+
     def __init__(self) -> None:
         super().__init__()
 
         self.current_class = None
+        self._class_stack = []
+
+    def restore_enclosing_class(self, cls: type[Any]) -> type[Any] | None:
+        """
+        Return to the class that autodoc continues to process after a nested class.
+
+        Autodoc documents the members of a class one after the other, including nested
+        classes with all their members, and then continues with the remaining members
+        of the enclosing class. Drops the nested classes from the tracked classes, up
+        to the innermost class that is a subclass of the given class.
+
+        :param cls: the class that defines the member that autodoc processes
+        :return: the new current class, or ``None`` if no tracked class is a subclass
+            of ``cls``
+        """
+        stack = self._class_stack
+        while stack and not issubclass(stack[-1], cls):
+            stack.pop()
+        self.current_class = stack[-1] if stack else None
+        return self.current_class
 
     @override
     def process(
@@ -1083,6 +1144,14 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
         """See superclass."""
         if what == "class":
             cls = cast("type", obj)
+            stack = self._class_stack
+            # keep the enclosing classes of a nested class, drop all other classes
+            while stack and not (
+                cls.__module__ == stack[-1].__module__
+                and cls.__qualname__.startswith(f"{stack[-1].__qualname__}.")
+            ):
+                stack.pop()
+            stack.append(cls)
             self.current_class = cls
 
         return None

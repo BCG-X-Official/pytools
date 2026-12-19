@@ -51,6 +51,16 @@ def install_type_checking_hook(*packages: str) -> None:
     sys.meta_path.insert(0, _TypeCheckingFinder(frozenset(packages)))
 
 
+def _is_hooked_module(module_name: str) -> bool:
+    # check whether the type-checking hook applies to the given module, i.e., whether it
+    # belongs to one of the packages the hook is installed for
+    root = module_name.partition(".")[0]
+    return any(
+        isinstance(finder, _TypeCheckingFinder) and root in finder._packages  # noqa: SLF001
+        for finder in sys.meta_path
+    )
+
+
 class _TypeCheckingFinder(MetaPathFinder):
     """
     A finder that delegates to the other finders, and wraps the loader of each module.

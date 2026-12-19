@@ -114,6 +114,19 @@ now Python |nbsp| 3.12.
   in ``__signature__`` when it preserves default values, which
   *sphinx-autodoc-typehints* reads instead of the annotations of the function.
   Without this, the resolved type arguments of inherited methods were lost
+- FIX: :class:`.ResolveTypeVariables` now resolves the annotations of a method in the
+  namespace of the class that defines it, so that string annotations naming a class
+  defined in the class body, e.g., a nested class, no longer fail with a
+  :class:`NameError`, which dropped the signature of the method from the
+  documentation
+- FIX: :class:`.ResolveTypeVariables` no longer fails with a :class:`RuntimeError` on
+  the methods of a class that follow a nested class. :class:`.TrackCurrentClass` now
+  keeps track of enclosing classes, and the new method
+  :meth:`.TrackCurrentClass.restore_enclosing_class` returns to the enclosing class
+- FIX: :class:`.ResolveTypeVariables` leaves the annotations of inherited methods from
+  3rd party packages unchanged if these cannot be resolved, e.g., because they refer
+  to names that are only imported when type checking, instead of failing with a
+  warning; errors in the documented packages are still reported
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class

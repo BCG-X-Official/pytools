@@ -322,6 +322,128 @@ def test_resolve_signature_nested_types(
     }
 
 
+class ClassScope:
+    """
+    Class with a method annotated with a name that is defined in the class body.
+    """
+
+    class _Hidden:
+        """
+        A private nested class.
+        """
+
+    class Inner:
+        """
+        A nested class with a method.
+        """
+
+        def inner_method(self, x: int) -> "int":
+            """
+            Return the argument.
+
+            :param x: the argument
+            :return: the argument
+            """
+            return x
+
+    def before(self, x: int) -> "Inner":
+        """
+        Make an inner object.
+
+        :param x: the argument
+        :return: the object
+        """
+        raise NotImplementedError
+
+    def after(self, x: int) -> "_Hidden":
+        """
+        Make a hidden object.
+
+        :param x: the argument
+        :return: the object
+        """
+        raise NotImplementedError
+
+
+def test_resolve_signature_class_scope(process_in_class: _ProcessInClass) -> None:
+    """
+    Test that names defined in the class body are resolved in method annotations.
+    """
+    process_in_class(ClassScope, ClassScope.before, bound_method=False)
+    assert ClassScope.before.__annotations__["return"] is ClassScope.Inner
+    process_in_class(ClassScope, ClassScope.after, bound_method=False)
+    assert ClassScope.after.__annotations__["return"] is ClassScope._Hidden  # noqa: SLF001
+
+
+def test_resolve_signature_after_nested_class() -> None:
+    """
+    Test that the enclosing class is restored after autodoc has documented a nested one.
+
+    Autodoc documents a nested class, including its members, before it continues with
+    the remaining members of the enclosing class.
+    """
+    sphinx = type("Sphinx", (object,), {})()
+    track = TrackCurrentClass()
+    resolve = ResolveTypeVariables()
+
+    def _announce_class(cls: type[Any]) -> None:
+        track.process(
+            app=sphinx,
+            what="class",
+            name=cls.__name__,
+            obj=cls,
+            options={},
+            signature="",
+            return_annotation="",
+        )
+
+    _announce_class(ClassScope)
+    resolve.process(app=sphinx, obj=ClassScope.before, bound_method=False)
+    _announce_class(ClassScope.Inner)
+    resolve.process(app=sphinx, obj=ClassScope.Inner.inner_method, bound_method=False)
+    assert track.current_class is ClassScope.Inner
+
+    # no new class event: autodoc continues with the members of the enclosing class
+    resolve.process(app=sphinx, obj=ClassScope.after, bound_method=False)
+    assert track.current_class is ClassScope
+    assert ClassScope.after.__annotations__["return"] is ClassScope._Hidden  # noqa: SLF001
+
+
+class UnresolvableAnnotation:
+    """
+    Class with a method whose annotation refers to an undefined name.
+    """
+
+    def method(self, x: int) -> "Undefined":  # type: ignore[name-defined] # noqa: F821
+        """
+        Refer to an undefined name.
+
+        :param x: the argument
+        :return: the object
+        """
+        raise NotImplementedError
+
+
+def test_resolve_signature_unresolvable_annotation(
+    process_in_class: _ProcessInClass, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    Test that unresolvable annotations are only an error in the documented packages.
+
+    Annotations of 3rd party code that cannot be resolved, e.g., names that are only
+    imported when type checking, are left as they are.
+    """
+    method = UnresolvableAnnotation.method
+
+    monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: True)
+    with pytest.raises(NameError, match="Undefined"):
+        process_in_class(UnresolvableAnnotation, method, bound_method=False)
+
+    monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: False)
+    process_in_class(UnresolvableAnnotation, method, bound_method=False)
+    assert method.__annotations__["return"] == "Undefined"
+
+
 class PreservedDefaults[V]:
     """
     Generic class with a method whose signature is stored in ``__signature__``.
