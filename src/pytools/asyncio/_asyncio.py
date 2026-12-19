@@ -139,6 +139,11 @@ async def async_flatten[T](
         if not producer_task.done():
             producer_task.cancel()
             await asyncio.gather(producer_task, return_exceptions=True)
+        elif not producer_task.cancelled():
+            # the producer failed while the consumer was leaving; the consumer is no
+            # longer interested, but mark the exception as retrieved so that asyncio
+            # does not log "Task exception was never retrieved"
+            producer_task.exception()
 
 
 def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:

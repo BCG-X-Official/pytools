@@ -5,6 +5,7 @@ Tests for :mod:`pytools.asyncio`.
 """
 
 import asyncio
+import gc
 from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator
 from typing import cast
 
@@ -190,3 +191,29 @@ def test_async_flatten_abandoned() -> None:
     asyncio.run(_run())
     assert sorted(cancelled) == sorted(started)
     assert started
+
+
+def test_async_flatten_abandoned_after_failure() -> None:
+    """
+    Test that a producer failure after the consumer has left is not left unretrieved.
+
+    Asyncio must not log "Task exception was never retrieved".
+    """
+    reported: list[dict[str, object]] = []
+
+    async def _run() -> None:
+        asyncio.get_running_loop().set_exception_handler(
+            lambda _loop, context: reported.append(context)
+        )
+        flat = cast(
+            "AsyncGenerator[int]", async_flatten(iter_sync_to_async([_failing([1])]))
+        )
+        assert await anext(flat) == 1
+        # let the nested iterator fail, so that the producer is done with an error
+        await asyncio.sleep(0.05)
+        await flat.aclose()
+        del flat
+        gc.collect()
+
+    asyncio.run(_run())
+    assert not reported
