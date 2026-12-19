@@ -519,6 +519,9 @@ class Html(Command):
                 "html",
                 DIR_SPHINX_SOURCE,
                 DIR_SPHINX_BUILD,
+                # warnings are errors, but report all of them before failing
+                "-W",
+                "--keep-going",
             ],
             check=True,
         )

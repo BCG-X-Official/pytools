@@ -208,6 +208,12 @@ class AddInheritance(AutodocProcessDocstring):
 
         bases_lines.append("")
 
+        # The prefixes of type variable tuples (*Ts) and parameter specifications
+        # (**P) are the only asterisks in these lines; the start of emphasis in reST
+        # unless escaped. Cross-references contain none, as they are enclosed in
+        # backticks.
+        bases_lines = [line.replace("*", r"\*") for line in bases_lines]
+
         # insert this after the intro text, and before class parameters
 
         self._insert_bases_lines(bases_lines, lines)

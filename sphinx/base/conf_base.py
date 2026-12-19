@@ -9,6 +9,7 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import logging
 import os
+import re
 import shutil
 import sys
 from typing import Any
@@ -236,7 +237,30 @@ def setup(app: Sphinx) -> None:
     """
     _connect_callbacks(app=app)
 
+    _ignore_3rd_party_forward_references()
+
     _add_custom_css_and_js(app=app)
+
+
+def _ignore_3rd_party_forward_references() -> None:
+    # Annotations of inherited members of 3rd party classes may refer to names that
+    # are only imported when type checking, e.g., "_T_Artist" in matplotlib. We cannot
+    # fix these, so we do not report them; we still report unresolvable forward
+    # references in the documented packages.
+    from pytools._type_checking import _is_hooked_module  # noqa: PLC0415
+
+    class _Filter(logging.Filter):
+        def filter(self, record: logging.LogRecord) -> bool:
+            message = record.getMessage()
+            if "Cannot resolve forward reference" not in message:
+                return True
+            match = re.search(r"\(module ([\w.]+)\)", message)
+            return match is None or _is_hooked_module(match.group(1))
+
+    # Sphinx counts and reports warnings in filters of its handlers, so ours has to
+    # run first
+    for handler in logging.getLogger("sphinx").handlers:
+        handler.filters.insert(0, _Filter())
 
 
 def _connect_callbacks(app: Sphinx) -> None:

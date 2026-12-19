@@ -110,6 +110,15 @@ now Python |nbsp| 3.12.
   so that the documentation shows the default values of parameters as written in the
   source code, e.g., ``NotFittedError`` or ``np.int64``, instead of
   ``<class 'pytools.fit._fit.NotFittedError'>`` or ``<class 'numpy.int64'>``
+- BUILD: the shared Sphinx build (``sphinx/base/make_base.py``) now runs
+  ``sphinx-build`` with ``-W --keep-going``: all warnings are reported, and any warning
+  fails the build. Projects that download ``sphinx/base`` must be free of Sphinx
+  warnings (e.g., undefined labels, notebooks outside any toctree, malformed tables)
+- BUILD: the shared Sphinx configuration drops the "Cannot resolve forward reference"
+  warnings that *sphinx-autodoc-typehints* logs for third-party modules, whose
+  ``TYPE_CHECKING`` blocks are deliberately not executed
+- FIX: :class:`.AddInheritance` escapes ``*`` in the base class lists, so that
+  variadic type parameters (``*Ts``, ``**P``) no longer raise docutils warnings
 - FIX: :class:`.ResolveTypeVariables` now also updates the signature that Sphinx stores
   in ``__signature__`` when it preserves default values, which
   *sphinx-autodoc-typehints* reads instead of the annotations of the function.
