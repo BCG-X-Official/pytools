@@ -143,6 +143,8 @@ now Python |nbsp| 3.12.
   function's qualified name, including ``<locals>``, as a Python expression
 - FIX: :func:`.async_flatten` no longer stops early when a nested iterator yields the
   string ``"End"``, which it used internally to mark the end of processing
+- FIX: :func:`.async_flatten` now cancels the nested iterators if the consumer abandons
+  the returned iterator early or is cancelled, instead of leaving them running
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range

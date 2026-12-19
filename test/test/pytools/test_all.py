@@ -76,6 +76,34 @@ def test_type_checking_hook() -> None:
     )
 
 
+def test_type_checking_hook_shared_loader() -> None:
+    """
+    Test that the hook does not modify loaders shared between modules.
+
+    A ``zipimporter`` serves all modules of a zip file with one loader instance.
+    Reinstalling the hook must also leave other finders in ``sys.meta_path`` intact.
+    """
+    _run_isolated(
+        "import sys, typing, tempfile, zipfile, os\n"
+        "from pytools._type_checking import install_type_checking_hook\n"
+        "d = tempfile.mkdtemp()\n"
+        "z = os.path.join(d, 'm.zip')\n"
+        "with zipfile.ZipFile(z, 'w') as f:\n"
+        "    for n in ('zm_a', 'zm_b'):\n"
+        "        src = 'import typing\\nflag = typing.TYPE_CHECKING\\n'\n"
+        "        f.writestr(n + '.py', src)\n"
+        "sys.path.insert(0, z)\n"
+        "n_finders = len(sys.meta_path)\n"
+        "install_type_checking_hook('zm_a')\n"
+        "install_type_checking_hook('zm_a')\n"
+        "assert len(sys.meta_path) == n_finders + 1\n"
+        "import zm_a, zm_b\n"
+        "assert zm_a.flag and not zm_b.flag\n"
+        "assert not typing.TYPE_CHECKING\n"
+        "assert 'exec_module' not in vars(zm_a.__loader__._loader)\n"
+    )
+
+
 def _run_isolated(code: str) -> None:
     # run the code in a fresh interpreter, and fail with its error output
     result = subprocess.run(  # noqa: S603
