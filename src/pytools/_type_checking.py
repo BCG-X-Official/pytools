@@ -11,7 +11,10 @@ executed.
 Setting :data:`typing.TYPE_CHECKING` to ``True`` globally is not an option, since the
 type-checking blocks of third-party packages would be executed, too, and some of these
 fail at runtime. The import hook installed by :func:`install_type_checking_hook` limits
-the effect to the modules of the given packages.
+the effect to the modules of the given packages: it compiles their source code with
+every reference to ``TYPE_CHECKING`` replaced by ``True``. It never changes
+:data:`typing.TYPE_CHECKING`, so it does not affect other modules, nor other threads,
+and leaves the loaders of all other modules untouched.
 
 This module is deliberately independent of the rest of pytools, and has to be imported
 and called before any other module of the packages is imported.
@@ -19,14 +22,17 @@ and called before any other module of the packages is imported.
 
 from __future__ import annotations
 
+import ast
 import sys
-import typing
+import warnings
 from importlib.abc import Loader, MetaPathFinder
+from importlib.machinery import SourceFileLoader
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from importlib.machinery import ModuleSpec
-    from types import ModuleType
+    from types import CodeType, ModuleType
 
 __all__ = [
     "install_type_checking_hook",
@@ -35,10 +41,17 @@ __all__ = [
 
 def install_type_checking_hook(*packages: str) -> None:
     """
-    Make ``typing.TYPE_CHECKING`` true while the modules of the given packages execute.
+    Execute the ``if TYPE_CHECKING:`` blocks of the modules of the given packages.
 
-    Affects only modules imported after this call. Everything else, including modules
-    imported by the given packages, sees ``typing.TYPE_CHECKING`` as ``False``.
+    Modules of the given packages are compiled from their source code with every
+    reference to ``TYPE_CHECKING`` or ``<module>.TYPE_CHECKING``, e.g.,
+    ``typing.TYPE_CHECKING``, replaced by ``True``. :data:`typing.TYPE_CHECKING`
+    itself is not changed, so all other modules, including the modules imported by the
+    given packages, are not affected.
+
+    Affects only modules imported after this call. A module that cannot be compiled
+    from its source code, e.g., because only its bytecode is available, is imported
+    as usual, with a warning.
 
     Calling this function repeatedly has no effect on the hook, but replaces the
     packages it applies to.
@@ -63,7 +76,9 @@ def _is_hooked_module(module_name: str) -> bool:
 
 class _TypeCheckingFinder(MetaPathFinder):
     """
-    A finder that delegates to the other finders, and wraps the loader of each module.
+    Find modules of the hooked packages, with loaders that enable type checking.
+
+    Delegates to the other finders, and replaces the loaders they return.
     """
 
     def __init__(self, packages: frozenset[str]) -> None:
@@ -72,9 +87,12 @@ class _TypeCheckingFinder(MetaPathFinder):
     def find_spec(
         self,
         fullname: str,
-        path: typing.Sequence[str] | None,
+        path: Sequence[str] | None,
         target: ModuleType | None = None,
     ) -> ModuleSpec | None:
+        if fullname.partition(".")[0] not in self._packages:
+            # let the other finders handle modules of all other packages
+            return None
         for finder in sys.meta_path:
             if finder is self:
                 continue
@@ -83,35 +101,83 @@ class _TypeCheckingFinder(MetaPathFinder):
                 continue
             spec: ModuleSpec | None = find_spec(fullname, path, target)
             if spec is not None:
-                self._wrap_loader(spec, fullname.partition(".")[0])
+                _replace_loader(spec)
                 return spec
         return None
 
-    def _wrap_loader(self, spec: ModuleSpec, root: str) -> None:
-        # Replace the loader of this spec by a wrapper. The original loader is never
-        # modified, since some finders share one loader instance between modules (e.g.,
-        # zipimporter), and loaders that are classes (e.g., the loader of frozen
-        # modules) are shared globally.
-        loader = spec.loader
+
+def _replace_loader(spec: ModuleSpec) -> None:
+    # Replace the loader of this spec by one that compiles the module with the
+    # type-checking blocks enabled. The original loader is never modified, since some
+    # finders share one loader instance between modules (e.g., zipimporter), and
+    # loaders that are classes (e.g., the loader of frozen modules) are shared
+    # globally.
+    loader = spec.loader
+    if loader is None:
+        # a namespace package: there is no code to execute
+        return
+    if type(loader) is SourceFileLoader:
+        # the common case: a module from a source file. The replacement is an instance
+        # of SourceFileLoader, too, and supports all its methods
+        spec.loader = _TypeCheckingSourceFileLoader(loader.name, loader.path)
+    elif not isinstance(loader, type) and callable(getattr(loader, "get_source", None)):
+        # any other loader that provides the source code, e.g., zipimporter
+        spec.loader = _TypeCheckingLoader(loader)
+    else:
+        warnings.warn(
+            f"cannot enable the TYPE_CHECKING blocks of module {spec.name}: its "
+            f"loader {loader!r} does not provide the source code",
+            stacklevel=2,
+        )
+
+
+def _compile_type_checking(source: str | bytes, path: str) -> CodeType:
+    # compile the source code of a module with TYPE_CHECKING replaced by True
+    tree = _EnableTypeChecking().visit(ast.parse(source, filename=path))
+    return compile(ast.fix_missing_locations(tree), path, "exec", dont_inherit=True)
+
+
+class _EnableTypeChecking(ast.NodeTransformer):
+    """
+    Replace every read of ``TYPE_CHECKING`` or ``<module>.TYPE_CHECKING`` by ``True``.
+    """
+
+    def visit_Name(self, node: ast.Name) -> ast.AST:
+        if node.id == "TYPE_CHECKING" and isinstance(node.ctx, ast.Load):
+            return ast.copy_location(ast.Constant(value=True), node)
+        return node
+
+    def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
         if (
-            loader is None
-            or isinstance(loader, type)
-            or not hasattr(loader, "exec_module")
+            node.attr == "TYPE_CHECKING"
+            and isinstance(node.ctx, ast.Load)
+            and isinstance(node.value, ast.Name)
         ):
-            return
-        spec.loader = _TypeCheckingLoader(loader, type_checking=root in self._packages)
+            return ast.copy_location(ast.Constant(value=True), node)
+        return self.generic_visit(node)
+
+
+class _TypeCheckingSourceFileLoader(SourceFileLoader):
+    """
+    A source file loader that enables the type-checking blocks of the module.
+
+    Bypasses the bytecode cache, which must neither serve nor store the modified code.
+    """
+
+    def get_code(self, fullname: str) -> CodeType:
+        path = self.get_filename(fullname)
+        return _compile_type_checking(self.get_data(path), path)
 
 
 class _TypeCheckingLoader(Loader):
     """
-    Wrap a loader to set ``typing.TYPE_CHECKING`` while a module executes.
+    Wrap a loader that provides source code, to enable the type-checking blocks.
 
     Everything else is delegated to the wrapped loader.
     """
 
-    def __init__(self, loader: Loader, *, type_checking: bool) -> None:
+    def __init__(self, loader: Loader) -> None:
         self._loader = loader
-        self._type_checking = type_checking
 
     def __getattr__(self, name: str) -> object:
         # delegate optional loader methods such as get_source or get_resource_reader
@@ -121,9 +187,16 @@ class _TypeCheckingLoader(Loader):
         return self._loader.create_module(spec)
 
     def exec_module(self, module: ModuleType) -> None:
-        previous = typing.TYPE_CHECKING
-        typing.TYPE_CHECKING = self._type_checking  # type: ignore[misc]
-        try:
+        source: str | None = self._loader.get_source(  # type: ignore[attr-defined]
+            module.__name__
+        )
+        if source is None:
+            warnings.warn(
+                f"cannot enable the TYPE_CHECKING blocks of module {module.__name__}: "
+                "its source code is not available",
+                stacklevel=2,
+            )
             self._loader.exec_module(module)
-        finally:
-            typing.TYPE_CHECKING = previous  # type: ignore[misc]
+            return
+        path = getattr(module.__spec__, "origin", None) or f"<{module.__name__}>"
+        exec(_compile_type_checking(source, path), module.__dict__)  # noqa: S102

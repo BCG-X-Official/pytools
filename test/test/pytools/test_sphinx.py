@@ -10,7 +10,7 @@ import logging
 import sys
 import typing
 from collections.abc import Iterable
-from types import FunctionType, MethodType
+from types import FunctionType, MethodType, ModuleType
 from typing import Any, ForwardRef, Protocol, TypeVar, cast
 
 import pytest
@@ -431,17 +431,42 @@ def test_resolve_signature_unresolvable_annotation(
     Test that unresolvable annotations are only an error in the documented packages.
 
     Annotations of 3rd party code that cannot be resolved, e.g., names that are only
-    imported when type checking, are left as they are.
+    imported when type checking, are left as they are. In the documented packages,
+    they are an error even if the type-checking hook is not installed, instead of
+    silently dropping the signature.
     """
     method = UnresolvableAnnotation.method
 
+    # the type-checking hook is installed for the package of the method
     monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: True)
     with pytest.raises(NameError, match="Undefined"):
         process_in_class(UnresolvableAnnotation, method, bound_method=False)
 
+    # the hook is not installed, but the method belongs to the documented class
     monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: False)
-    process_in_class(UnresolvableAnnotation, method, bound_method=False)
+    with pytest.raises(TypeError, match=r"install_type_checking_hook\('test'\)"):
+        process_in_class(UnresolvableAnnotation, method, bound_method=False)
     assert method.__annotations__["return"] == "Undefined"
+
+    # a method inherited from a 3rd party package is left as it is
+    third_party = ModuleType("third_party_package")
+    monkeypatch.setitem(sys.modules, third_party.__name__, third_party)
+    exec(  # noqa: S102
+        "class Base:\n"
+        "    def method(self, x: int) -> 'Undefined':\n"
+        "        raise NotImplementedError\n",
+        vars(third_party),
+    )
+    third_party_class: type[Any] = third_party.Base
+
+    class Documented(third_party_class):  # type: ignore[misc]
+        """
+        A documented class that inherits a method from a 3rd party package.
+        """
+
+    inherited = Documented.method
+    process_in_class(Documented, inherited, bound_method=False)
+    assert inherited.__annotations__["return"] == "Undefined"
 
 
 class PreservedDefaults[V]:
