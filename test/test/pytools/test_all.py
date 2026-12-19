@@ -36,7 +36,6 @@ from pytools.api import (
     validate__all__declarations,
     validate_annotations,
 )
-from pytools.sphinx.util import UpdateForwardReferences
 from pytools.sphinx.util._util import (
     _format_alias_definition,
     _substitute_generic_type_arguments,
@@ -386,23 +385,10 @@ def test_forward_references_in_class_namespace() -> None:
     """
     Test that method annotations are resolved in the namespace of their class.
 
-    This applies to methods resolved on their own by the Sphinx extension, and to static
-    methods resolved together with their class.
+    This applies to static methods resolved together with their class.
     """
     original = dict(vars(Holder)["nested"].__func__.__annotations__)
     try:
-        UpdateForwardReferences().process(
-            app=cast("Any", None),
-            what="method",
-            name=f"{VALID}.Holder.nested",
-            obj=Holder.nested,
-            options=None,
-            signature=None,
-            return_annotation=None,
-        )
-        assert Holder.nested.__annotations__["return"] is Holder.Nested
-
-        Holder.nested.__annotations__.update(original)
         update_forward_references(Holder)
         assert Holder.nested.__annotations__["return"] is Holder.Nested
     finally:

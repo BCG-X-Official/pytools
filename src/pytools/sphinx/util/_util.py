@@ -40,15 +40,12 @@ from pytools.api import (
     inheritdoc,
     is_type_alias_type,
     public_module_prefix,
-    subsdoc,
-    update_forward_references,
 )
 from pytools.meta import SingletonABCMeta
 from pytools.sphinx import (
     AutodocBeforeProcessSignature,
     AutodocProcessDocstring,
     AutodocProcessSignature,
-    AutodocSkipMember,
     ObjectDescriptionTransform,
 )
 
@@ -115,9 +112,7 @@ __all__ = [
     "RenamePrivateArguments",
     "Replace3rdPartyDoc",
     "ResolveTypeVariables",
-    "SkipIndirectImports",
     "TrackCurrentClass",
-    "UpdateForwardReferences",
 ]
 
 #
@@ -534,29 +529,6 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
 
 
 @inheritdoc(match="""See superclass.""")
-class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
-    """
-    Skip members imported by a private package.
-    """
-
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        skip: bool,
-        options: object,
-    ) -> bool | None:
-        """See superclass."""
-        if not skip and what == "module" and name.startswith("_"):
-            log.info("skipping: %s: %s", what, name)
-            return False
-
-        return None
-
-
 @inheritdoc(match="""See superclass.""")
 class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
     """
@@ -1277,45 +1249,6 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
                         for name in variable_names
                     ),
                 )
-
-
-class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
-    """
-    A Sphinx autodoc process signature resolving forward references in annotations.
-
-    Resolves the forward references in the annotations of documented classes, including
-    their methods, and of documented functions, so that the documentation refers to
-    the referenced types; see :func:`.update_forward_references`.
-    """
-
-    @subsdoc(
-        # match and delete the row that declares :return:
-        # remember this is a multiline string, so we need to match the whole line
-        pattern=r"\s*:return:.*",
-        replacement="",
-        using=AutodocProcessSignature.process,
-    )
-    @override
-    def process(
-        self,
-        app: Sphinx,
-        what: str,
-        name: str,
-        obj: object,
-        options: object,
-        signature: str | None,
-        return_annotation: str | None,
-    ) -> None:
-        if what in ("class", "function", "method"):
-            # resolve a method together with the class that defines it, so that its
-            # annotations can refer to names in the class namespace
-            target = (_defining_class(obj) if what == "method" else None) or obj
-            try:
-                update_forward_references(cast("type", target))
-            except Exception:
-                # log.exception also logs the traceback
-                log.exception("failed to update forward references for %s", name)
-                raise
 
 
 @inheritdoc(match="""See superclass.""")

@@ -91,6 +91,13 @@ now Python |nbsp| 3.12.
   ``typehints_formatter`` of *sphinx-autodoc-typehints* to refer to exported type
   aliases by name; *sphinx-autodoc-typehints* |nbsp| 3 does this on its own. Remove the
   option from the Sphinx configuration of projects that still set it
+- API: remove the Sphinx extensions ``pytools.sphinx.util.UpdateForwardReferences`` and
+  ``pytools.sphinx.util.SkipIndirectImports``, and stop connecting them in the shared
+  Sphinx configuration. Sphinx and *sphinx-autodoc-typehints* |nbsp| 3 resolve forward
+  references on their own, and ``SkipIndirectImports`` never had an effect: it only
+  confirmed members that autodoc had already decided to document. Remove their
+  ``connect`` calls from the Sphinx configuration of projects that still call them.
+  :func:`.update_forward_references` remains available
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: :func:`.update_forward_references` now resolves only the annotations a class
@@ -205,10 +212,9 @@ now Python |nbsp| 3.12.
   exported under a different name (constants and imports can be allowed by name),
   and reports all violations together; the new :func:`.validate_annotations`
   checks that all annotations of a package's public API can be resolved. Forward
-  references are no longer resolved at import time, but by the Sphinx extension
-  :class:`~pytools.sphinx.util.UpdateForwardReferences`, which now also handles
-  functions and methods (resolved in the namespace of their class, including static
-  and class methods and properties), and is enabled in the shared ``conf_base.py``. Packages
+  references are no longer resolved at import time; :func:`.update_forward_references`
+  now also handles functions and methods (resolved in the namespace of their class,
+  including static and class methods and properties). Packages
   that use ``AllTracker``, including *sklearndf* |nbsp| 2.4 and *facet* |nbsp| 2.2
   and earlier, are not compatible with *pytools* |nbsp| 3.1
 - API: exported type aliases are now declared with the ``type`` statement; such aliases can be specialised if they
