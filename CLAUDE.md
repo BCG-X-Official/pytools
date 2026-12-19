@@ -41,6 +41,8 @@ ruff format src test scripts      # formatter, line length 88
 mypy --config-file pyproject.toml src/ test/ sphinx/ scripts/   # strict mode
 ```
 
+mypy checks against the real types of the third-party dependencies: the mypy hook installs them through `additional_dependencies` in `.pre-commit-config.yaml`, with the same ranges as `pyproject.toml` (keep both in step), plus `sphinx`, `ipython` and the stub packages `pandas-stubs`, `scipy-stubs` and `types-docutils`, since pandas, scipy and docutils ship no inline types. `ignore_missing_imports` in `[[tool.mypy.overrides]]` is only for packages with no types at all (`joblib`, `typing_inspect`, `google.colab`), so a dependency missing from the hook fails the check instead of silently becoming `Any`. A mypy run outside pre-commit only gives the same result in an environment with all of these installed.
+
 Build and version check (`uv_build` backend):
 
 ```sh

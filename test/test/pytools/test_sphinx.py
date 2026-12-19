@@ -931,7 +931,7 @@ def test_type_alias_documentation() -> None:
 
     lines = ["Module docstring."]
     processor.process(
-        app=None,
+        app=type("Sphinx", (object,), {})(),
         what="module",
         name="pytools.repr",
         obj=None,
@@ -954,7 +954,7 @@ def test_type_alias_documentation() -> None:
     for what, name in (("module", "pytools.api"), ("class", "pytools.repr")):
         lines = ["Docstring."]
         processor.process(
-            app=None,
+            app=type("Sphinx", (object,), {})(),
             what=what,
             name=name,
             obj=None,
@@ -993,7 +993,7 @@ def test_type_alias_documentation_type_parameters() -> None:
     module = str(Pair.__module__).rsplit(".", 1)[0]
     lines: list[str] = []
     DocumentTypeAliases().process(
-        app=None,
+        app=type("Sphinx", (object,), {})(),
         what="module",
         name=module,
         obj=None,

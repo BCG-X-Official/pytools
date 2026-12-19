@@ -183,7 +183,8 @@ def test_matrix_tick_labels_rotation() -> None:
     # long categorical labels are rotated, and aligned to the right
     _, ax = _draw(names=(NAMES_ROWS, NAMES_COLUMNS))
     assert [label.get_rotation() for label in ax.get_xticklabels()] == [45] * 3
-    assert {label.get_ha() for label in ax.get_xticklabels()} == {"right"}
+    x_alignments = {label.get_horizontalalignment() for label in ax.get_xticklabels()}
+    assert x_alignments == {"right"}
 
     # row labels are never rotated
     assert [label.get_rotation() for label in ax.get_yticklabels()] == [0] * 2
@@ -238,8 +239,8 @@ def test_matrix_cell_labels() -> None:
             label.get_color(),
             style.colors.contrast_color(style.color_for_value(z=value)),
         )
-        assert label.get_ha() == "center"
-        assert label.get_va() == "center"
+        assert label.get_horizontalalignment() == "center"
+        assert label.get_verticalalignment() == "center"
 
 
 def test_matrix_without_cell_labels() -> None:

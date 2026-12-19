@@ -299,23 +299,25 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
             else f"{round(weight_percent):.3g}%"
         )
 
-        t = self.ax.add_artist(
-            FittedText(
-                x=x + w / 2,
-                y=y + h / 2,
-                width=w,
-                height=h,
-                text=label,
-                ha="center",
-                va="center",
-                color=self.colors.contrast_color(fill_color),
-            )
+        t = FittedText(
+            x=x + w / 2,
+            y=y + h / 2,
+            width=w,
+            height=h,
+            text=label,
+            ha="center",
+            va="center",
+            color=self.colors.contrast_color(fill_color),
         )
+        self.ax.add_artist(t)
         t.set_bbox(
             {
                 "facecolor": fill_color,
                 "linewidth": 0.0,
-                "pad": t.get_fontsize() * self._TEXT_PADDING_RATIO,
+                "pad": (
+                    t.get_fontproperties().get_size_in_points()
+                    * self._TEXT_PADDING_RATIO
+                ),
             }
         )
 
