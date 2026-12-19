@@ -72,6 +72,10 @@ now Python |nbsp| 3.12.
   defaults (Python |nbsp| 3.13 and later), and no longer shows the variance prefix
   (``~T``); it lists the type parameters of classes declared with a type parameter
   list as well as those declared using :class:`~typing.Generic`
+- API: :class:`.AddInheritance` renders unions in the type arguments of base classes
+  using the pipe operator, e.g., ``int | None`` instead of ``Union [int, NoneType]``,
+  identically on all supported Python versions, whether the union was declared using
+  ``|``, :obj:`~typing.Union` or :obj:`~typing.Optional`
 - API: :class:`.DocumentTypeAliases` documents type aliases with the ``py:type``
   directive, instead of ``py:data``, so that the documentation shows the declaration
   ``type Pair[T] = tuple[T, T]``, including the type parameters of generic aliases.
