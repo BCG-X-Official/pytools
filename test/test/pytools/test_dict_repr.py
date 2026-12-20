@@ -215,7 +215,8 @@ def test_invalid_dict_wrapper_payload(invalid_payload: object) -> None:
 
 
 @pytest.mark.parametrize(
-    argnames="invalid_value", argvalues=[b"bytes", bytearray(b"bytes")]
+    argnames="invalid_value",
+    argvalues=[b"bytes", bytearray(b"bytes"), memoryview(b"bytes")],
 )
 def test_invalid_bytes(invalid_value: object) -> None:
     """

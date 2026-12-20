@@ -133,6 +133,14 @@ _TYPE_CHECKING_VIOLATIONS: dict[str, tuple[str, int]] = {
         "x = 1\nif TYPE_CHECKING:\n    pass\nelif x:\n    pass\nelse:\n    pass\n",
         7,
     ),
+    "elif_type_checking": (
+        "x = 1\nif x:\n    pass\nelif TYPE_CHECKING:\n    pass\n",
+        7,
+    ),
+    "elif_type_checking_in_function": (
+        "def f(x):\n    if x:\n        pass\n    elif TYPE_CHECKING:\n        pass\n",
+        7,
+    ),
     "nested": ("class C:\n    def f(self):\n        x = [TYPE_CHECKING]\n", 6),
 }
 

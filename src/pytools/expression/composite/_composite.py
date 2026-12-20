@@ -238,7 +238,6 @@ class BinaryOperation(InfixExpression, Operation):
                 # the operand is a BinaryOperation too, so this accesses a private
                 # method of the same class
                 return (
-                    # see the comment above: the operand is a BinaryOperation
                     *first_operand._flattened_operands(),  # noqa: SLF001
                     *operands[1:],
                 )

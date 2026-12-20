@@ -63,9 +63,10 @@ def install_type_checking_hook(*packages: str) -> None:
       documentation need, with a fallback at runtime.
 
     Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING``, an import
-    under another name, or an ``if TYPE_CHECKING:`` statement with an ``elif`` branch,
-    makes the import of the module fail with a :class:`SyntaxError` that points to the
-    first violation and lists all others. Modules of other packages are not inspected.
+    under another name, an ``if TYPE_CHECKING:`` statement with an ``elif`` branch, or
+    an ``elif TYPE_CHECKING:`` branch, makes the import of the module fail with a
+    :class:`SyntaxError` that points to the first violation and lists all others.
+    Modules of other packages are not inspected.
 
     Affects only modules imported after this call. A module that cannot be compiled
     from its source code, e.g., because only its bytecode is available, is imported
@@ -201,6 +202,11 @@ class _TypeCheckingConventionError(SyntaxError):
         self.violations = violations
 
 
+def _is_type_checking_name(node: ast.expr) -> bool:
+    # check whether an expression is the bare name TYPE_CHECKING
+    return isinstance(node, ast.Name) and node.id == "TYPE_CHECKING"
+
+
 def _is_elif(node: ast.If) -> bool:
     # Check whether an if statement has an elif branch. The parser represents an elif
     # branch as an else branch with a single, nested if statement, which starts at the
@@ -231,7 +237,14 @@ class _EnableTypeChecking(ast.NodeTransformer):
 
     def visit_If(self, node: ast.If) -> ast.AST:
         test = node.test
-        if not (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING"):
+        if not _is_type_checking_name(test):
+            elif_branch = node.orelse[0] if _is_elif(node) else None
+            if isinstance(elif_branch, ast.If) and _is_type_checking_name(
+                elif_branch.test
+            ):
+                # the nested if statement of the elif branch is visited below, and
+                # would otherwise pass as an "if TYPE_CHECKING:" statement
+                self._violation(elif_branch, "'elif TYPE_CHECKING:'")
             return self.generic_visit(node)
         if _is_elif(node):
             self._violation(node.orelse[0], "'if TYPE_CHECKING:' with an 'elif' branch")

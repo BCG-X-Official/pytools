@@ -19,6 +19,9 @@ def get_package_version(package_path: str | os.PathLike[str]) -> pkg_version.Ver
     Retrieve the package version for the project from ``__init__.py``.
 
     :param package_path: the root directory of the package
+    :return: the version declared by ``__version__``
+    :raises RuntimeError: if ``__init__.py`` has no ``__version__`` declaration, or
+        several conflicting ones
     """
     init_path = (Path(package_path) / "__init__.py").absolute()
 

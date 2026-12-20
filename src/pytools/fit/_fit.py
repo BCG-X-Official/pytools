@@ -48,7 +48,7 @@ class FittableMixin[T_Data](metaclass=ABCMeta):
     .. code-block:: python
 
         class MyFittable(FittableMixin[MyData]):
-            def fit(self, data: MyData) -> "MyFittable":
+            def fit(self, data: MyData, /, **fit_params: Any) -> Self:
                 # fit object to data
                 ...
 

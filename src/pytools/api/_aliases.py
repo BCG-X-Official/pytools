@@ -139,7 +139,8 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
     name.
 
     :param public_module: the full name of the public module, e.g., ``pytools.repr``
-    :return: the exported type aliases by name, in alphabetical order
+    :return: the exported type aliases by name, in alphabetical order; empty if the
+        module cannot be imported
     """
     try:
         module = import_module(public_module)

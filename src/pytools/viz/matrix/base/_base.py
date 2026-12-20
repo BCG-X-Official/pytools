@@ -50,8 +50,9 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         :param weight_label: the label for the matrix values, e.g., for the color
             bar (:class:`.MatrixDrawer` passes the matrix's
             :attr:`~.Matrix.value_label`)
-        :param value_range: the minimum and maximum of the defined matrix values,
-            or ``None`` if no values are defined; styles can use this to scale colors
+        :param value_range: the minimum and maximum of the finite matrix values, or
+            ``None`` if there are no finite values or the values are not numeric;
+            styles can use this to scale colors
         :param kwargs: additional drawer-specific arguments
         """
         super().start_drawing(title=title, **kwargs)

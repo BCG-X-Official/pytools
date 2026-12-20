@@ -132,7 +132,10 @@ def get_common_generic_base[T](classes: Iterable[type[T]]) -> type[T]:
     :param classes: the classes to get the common base class of
     :return: the most specific common base class
     :raises TypeError: if the common base class is generic, but the given classes
-        have different generic instances of it
+        have different generic instances of it, or if an unbound type
+        parameter of a class in the hierarchy is a :class:`~typing.ParamSpec` or
+        :class:`~typing.TypeVarTuple`, or a type variable with more than one
+        constraint, so that its type argument cannot be inferred
     """
     # Get the unique classes
     classes_unique = set(classes)
@@ -237,7 +240,11 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
     :param base: the base class for which to get the type arguments
     :return: the generic instances of the base class
     :raises TypeError: if arg base is a generic instance with type arguments rather
-        than a generic class, or if arg subclass is not a subclass of arg base
+        than a generic class, if arg subclass is not a subclass of arg base, or if an
+        unbound type parameter of a class in the hierarchy is a
+        :class:`~typing.ParamSpec` or :class:`~typing.TypeVarTuple`, or a type
+        variable with more than one constraint, so that its type argument cannot be
+        inferred
     """
     if typing.get_origin(base) is not None and get_args(base):
         msg = f"arg base must not be a generic instance, but got {base}"
@@ -357,8 +364,10 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     - If the origin is a built-in container, such as :class:`list`, or another
       abstract base class in :mod:`collections.abc`, return generic instances of its
       abstract base classes in :mod:`collections.abc`
-    - If the origin is a string, bytes, or range, return the
-      :class:`~collections.abc.Sequence` of its element type
+    - If the origin is :class:`str`, :class:`bytes` or :class:`range`, return the
+      :class:`~collections.abc.Sequence` of its element type; if it is
+      :class:`bytearray`, return the :class:`~collections.abc.MutableSequence` of
+      :class:`int`
 
     :param generic_instance: the class or generic instance (e.g., ``Iterator[int]``)
         to get the generic bases of
@@ -432,7 +441,11 @@ def get_type_arguments(obj: object, base: type) -> list[tuple[type, ...]]:
     :param base: the base class for which to get the type arguments
     :return: the type arguments of the base class, each as a tuple of types
     :raises TypeError: if arg base is a generic instance with type arguments rather
-        than a generic class, or if the type of arg obj is not a subclass of arg base
+        than a generic class, if the type of arg obj is not a subclass of arg base, or
+        if an unbound type parameter of a class in the hierarchy is a
+        :class:`~typing.ParamSpec` or :class:`~typing.TypeVarTuple`, or a type
+        variable with more than one constraint, so that its type argument cannot be
+        inferred
     """
     return list(map(get_args, get_generic_instance(_generic_type(obj), base)))
 
@@ -452,8 +465,11 @@ def issubclass_generic(subclass: object, base: object) -> bool:
     :return: ``True`` if the class is a subclass of the generic instance, ``False``
         otherwise
     :raises TypeError: if arg ``subclass`` is not a type or type-like, if arg
-        ``base`` is not a type, type-like, or tuple of types or type-likes, or if a
-        type construct is not supported
+        ``base`` is not a type, type-like, or tuple of types or type-likes, if a
+        type construct is not supported, or if an unbound type
+        parameter of a class in the hierarchy is a :class:`~typing.ParamSpec` or
+        :class:`~typing.TypeVarTuple`, or a type variable with more than one
+        constraint, so that its type argument cannot be inferred
     """
     return _issubclass_generic(subclass, base, caller="issubclass_generic")
 
@@ -653,7 +669,10 @@ def isinstance_generic(obj: object, base: type) -> bool:
     :return: ``True`` if the object is an instance of the generic instance, ``False``
         otherwise
     :raises TypeError: if arg ``base`` is not a type, type-like, or tuple of types or
-        type-likes, or if a type construct is not supported
+        type-likes, if a type construct is not supported, or if an unbound type
+        parameter of a class in the hierarchy is a :class:`~typing.ParamSpec` or
+        :class:`~typing.TypeVarTuple`, or a type variable with more than one
+        constraint, so that its type argument cannot be inferred
     """
     return _issubclass_generic(_generic_type(obj), base, caller="isinstance_generic")
 
@@ -700,9 +719,14 @@ def _infer_type_var(tp: TypeVar) -> type:
 
 def _infer_generic_types(cls: type) -> type:
     """
-    Ensure that a class has no unbound type variables.
+    Bind the unbound type parameters of a class to inferred types.
+
+    The types are inferred from the bounds or constraints of the type parameters, or
+    are ``Any``.
 
     :param cls: the class to check
+    :return: the class, specialised with the inferred types if it has unbound type
+        parameters
     """
     unbound_parameters: tuple[TypeVar, ...] = _type_parameters(cls)
     if unbound_parameters:
@@ -751,7 +775,7 @@ def _get_origin_parameters(
 
     # Derive type variables from the arguments
 
-    # Type variables are covariant for iteration types, red-only containers,
+    # Type variables are covariant for iteration types, read-only containers,
     # and tuples, unless they contain an Ellipsis
     if origin in _IMMUTABLE_GENERIC_ALIASES or (
         origin is tuple and Ellipsis not in args

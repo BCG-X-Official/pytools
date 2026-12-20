@@ -117,7 +117,8 @@ async def async_flatten[T](
     set it to ``0`` to let all nested iterators run to completion without waiting for
     the consumer.
 
-    If a nested iterator raises an exception, the remaining nested iterators are
+    If a nested iterator, or the iteration of ``async_iter_of_iters`` itself, raises
+    an exception, the remaining nested iterators are
     cancelled, and the elements produced so far are returned before the exception is
     propagated as an :class:`ExceptionGroup`, which contains all exceptions raised
     (see :func:`.arun` and :func:`.unpack_exception_group`). If the consumer abandons
@@ -129,7 +130,8 @@ async def async_flatten[T](
         wait to be requested by the consumer before the nested iterator is suspended;
         ``0`` for no limit (default: 1)
     :return: an asynchronous iterator
-    :raises ValueError: if ``max_ahead`` is negative
+    :raises ValueError: if ``max_ahead`` is negative (raised when the iteration
+        starts, not when this function is called)
     """
     if max_ahead < 0:
         msg = f"arg max_ahead must not be negative, but is {max_ahead}"

@@ -66,7 +66,8 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         following rules, in this order:
 
         - If the value is a string, int, float, bool or ``None``, leave it as is
-        - If the value is a bytes-like object, raise a :class:`TypeError`
+        - If the value is a bytes-like object, i.e., :class:`bytes`,
+          :class:`bytearray` or :class:`memoryview`, raise a :class:`TypeError`
         - If the value is a mapping, recursively convert its values, keeping its
           keys, which must be strings; collate the result into a dictionary and wrap
           it in a dictionary with a single key ``{KEY_DICT}`` to distinguish it from
@@ -113,8 +114,9 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         :return: the new object
         :raises TypeError: if the class of the object in the dictionary representation
             is not a subclass of this class
-        :raises ValueError: if the dictionary representation does not have exactly the
-            expected keys
+        :raises ValueError: if the dictionary representation, or the representation of
+            a parameter value, is invalid, e.g., does not have exactly the expected
+            keys, contains bytes, or has a mapping with keys that are not strings
         """
         # the dict should only have the keys we expect
         unexpected_keys: set[str] = data.keys() - [KEY_CLASS, KEY_PARAMS]
@@ -181,7 +183,7 @@ def _to_json_like(obj: object) -> JsonLike:
     # helper function to convert an object to a JSON-serializable form
     if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
-    if isinstance(obj, (bytes, bytearray)):
+    if isinstance(obj, (bytes, bytearray, memoryview)):
         # must be rejected before we get to iterables, which would convert the bytes
         # to a list of integers
         msg = f"Bytes cannot be converted to a JSON-like object: {obj!r}"
@@ -201,7 +203,7 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
     # the original object
     if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
-    if isinstance(obj, (bytes, bytearray)):
+    if isinstance(obj, (bytes, bytearray, memoryview)):
         # must be rejected before we get to iterables, which would convert the bytes
         # to a list of integers
         # The input is a dict representation, i.e., data that was not built by the
@@ -213,7 +215,8 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
     if isinstance(obj, Mapping):
         if len(obj) == 1:
             return _from_json_dict(obj)
-        # a two-element list is the representation of an object: (class name, dict)
+        # a mapping with two entries is the representation of an object, with keys
+        # KEY_CLASS and KEY_PARAMS
         if len(obj) == 2:  # noqa: PLR2004
             return HasDictRepr.from_dict(obj, **kwargs)
         msg = f"Invalid object representation: {obj}"

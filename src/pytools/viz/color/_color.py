@@ -36,9 +36,6 @@ __all__ = [
 ]
 
 
-# noinspection PyTypeChecker
-
-
 #
 # Constants
 #
@@ -454,5 +451,3 @@ class FacetDarkColorScheme(_FacetColorScheme):
 ColorScheme.DEFAULT_LIGHT = FacetLightColorScheme()
 ColorScheme.DEFAULT_DARK = FacetDarkColorScheme()
 ColorScheme.DEFAULT = ColorScheme.DEFAULT_LIGHT
-
-# check consistency of __all__

@@ -67,8 +67,9 @@ def validate__all__declarations(
     - ``__all__`` lists each type alias under the name it was declared with; this
       prevents exporting the same alias under multiple names
 
-    Type variables, parameter specifications, type variable tuples and modules are
-    ignored.
+    Type variables, parameter specifications, type variable tuples and modules need
+    not be listed in ``__all__``; if they are listed, they are reported as global
+    constants.
 
     Intended for use in a unit test, e.g.:
 
@@ -83,8 +84,9 @@ def validate__all__declarations(
     :param allow_imported_definitions: the fully qualified names, in the importing
         module, of imported definitions that may be listed in ``__all__``, e.g.,
         ``"my_package._module.ImportedClass"``
-    :raise ValueError: one or more modules violate the above rules; the error message
-        lists all violations
+    :raises ValueError: if one or more modules violate the above rules, if any of the
+        allowed exceptions is not needed, or if the root module has no file path; the
+        error message lists all violations
     """
     allowed_constants = set(allow_global_constants)
     allowed_imports = set(allow_imported_definitions)

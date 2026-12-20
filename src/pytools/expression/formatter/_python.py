@@ -519,6 +519,7 @@ class _InfixForm(_ComplexForm):
         :param infix: the infix operator separating the subforms
         :param infix_padding: the padding mode for the infix operator
         :param subforms: the subforms
+        :raises ValueError: if ``infix_padding`` is not one of the padding modes
         """  # noqa: D205
         if infix_padding not in _InfixForm.__PADDING_SPACES:
             msg = (
@@ -528,7 +529,7 @@ class _InfixForm(_ComplexForm):
             )
             raise ValueError(msg)
 
-        if infix_padding is _InfixForm.PADDING_RIGHT:
+        if infix_padding == _InfixForm.PADDING_RIGHT:
             subforms = tuple(
                 subform.encapsulate(
                     condition=isinstance(subform, _InfixForm), single_line=False
@@ -610,9 +611,9 @@ class _InfixForm(_ComplexForm):
         """See superclass."""
         if self.infix:
             infix_padding = self.infix_padding
-            if infix_padding is _InfixForm.PADDING_NONE:
+            if infix_padding == _InfixForm.PADDING_NONE:
                 infix = self.infix
-            elif infix_padding is _InfixForm.PADDING_RIGHT:
+            elif infix_padding == _InfixForm.PADDING_RIGHT:
                 infix = f"{self.infix} "
             else:
                 # PADDING_BOTH; all other padding modes are rejected by the constructor
@@ -650,7 +651,7 @@ class _InfixForm(_ComplexForm):
 
             lines: list[_IndentedLine]
 
-            if self.infix_padding is _InfixForm.PADDING_RIGHT:
+            if self.infix_padding == _InfixForm.PADDING_RIGHT:
                 len_infix = len(infix)
                 for idx, inner_representation in enumerate(subforms):
                     lines = inner_representation.to_lines(
@@ -669,7 +670,7 @@ class _InfixForm(_ComplexForm):
 
                     result.extend(lines)
             else:
-                if self.infix_padding is _InfixForm.PADDING_BOTH:
+                if self.infix_padding == _InfixForm.PADDING_BOTH:
                     infix += " "
 
                 len_infix = len(infix)

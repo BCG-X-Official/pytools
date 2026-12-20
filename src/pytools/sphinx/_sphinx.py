@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 #
-# Type variables
+# Types
 #
 
 #: Mock type declaration: Sphinx application object.
@@ -446,8 +446,3 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
             # the traceback is logged along with the message
             log.exception("Sphinx callback %s failed", type(self).__name__)
             raise
-
-
-#
-# validate __all__
-#

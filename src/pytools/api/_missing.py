@@ -60,18 +60,18 @@ class MissingClassMeta(type):
     def __init__(
         cls,
         name: str,
-        base: tuple[type, ...],
+        bases: tuple[type, ...],
         namespace: dict[str, Any],
         *,
         module: str,
     ) -> None:
         """
         :param name: the name of the missing class
-        :param base: the base classes of the missing class (ignored)
+        :param bases: the base classes of the missing class (ignored)
         :param namespace: the namespace of the missing class (ignored)
         :param module: the name of the package dependency that is missing
         """  # noqa: D205
-        super().__init__(name, base, namespace)
+        super().__init__(name, bases, namespace)
         # set the module of the missing class to the package name
         cls.__module__ = module
 
@@ -87,8 +87,8 @@ class MissingClassMeta(type):
         module: str,  # noqa: ARG004
     ) -> MissingClassMeta:
         # type.__call__ passes the same arguments to __new__ and __init__, so the
-        # signature must match __init__; however, the class is created empty here,
-        # and bases, namespace and module are only applied in __init__
+        # signature must match __init__; the class is created empty and without
+        # bases, which are deliberately ignored, and __init__ only sets the module
         return super().__new__(cls, name, (), {})
 
     @override
