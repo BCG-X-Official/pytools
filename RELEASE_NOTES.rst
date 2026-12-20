@@ -166,8 +166,13 @@ now Python |nbsp| 3.12.
   checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
   import under another name, makes the import of the module fail with a
   :class:`SyntaxError` that lists all violations of the module
-- BUILD: the Sphinx extensions no longer use :mod:`typing_inspect`, but
-  :func:`typing.get_origin` and the attributes of generic classes
+- BUILD: *pytools* no longer depends on :mod:`typing_inspect`: :mod:`pytools.typing`
+  and the Sphinx extensions use only the :mod:`typing` standard library, i.e.,
+  :func:`typing.get_origin` and the attributes of generic classes and type variables.
+  The functions of :mod:`pytools.typing` return the same results as before.
+  :mod:`typing_inspect` and its dependencies :mod:`typing_extensions` and
+  :mod:`!mypy_extensions` are no longer installed with *pytools*; projects that use them
+  must declare them as their own dependencies
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: the Sphinx extension no longer logs an error when it documents a function that
