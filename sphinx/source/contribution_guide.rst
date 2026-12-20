@@ -446,6 +446,15 @@ Workflow files
     permissions, and the parameters of the reusable workflow. *sklearndf* and *facet*
     each have an equivalent ``ci.yml``.
 
+``.github/workflows/codeql.yml``
+    CodeQL code scanning of *pytools*, independent of the CI workflow (advanced setup).
+    Each baseline branch has its own copy, which scans the languages present on that
+    branch: ``3.1.x`` scans GitHub Actions, JavaScript and Python, ``3.0.x`` only
+    JavaScript and Python, since it has no workflows. GitHub's default setup for code
+    scanning applies one language list to all branches, so it must stay disabled
+    (repository settings > Code security > CodeQL analysis); with default setup
+    enabled, GitHub rejects the results of this workflow.
+
 Triggers
 ~~~~~~~~
 
