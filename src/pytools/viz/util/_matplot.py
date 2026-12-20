@@ -32,7 +32,7 @@ __all__ = [
 
 
 class PercentageFormatter(
-    Formatter,  # type: ignore[misc]
+    Formatter,
     metaclass=SingletonMeta,
 ):
     """
@@ -62,7 +62,7 @@ class PercentageFormatter(
 
 
 class FittedText(
-    Text,  # type: ignore[misc]
+    Text,
 ):
     """
     Handle storing and drawing of text in window or data coordinates.
@@ -140,11 +140,13 @@ class FittedText(
         """
         width = self.get_width()
         height = self.get_height()
+        axes = self.axes
 
-        if width is None and height is None:
+        # the maximum size is in data coordinates, so it only applies to text in axes
+        if axes is None or (width is None and height is None):
             super().draw(renderer)
         else:
-            (x0, y0), (x1, y1) = self.axes.transData.inverted().transform(
+            (x0, y0), (x1, y1) = axes.transData.inverted().transform(
                 self.get_window_extent(renderer)
             )
 
@@ -153,17 +155,19 @@ class FittedText(
             ):
                 super().draw(renderer)
 
-    def set(self, **kwargs: Any) -> None:
+    def set(self, **kwargs: Any) -> list[Any]:
         """
         Set multiple properties.
 
         :param kwargs: the properties to set
+        :return: the return values of the setters of the remaining properties, see
+            :meth:`~matplotlib.artist.Artist.set`
         """
         if "width" in kwargs:
             self.set_width(kwargs.pop("width"))
         if "height" in kwargs:
             self.set_height(kwargs.pop("height"))
-        super().set(**kwargs)
+        return super().set(**kwargs)
 
 
 # check consistency of __all__

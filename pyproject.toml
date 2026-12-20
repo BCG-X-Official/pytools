@@ -191,16 +191,11 @@ show_error_codes = true
 strict = true
 
 [[tool.mypy.overrides]]
+# only for packages without type information; all others are installed with their
+# types (or stubs) in the mypy pre-commit hook, so that a missing one fails the check
 module = [
-    "docutils.*",
-    "packaging.*",
-    "pandas.*",
-    "matplotlib.*",
     "joblib.*",
-    "scipy.*",
-    "sphinx.*",
     "typing_inspect.*",
     "google.*",
-    "IPython.*",
 ]
 ignore_missing_imports = true
