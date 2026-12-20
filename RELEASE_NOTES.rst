@@ -110,6 +110,11 @@ now Python |nbsp| 3.12.
   needs it any more: forward references are no longer resolved at import time
   (``AllTracker`` is gone), and the documentation build resolves annotations itself.
   Use :func:`typing.get_type_hints` instead, which resolves annotations on demand
+- API: :func:`.get_common_generic_subclass` now returns :data:`~typing.Any` if it is
+  given no classes, instead of raising a :class:`TypeError`. :data:`~typing.Any` is the
+  neutral element of the common subclass, so collections of classes that may be empty
+  no longer need special treatment; code that catches the :class:`TypeError` for an
+  empty iterable must check for :data:`~typing.Any` instead
 - BUILD: the shared Sphinx build (``sphinx/base/make_base.py``) now runs
   ``sphinx-build`` with ``-W --keep-going``: all warnings are reported, and any warning
   fails the build. Projects that download ``sphinx/base`` must be free of Sphinx

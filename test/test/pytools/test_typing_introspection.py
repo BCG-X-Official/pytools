@@ -562,7 +562,9 @@ _get_common_generic_subclass_cases: dict[str, tuple[list[object], object]] = {
     "part": ([Part[str], NoOwnPlain], NoOwnPlain),
     "unrelated": ([int, str], TypeError),
     "list": ([list[int], Sequence[int]], list[int]),
-    "empty": ([], TypeError),
+    "single": ([P1[int]], P1[int]),
+    "duplicates": ([P1[int], P1[int]], P1[int]),
+    "empty": ([], Any),
 }
 
 
@@ -682,6 +684,22 @@ def test_get_common_generic_subclass_cases(
     """
     _assert_result(
         lambda: pytools.typing.get_common_generic_subclass(classes), expected
+    )
+
+
+def test_get_common_generic_subclass_iterables() -> None:
+    """
+    Test get_common_generic_subclass with iterables that are not lists.
+    """
+    # an empty generator yields the neutral element
+    no_classes: tuple[type, ...] = ()
+    assert pytools.typing.get_common_generic_subclass(cls for cls in no_classes) is Any
+    # a generator is consumed only once
+    assert (
+        pytools.typing.get_common_generic_subclass(
+            cls for cls in (Sequence[int], list[int])
+        )
+        == list[int]
     )
 
 
