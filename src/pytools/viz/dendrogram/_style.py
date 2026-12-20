@@ -69,7 +69,9 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         :param min_weight: the minimum weight on the logarithmic feature importance
             color scale; must be greater than `0` and less than `1`
             (default: `0.01`, i.e., 1%)
-        :param padding: vertical padding to apply between branches (in weight units)
+        :param padding: vertical padding to apply between branches (in weight units);
+            must be in the range from `0` to `1` (default: `0.1`)
+        :raises ValueError: if arg min_weight or arg padding is out of range
         """
         if min_weight >= 1.0 or min_weight <= 0.0:
             raise ValueError("arg min_weight must be > 0.0 and < 1.0")
@@ -105,6 +107,8 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         **kwargs: Any,
     ) -> None:
         """[see superclass]"""
+        # use the weight label as the label of the color bar
+        kwargs.setdefault("colorbar_label", weight_label)
         super().start_drawing(
             title=title,
             leaf_label=leaf_label,
@@ -322,18 +326,18 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     #: The default width of labels.
     DEFAULT_MAX_LABEL_WIDTH = 20
 
-    # defined in superclass, repeated here for Sphinx
+    #: The output stream this style instance writes to.
     out: TextIO
 
-    # defined in superclass, repeated here for Sphinx
+    #: The maximum width of the text to be produced.
     width: int
 
     #: The number of characters that will be allocated for the label column,
     #: including the weight.
     max_label_width: int
 
-    #: Maximum number of text lines to output including the title;
-    #: additional lines of the dendrogram will be clipped (optional).
+    #: Maximum number of text lines to output for the dendrogram, excluding the title;
+    #: additional lines of the dendrogram will be clipped.
     max_height: int
 
     #: the width of the weight column
@@ -354,8 +358,11 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             for the label column, including the weight (optional; defaults to
             %DEFAULT_MAX_LABEL_WIDTH% characters or half of arg ``width``,
             whichever is smaller)
-        :param max_height: maximum number of text lines to output including the title;
-            additional lines of the dendrogram will be clipped (default: 100)
+        :param max_height: maximum number of text lines to output for the dendrogram,
+            excluding the title; additional lines of the dendrogram will be clipped
+            (default: 100)
+        :raises ValueError: if arg max_height is not positive, or if arg
+            max_label_width is greater than half of arg width
         """
         super().__init__(out=out, width=width)
         if max_height <= 0:
@@ -499,7 +506,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
 
     def finalize_drawing(self, **kwargs: Any) -> None:
         """
-        Finalize the dendrogram, adding labels to the axes.
+        Write the rendered dendrogram to :attr:`out`, then finalize the drawing.
 
         :param kwargs: additional drawer-specific arguments
         """

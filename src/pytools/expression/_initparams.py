@@ -26,18 +26,27 @@ def expression_from_init_params(
     kwargs: str | None = None,
 ) -> Expression:
     """
-    Create an expression from the ``__init__`` parameters of the given object.
-    Requires the object to have attributes with the same name as the parameters of its
-    ``__init__`` method.
+    Create a call expression ``ClassName(…)`` from the ``__init__`` parameters of the
+    given object.
+
+    The values of the parameters are taken from the attributes of the object with the
+    same names as the parameters of its ``__init__`` method.
+    Parameters without a matching attribute, and parameters whose attribute value
+    equals the parameter's default value, are omitted.
 
     :param obj: the object to create the expression from
     :param ignore_null: if True, ignore attributes with value ``None``
-    :param ignore_empty: if True, ignore attributes whose value is an empty collection
+        (does not apply to ``args`` and ``kwargs``)
+    :param ignore_empty: if True, ignore attributes whose value is an empty collection,
+        including empty strings (does not apply to ``args`` and ``kwargs``)
     :param args: the name of the attribute that stores variable positional arguments
         as an iterable (optional)
     :param kwargs: the name of the attribute that stores variable keyword arguments
         as a name/value mapping (optional)
-    :return: the expression
+    :return: a call expression of the object's class, with the parameter values as
+        keyword arguments
+    :raises KeyError: if ``args`` or ``kwargs`` is given, but the object has no
+        matching attribute
     """
     # create the expression
     init_params = get_init_params(obj, ignore_missing=True)

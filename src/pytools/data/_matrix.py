@@ -50,6 +50,9 @@ __tracker = AllTracker(globals())
 class Matrix(HasExpressionRepr, Generic[T_Number]):
     """
     A 2D matrix with optional names and weights for rows and columns.
+
+    Rows are the first axis (index 0) and columns the second axis (index 1) of the
+    values array; pairs of names, weights, or labels are given in the same order.
     """
 
     #: the values of the matrix cells, as a 2d array
@@ -83,12 +86,20 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         """
         :param values: the values of the matrix cells, as a 2d array
         :param names: the names of the rows and columns as a pair of iterables
-            (each of which may be ``None`` if not applicable)
-        :param weights: the weights of the rows and columns as a pair of iterables
-            (each of which may be ``None`` if not applicable)
+            (each of which may be ``None`` if not applicable); the number of names
+            must match the number of rows or columns, respectively
+        :param weights: the non-negative weights of the rows and columns as a pair of
+            iterables (each of which may be ``None`` if not applicable); the number of
+            weights must match the number of rows or columns, respectively
         :param value_label: the label for the value axis
         :param name_labels: the labels for the row and column axes as a pair of strings
         :param weight_label: the label for the weight axis
+        :raises TypeError: if arg ``values`` is not a numpy array, if arg ``names``,
+            ``weights``, or ``name_labels`` is not a tuple, or if any of the labels is
+            not a string
+        :raises ValueError: if arg ``values`` is not a 2d array, if arg ``names``,
+            ``weights``, or ``name_labels`` is not a pair, if names or weights do not
+            match the shape of arg ``values``, or if any weight is negative
         """
         if not isinstance(values, np.ndarray):
             raise TypeError(
@@ -159,7 +170,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             ) -> npt.NDArray[np.float64] | None:
                 if w is not None and (w < 0).any():
                     raise ValueError(
-                        f"arg weights[{axis}] should be all positive, "
+                        f"arg weights[{axis}] must be non-negative, "
                         "but contains negative weights"
                     )
                 else:
@@ -202,8 +213,12 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
         :param frame: the data frame from which to create the matrix
         :param weights: the weights of the rows and columns
         :param name_labels: the labels for the row and column axes
-        :param value_label: the label for the weight axis
-        :return:
+        :param value_label: the label for the value axis
+        :return: a new matrix with the values of the data frame, using its index and
+            columns as the row and column names
+        :raises TypeError: if any of the labels is not a string
+        :raises ValueError: if the weights do not match the shape of the data frame,
+            or if any weight is negative
         """
         return cls(
             frame.values,
@@ -233,19 +248,28 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
         Keeps the rows and columns with the greatest weight, and prioritizes the topmost
         rows and leftmost columns in case multiple rows and columns have the same weight
-        and cannot all be included in the resulting, smaller matrix.
+        and cannot all be included in the resulting, smaller matrix. If no weights are
+        defined for an axis, keeps the topmost rows or leftmost columns.
+        The remaining rows and columns keep their original order.
 
         A target size can be stated jointly or separately for rows and columns:
 
         - as a positive integer, indicating absolute target size (row or column count),
           not exceeding the original size
-        - as a float, indicating target size as a ratio of the current size
-          where :math:`0 < \mathit{ratio} \le 1`
+        - as a float, indicating a target ratio
+          :math:`0 < \mathit{ratio} \le 1` of the total weight: keeps the smallest
+          number of rows (or columns) with the greatest weights whose combined weight
+          is at least the given ratio of the total weight; this requires that weights
+          are defined for the axis
         - as ``None``, preserving the original size
 
         :param size: the row and column target size as a scalar, or individual row and
             column target sizes as a tuple (passing ``None`` to keep the current size)
-        :return: a resized version of this matrix
+        :return: a resized version of this matrix; this matrix itself if the size is
+            ``None`` for both rows and columns
+        :raises ValueError: if arg ``size`` is not a number or a pair of numbers, if a
+            target size is greater than the current size, if a target ratio is greater
+            than 1.0, or if a target size or ratio is not positive
         """
 
         if size is None or size == (None, None):
@@ -300,13 +324,14 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
             values=Id("…"),
             names=self.names,
             weights=self.weights,
+            value_label=self.value_label,
             name_labels=self.name_labels,
-            weight_label=self.value_label,
+            weight_label=self.weight_label,
         )
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Matrix):
-            raise TypeError
+            return NotImplemented
         else:
             return (
                 np.array_equal(self.values, other.values)
@@ -333,7 +358,7 @@ def _validate_resize_arg(
     if isinstance(size_new, int):
         if size_new > size_current:
             raise ValueError(
-                _message("must not be greater than the current number of rows")
+                _message(f"must not be greater than the current number of {axis_name}s")
             )
         result = (size_new, None)
 

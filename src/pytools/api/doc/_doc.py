@@ -96,7 +96,7 @@ class APIDefinition(metaclass=ABCMeta):
         Extract all documented parameter names from the docstring, including
         ``"return"`` if the return parameter is documented.
 
-        :return: list of parameter names
+        :return: list of parameter names; ``None`` if this element has no docstring
         """
 
         docstring = self.docstring
@@ -211,7 +211,7 @@ class FunctionDefinition(NamedElementDefinition[FunctionType]):
     #: name of the special "return" parameter used in signatures and type annotations
     PARAM_RETURN = "return"
 
-    # defined in superclass, repeated here for Sphinx
+    #: the function
     element: FunctionType
 
     def list_actual_parameters(
@@ -273,7 +273,7 @@ class DocTest(metaclass=ABCMeta):
         Test the given definition.
 
         :param definition: the definition to test
-        :return: an error test or list of error texts if the definition failed;
+        :return: an error text or list of error texts if the definition failed;
             ``None`` or an empty list if successful
         """
         pass

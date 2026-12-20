@@ -94,26 +94,30 @@ class ECDFMatplotStyle(ECDFStyle, MatplotStyle):
 @inheritdoc(match="[see superclass]")
 class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
     r"""
-    Drawer for empirical cumulative density functions (ECDFs), highlighting
+    Drawer for empirical cumulative distribution functions (ECDFs), highlighting
     outliers using Tukey's outlier test.
+
+    The ECDF is plotted as the cumulative count of samples (not as a proportion);
+    undefined (NaN) values are ignored.
 
     The drawer highlights samples as `outliers` or `far outliers`.
 
     A sample is considered an outlier if it is outside the range
     :math:`[q_1 - m \cdot \mathit{iqr}, q_3 + m \cdot \mathit{iqr}]`
     where :math:`q_1` and :math:`q_3` are the lower and upper quartiles,
-    :math:`\mathit{iqr} = q3 - q1` is the `inter-quartile range (IQR)`, and
+    :math:`\mathit{iqr} = q_3 - q_1` is the `inter-quartile range (IQR)`, and
     :math:`m` is the `IQR multiple`.
 
     By convention, common values for :math:`m` are :math:`m = 1.5` for outliers,
     and :math:`m = 3` for far outliers.
     """
 
-    # defined in superclass, repeated here for Sphinx
+    #: see :attr:`.Drawer.style`
     style: ECDFStyle
 
     #: iqr multiple to determine outliers;
-    #: if ``None``, then no outliers and far outliers are computed
+    #: if ``None``, then no outliers and far outliers are computed, and
+    #: ``iqr_multiple_far`` must also be ``None``
     iqr_multiple: float | None
 
     #: iqr multiple to determine far outliers;
@@ -133,12 +137,16 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
     ) -> None:
         """
         :param iqr_multiple: iqr multiple to determine outliers; if ``None``, then no
-            outliers and far outliers are computed.
+            outliers and far outliers are computed, and arg ``iqr_multiple_far`` must
+            also be ``None``.
         :param iqr_multiple_far: iqr multiple to determine far outliers; if ``None``,
             then no far outliers are computed, otherwise must be greater than
-            `iqr_multiple`.
+            ``iqr_multiple``.
         :param hide_far_outliers: if ``True``, do not plot far outliers
             (default: ``False``)
+        :raises ValueError: if arg ``iqr_multiple_far`` is defined but arg
+            ``iqr_multiple`` is not, or if arg ``iqr_multiple_far`` is not greater
+            than arg ``iqr_multiple``
         """
         super().__init__(style=style)
 
@@ -166,7 +174,7 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
 
         :param data: the data to draw
         :param title: the title of the chart (optional; defaults to ``"ECDF"``; if arg
-            `data` is a :class:`~.Series` or any other class with a `name`
+            `data` is a :class:`~pandas.Series` or any other class with a `name`
             attribute, then the default title will include the name)
         """
         if title is None:
@@ -205,14 +213,12 @@ class ECDFDrawer(Drawer[ArrayLike, ECDFStyle]):
         Compute ECDF for scalar values.
 
         Return the x and y values of an empirical cumulative distribution plot of the
-        values in arg `data`. Outlier and far outlier points are returned in separate
-        lists.
+        values in arg `data`. Inlier, outlier and far outlier points are returned as
+        separate series.
 
         :param data: the series of values forming our sample
-        :return: x_inlier, y_inlier, x_outlier, y_outlier, x_far_outlier,
-            y_far_outlier:
-            lists of x and y coordinates for the ecdf plot for the inlier, outlier and
-            far outlier points.
+        :return: the x and y coordinates for the ECDF plot of the inlier, outlier and
+            far outlier points
         """
 
         # x-data for the ECDF: x

@@ -40,6 +40,9 @@ class MissingClassMeta(type):
     The placeholder class raises an ImportError when instantiated, stating that the
     given class is missing, and the module that defines it needs to be installed.
 
+    The base classes and the namespace (including the docstring) of the placeholder
+    class definition are ignored.
+
     Usage:
 
     .. code-block:: python
@@ -48,7 +51,7 @@ class MissingClassMeta(type):
             from some_module import SomeClass
         except ImportError:
             class SomeClass(metaclass=MissingClassMeta, module="some_module"):
-                \"""Placeholder class for the missing ``SomeClass``.\"""
+                pass
     """
 
     def __init__(
@@ -61,8 +64,8 @@ class MissingClassMeta(type):
     ) -> None:
         """
         :param name: the name of the missing class
-        :param base: the base classes of the missing class
-        :param namespace: the namespace of the missing class
+        :param base: the base classes of the missing class (ignored)
+        :param namespace: the namespace of the missing class (ignored)
         :param module: the name of the package dependency that is missing
         """
         super().__init__(name, base, namespace)
@@ -80,6 +83,13 @@ class MissingClassMeta(type):
         return super().__new__(cls, name, (), {})
 
     def __call__(cls, *args: Any, **kwargs: Any) -> None:
+        """
+        Raise an :class:`ImportError`, since the missing class cannot be instantiated.
+
+        :param args: ignored
+        :param kwargs: ignored
+        :raises ImportError: always
+        """
         raise ImportError(
             f"Module {cls.__module__!r} needs to be installed to use the "
             f"{cls.__name__!r} class"

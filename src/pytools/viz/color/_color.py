@@ -131,11 +131,14 @@ class ColorScheme(HasExpressionRepr):
         self, foreground: RgbColor, background: RgbColor, **colors: RgbColor
     ) -> None:
         """
-        :param foreground: the p color
+        :param foreground: the foreground color
         :param background: the background color
         :param colors: additional colors as keyword arguments; one or more of %COLORS%
+        :raises TypeError: if a color is not a tuple
+        :raises ValueError: if an unsupported color name is passed as a keyword
+            argument
         """
-        validate_type(foreground, expected_type=tuple, name="arg p")
+        validate_type(foreground, expected_type=tuple, name="arg foreground")
         validate_type(background, expected_type=tuple, name="arg background")
         unsupported_colors = colors.keys() - ColorScheme._SUPPORTED_COLORS
         if unsupported_colors:
@@ -150,7 +153,7 @@ class ColorScheme(HasExpressionRepr):
     @property
     def foreground(self) -> RgbColor:
         """
-        The p color.
+        The foreground color.
         """
         return self._colors[ColorScheme._COLOR_FOREGROUND]
 
@@ -196,7 +199,7 @@ class ColorScheme(HasExpressionRepr):
         """
         The primary accent color.
 
-        Defaults to the p color if not defined explicitly.
+        Defaults to the foreground color if not defined explicitly.
         """
         return self._colors.get(ColorScheme._COLOR_ACCENT_1) or self.foreground
 
@@ -247,14 +250,15 @@ class ColorScheme(HasExpressionRepr):
 
     def contrast_color(self, fill_color: RgbColor | RgbaColor) -> RgbColor | RgbaColor:
         """
-        Return the p color or background color of this color schema,
+        Return the foreground color or background color of this color scheme,
         depending on which maximises contrast with the given fill color.
 
-        If the fill colour includes an alpha channel, this will be included unchanged
-        with the resulting contrast colour.
+        If the fill color includes an alpha channel, this will be included unchanged
+        with the resulting contrast color.
 
         :param fill_color: RGB or RGBA encoded fill color to maximise contrast with
         :return: the matching contrast color
+        :raises ValueError: if arg fill_color does not have 3 or 4 channels
         """
 
         if not 3 <= len(fill_color) <= 4:
@@ -304,7 +308,7 @@ ColorScheme._SUPPORTED_COLORS = {
     for k, v in vars(ColorScheme).items()
     if k.startswith("_COLOR_")
     and (
-        k
+        v
         not in {
             ColorScheme._COLOR_FOREGROUND,
             ColorScheme._COLOR_BACKGROUND,
@@ -322,11 +326,11 @@ ColorScheme.__init__.__doc__ = ColorScheme.__init__.__doc__.replace(  # type: ig
 @inheritdoc(match="[see superclass]")
 class MatplotColorScheme(ColorScheme):
     """
-    A color scheme for use with `matplotlib`, based on *semantic* color designations
-    and a default color bar, preventing code from referring to colors.
+    A color scheme for use with `matplotlib`, mapping *semantic* color designations
+    to RGB colors and providing a default colormap for color gradients.
 
-    For an overview of matplotlib's named color maps, see
-    `here <https://matplotlib.org/tutorials/colors/colormaps.html>`_.
+    For an overview of matplotlib's named colormaps, see
+    `here <https://matplotlib.org/stable/users/explain/colors/colormaps.html>`_.
     """
 
     _colormap: Colormap
@@ -339,8 +343,13 @@ class MatplotColorScheme(ColorScheme):
         **colors: RgbColor,
     ) -> None:
         """
-        :param colormap: the colormap for this style (see `Colormap reference
+        :param colormap: the default colormap for this color scheme, either as a
+            :class:`~matplotlib.colors.Colormap` instance or as the name of a colormap
+            registered in :data:`matplotlib.colormaps` (see `Colormap reference
             <https://matplotlib.org/stable/gallery/color/colormap_reference.html>`__)
+        :raises KeyError: if arg colormap is a string that is not the name of a
+            registered colormap
+        :raises ValueError: if arg colormap is neither a colormap nor a string
         """
         super().__init__(foreground=foreground, background=background, **colors)
 
@@ -351,10 +360,25 @@ class MatplotColorScheme(ColorScheme):
         else:
             raise ValueError("arg colormap must be a Colormap or a string")
 
+    # merge the docstring with the docstring of the superclass initializer: insert
+    # the colormap parameter before the colors parameter, and the exceptions after
+    # the exceptions of the superclass
     __doc_lines = cast(str, ColorScheme.__init__.__doc__).split("\n")
-    __doc_lines.insert(-2, cast(str, __init__.__doc__)[1:])
+    __doc_lines_own = cast(str, __init__.__doc__).split("\n")
+    __i_raises = next(
+        i
+        for i, line in enumerate(__doc_lines_own)
+        if line.strip().startswith(":raises")
+    )
+    __i_colors = next(
+        i
+        for i, line in enumerate(__doc_lines)
+        if line.strip().startswith(":param colors:")
+    )
+    __doc_lines[-1:-1] = __doc_lines_own[__i_raises:-1]
+    __doc_lines[__i_colors:__i_colors] = __doc_lines_own[1:__i_raises]
     __init__.__doc__ = "\n".join(__doc_lines)
-    del __doc_lines
+    del __doc_lines, __doc_lines_own, __i_raises, __i_colors
 
     @property
     def colormap(self) -> Colormap:

@@ -18,7 +18,7 @@ from matplotlib.ticker import FixedLocator, Formatter, FuncFormatter, NullLocato
 from packaging import version
 
 from ...data import Matrix
-from .. import ColorbarMatplotStyle, Drawer, TextStyle
+from .. import ColorbarMatplotStyle, Drawer, MatplotStyle, TextStyle
 from ..color import MatplotColorScheme, RgbColor
 from ..util import FittedText, PercentageFormatter
 from .base import MatrixStyle
@@ -69,10 +69,15 @@ __tracker = AllTracker(globals())
 @inheritdoc(match="[see superclass]")
 class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
     """
-    Matplot style for matrices.
+    `matplotlib` style for matrices.
 
     Numerical values of matrix cells are rendered as colors from a color map,
-    with a color bar attached as a legend.
+    with a color bar attached as a legend. Undefined (NaN) cells are hatched, and
+    infinite values get the colors at the ends of the color range. The widths and
+    heights of the cells are proportional to the column and row weights, if defined.
+
+    This style requires that the matrix defines names for its rows and columns, and
+    labels for its row and column axes.
 
     Matrix cells will be annotated with their values if a *cell format* is specified.
     Cell formats can be defined in different ways:
@@ -110,6 +115,8 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
             as the colorbar major formatter
         :param nan_substitute: value to look up in the colormap for undefined matrix
             cells (default: 0.0)
+        :raises TypeError: if arg ``cell_format`` is not a format string, a
+            :class:`~matplotlib.ticker.Formatter`, or a callable
         """
         if cell_format is None:
             cell_formatter = None
@@ -380,12 +387,14 @@ class MatrixMatplotStyle(MatrixStyle, ColorbarMatplotStyle):
 @inheritdoc(match="""[see superclass]""")
 class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
     """
-    A matrix plot where all values are percentages.
+    A matrix plot where all values are ratios, displayed as percentages.
 
-    Annotates matrix cells with percentage values.
+    Values are expected as ratios (typically in the range from 0 to 1), and are
+    annotated in the matrix cells as percentages (the ratio multiplied by 100,
+    without a percent sign); the color bar is labelled with percentages.
     """
 
-    # defined in superclass, repeated here for Sphinx
+    #: The value to look up in the colormap for undefined matrix cells.
     nan_substitute: float
 
     def __init__(
@@ -398,6 +407,10 @@ class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
         nan_substitute: float | None = None,
     ) -> None:
         """
+        :param colormap_normalize: the :class:`~matplotlib.colors.Normalize` object
+            that maps values to color indices; unless otherwise specified, use a
+            :class:`~matplotlib.colors.Normalize` object mapping the range from 0.0
+            to 1.0
         :param nan_substitute: the value to look up in the colormap for undefined matrix
             cells (default: 0.0)
         """
@@ -418,11 +431,9 @@ class PercentageMatrixMatplotStyle(MatrixMatplotStyle):
             ),
         )
 
-    __init__.__doc__ = "\n".join(
-        line
-        for line in cast(str, ColorbarMatplotStyle.__init__.__doc__).split("\n")
-        if "_formatter:" not in line
-    ) + cast(str, __init__.__doc__)
+    __init__.__doc__ = cast(str, MatplotStyle.__init__.__doc__) + cast(
+        str, __init__.__doc__
+    )
 
     @classmethod
     def get_default_style_name(cls) -> str:
@@ -436,10 +447,10 @@ class MatrixReportStyle(MatrixStyle, TextStyle):
     Text report style for matrices.
     """
 
-    # defined in superclass, repeated here for Sphinx
+    #: The output stream this style instance writes to.
     out: TextIO
 
-    # defined in superclass, repeated here for Sphinx
+    #: The maximum width of the text to be produced.
     width: int
 
     def start_drawing(
