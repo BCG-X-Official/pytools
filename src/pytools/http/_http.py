@@ -21,9 +21,13 @@ def fetch_url(url: str) -> bytes:
     """
     Fetch the contents of a URL.
 
+    Sends a ``GET`` request for the path of the URL; the query string and other URL
+    components after the path are not sent. Redirects are not followed.
+
     :param url: the URL to fetch
     :return: the contents of the URL
-    :raises ValueError: if the request fails
+    :raises ValueError: if the URL scheme is not ``http`` or ``https``
+    :raises http.client.HTTPException: if the response status is not 200 (OK)
     """
     # Parse the URL
     parsed_url = urllib.parse.urlparse(url)

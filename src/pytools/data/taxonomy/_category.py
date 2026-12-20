@@ -1,7 +1,7 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
 """
-Implementation of ``MyClass``.
+Implementation of :class:`.Category`.
 """
 
 from __future__ import annotations
@@ -34,16 +34,24 @@ class Category(metaclass=ABCMeta):
     A category.
 
     Implements the "composite" pattern in one single abstract class.
+
+    Subclasses must implement property :attr:`name`.
+    Categories are equal if they are of the same type and have the same name and
+    the same subcategories; they are ordered and hashed by their name.
     """
 
     _children: tuple[Category, ...]
 
     def __init__(self, *, children: Self | Iterable[Self] | None = None) -> None:
         """
-        :param children: the subcategories of the category (optional)
-        """
+        :param children: the subcategories of the category, as a single category or
+            an iterable of categories; each must be an instance of the same class as
+            this category (optional)
+        :raises TypeError: if any of the subcategories is not an instance of the same
+            class as this category
+        """  # noqa: D205
         self._children = as_tuple(
-            children, element_type=type(self), arg_name="subcategories", optional=True
+            children, element_type=type(self), arg_name="children", optional=True
         )
 
     @property
@@ -65,7 +73,7 @@ class Category(metaclass=ABCMeta):
     @final
     def has_children(self) -> bool:
         """
-        ``True`` if this category is a group, ``False`` otherwise.
+        ``True`` if this category has subcategories, ``False`` otherwise.
         """
         return bool(self._children)
 

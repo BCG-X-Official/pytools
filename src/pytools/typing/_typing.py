@@ -1,7 +1,7 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
 """
-Implementation of unions.
+Implementation of :mod:`pytools.typing`.
 """
 
 from __future__ import annotations
@@ -42,7 +42,6 @@ from typing import (
 )
 
 from ._introspection import _is_generic_type, _type_parameters
-from pytools.api import subsdoc
 
 log = logging.getLogger(__name__)
 
@@ -125,10 +124,15 @@ _IMMUTABLE_GENERIC_ALIASES = {
 
 def get_common_generic_base[T](classes: Iterable[type[T]]) -> type[T]:
     """
-    Get the most specific common type of the given objects.
+    Get the most specific common base class of the given classes.
 
-    :param classes: the objects to get the common type of
-    :return: the most specific common type
+    If the common base class is generic, return its generic instance with the type
+    arguments shared by all given classes, e.g., ``MyClass[int]``.
+
+    :param classes: the classes to get the common base class of
+    :return: the most specific common base class
+    :raises TypeError: if the common base class is generic, but the given classes
+        have different generic instances of it
     """
     # Get the unique classes
     classes_unique = set(classes)
@@ -173,7 +177,8 @@ def get_common_generic_subclass[T](classes: Iterable[type[T]]) -> type[T]:
 
     :param classes: the classes to get the common subclass of
     :return: the most general common subclass
-    :raises TypeError: if the classes have no common subclass
+    :raises TypeError: if no classes are given, or if the classes have no common
+        subclass
     """
     # iterate over the classes, excluding duplicates
     iter_classes = iter(set(classes))
@@ -209,30 +214,30 @@ def get_generic_instance(subclass: type, base: type) -> list[type]:
     In most cases this will return a single generic instance, but in the case of
     multiple inheritance with different type arguments, it may return more than one.
 
-    As an example, consider this generic class and its instance:
+    As an example, consider this generic class and its subclass:
 
     .. code-block:: python
 
-            class MyClass(Generic[T]):
+        class MyClass[T]:
 
-                def __init__(self, value: T):
-                    self.value = value
+            def __init__(self, value: T):
+                self.value = value
 
-            class MySubclass(MyClass[int]):
+        class MySubclass(MyClass[int]):
 
-                def __init__(self, value: int):
-                    super().__init__(value)
+            def __init__(self, value: int):
+                super().__init__(value)
 
-    Calling ``get_generic_base_arguments(MyClass[float], MyClass)`` will yield
-    ``MyClass[float]``.
-    Calling ``get_generic_base_arguments(MySubclass, MyClass)`` will yield
-    ``MyClass[int]``.
+    Calling ``get_generic_instance(MyClass[float], MyClass)`` returns
+    ``[MyClass[float]]``.
+    Calling ``get_generic_instance(MySubclass, MyClass)`` returns
+    ``[MyClass[int]]``.
 
     :param subclass: the subclass for which to get the type arguments of the base class
     :param base: the base class for which to get the type arguments
     :return: the generic instances of the base class
-    :raises TypeError: if arg base is not a generic class, or if arg subclass is not a
-        subclass of arg base
+    :raises TypeError: if arg base is a generic instance with type arguments rather
+        than a generic class, or if arg subclass is not a subclass of arg base
     """
     if typing.get_origin(base) is not None and get_args(base):
         msg = f"arg base must not be a generic instance, but got {base}"
@@ -345,20 +350,19 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
 
     Also covers special cases for generic instances of generic aliases.
 
-    Must be called with a generic instance, rather than a generic alias.
+    - If the origin is a :class:`~collections.abc.Iterator`, return a generic instance
+      of its base class, :class:`~collections.abc.Iterable`
+    - If the origin is a :class:`~collections.abc.AsyncIterator`, return a generic
+      instance of its base class, :class:`~collections.abc.AsyncIterable`
+    - If the origin is a built-in container, such as :class:`list`, or another
+      abstract base class in :mod:`collections.abc`, return generic instances of its
+      abstract base classes in :mod:`collections.abc`
+    - If the origin is a string, bytes, or range, return the
+      :class:`~collections.abc.Sequence` of its element type
 
-    - If the origin is a :class:`.Iterator`, return a generic instance of its base
-      class, :class:`.Iterable`
-    - If the origin is a :class:`.AsyncIterator`, return a generic instance of its base
-      class, :class:`.AsyncIterable`
-    - If the origin is a built-in container, such as :class:`list`, return generic
-      instances of its abstract base classes in :mod:`collections.abc`
-    - If the origin is a string, bytes, or range, return the :class:`.Sequence` of its
-      element type
-
-    :param generic_instance: the class or generic instance to get the generic bases
-        of
-    :return: the generic bases of the generic instance
+    :param generic_instance: the class or generic instance (e.g., ``Iterator[int]``)
+        to get the generic bases of
+    :return: the generic bases of the class or generic instance
     """
     generic_instance = _replace_deprecated_type(generic_instance)
     origin = get_origin(generic_instance) or generic_instance
@@ -391,23 +395,45 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     return ()
 
 
-@subsdoc(pattern="Given a subclass", replacement="Given an object")
-@subsdoc(pattern="generic instances", replacement="type arguments")
-@subsdoc(
-    pattern="single generic instance", replacement="single tuple of type arguments"
-)
-@subsdoc(pattern=r"\[float\]", replacement="(3.0)")
-@subsdoc(pattern=r"MySubclass, MyClass", replacement="MySubclass(), MyClass")
-@subsdoc(pattern=r":param subclass: the subclass", replacement=":param obj: the object")
-@subsdoc(
-    pattern=r":return: the generic instances of the base class",
-    replacement=(
-        ":return: the type arguments of the base class, each as a tuple of types"
-    ),
-    using=get_generic_instance,
-)
 def get_type_arguments(obj: object, base: type) -> list[tuple[type, ...]]:
-    """See above."""
+    """
+    Given an object and a generic base class, get the type arguments of the base class.
+
+    All type arguments are substituted along the class hierarchy.
+
+    In most cases this will return a single tuple of type arguments, but in the case of
+    multiple inheritance with different type arguments, it may return more than one.
+
+    The type arguments of a generic class are only known for an object if it was
+    created from a generic instance of the class, e.g., ``MyClass[float](3.0)``;
+    otherwise, unbound type parameters are inferred from their bounds or
+    constraints, or as :obj:`~typing.Any`.
+
+    As an example, consider this generic class and its subclass:
+
+    .. code-block:: python
+
+        class MyClass[T]:
+
+            def __init__(self, value: T):
+                self.value = value
+
+        class MySubclass(MyClass[int]):
+
+            def __init__(self, value: int):
+                super().__init__(value)
+
+    Calling ``get_type_arguments(MySubclass(1), MyClass)`` returns ``[(int,)]``.
+    Calling ``get_type_arguments(MyClass[float](3.0), MyClass)`` returns
+    ``[(float,)]``, whereas ``get_type_arguments(MyClass(3.0), MyClass)`` returns
+    ``[(Any,)]``.
+
+    :param obj: the object for which to get the type arguments of the base class
+    :param base: the base class for which to get the type arguments
+    :return: the type arguments of the base class, each as a tuple of types
+    :raises TypeError: if arg base is a generic instance with type arguments rather
+        than a generic class, or if the type of arg obj is not a subclass of arg base
+    """
     return list(map(get_args, get_generic_instance(_generic_type(obj), base)))
 
 
@@ -417,16 +443,29 @@ def issubclass_generic(subclass: object, base: object) -> bool:
 
     That is, it is a subclass of the generic class, and has compatible type arguments.
 
+    Also supports :obj:`~typing.Any`, :obj:`~typing.Never` and ``None`` as types,
+    unions of types for both arguments, and a tuple of types for arg ``base``, which
+    is matched if the subclass matches at least one of its types.
+
     :param subclass: the (potentially generic) subclass to check
     :param base: the (potentially generic) base class to check against
     :return: ``True`` if the class is a subclass of the generic instance, ``False``
         otherwise
+    :raises TypeError: if arg ``subclass`` is not a type or type-like, if arg
+        ``base`` is not a type, type-like, or tuple of types or type-likes, or if a
+        type construct is not supported
     """
+    return _issubclass_generic(subclass, base, caller="issubclass_generic")
+
+
+def _issubclass_generic(subclass: object, base: object, *, caller: str) -> bool:
+    # Implementation of issubclass_generic; arg caller is the name of the public
+    # function that was called, for use in error messages
     special_case = _issubclass_any_or_never(subclass, base)
     if special_case is not None:
         return special_case
 
-    special_case = _issubclass_union_or_tuple(subclass, base)
+    special_case = _issubclass_union_or_tuple(subclass, base, caller=caller)
     if special_case is not None:
         return special_case
 
@@ -440,12 +479,13 @@ def issubclass_generic(subclass: object, base: object) -> bool:
     base_type, base_origin = _resolve_type_like(
         base,
         expected="arg 2 must be a type, type-like, or tuple of types or type-likes",
+        caller=caller,
     )
 
     # If the non-generic origin of the subclass is not a subclass of the non-generic
     # origin of the base class, the subclass cannot be a subclass of the base class
     subclass_type, subclass_origin = _resolve_type_like(
-        subclass, expected="arg 1 must be a type or type-like"
+        subclass, expected="arg 1 must be a type or type-like", caller=caller
     )
     if not issubclass(subclass_origin, base_origin):
         return False
@@ -461,6 +501,7 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         _infer_generic_types(subclass_type),
         _infer_generic_types(base_type),
         base_origin=base_origin,
+        caller=caller,
     )
 
 
@@ -483,28 +524,36 @@ def _issubclass_any_or_never(subclass: object, base: object) -> bool | None:
     return None
 
 
-def _issubclass_union_or_tuple(subclass: object, base: object) -> bool | None:
+def _issubclass_union_or_tuple(
+    subclass: object, base: object, *, caller: str
+) -> bool | None:
     # Handle the special cases of union types and tuples of base classes; return None
     # if neither applies
 
     # Special case: if the subclass is a union type, check if all types in the union are
     # subclasses of the base class
     if get_origin(subclass) in (typing.Union, UnionType):
-        return all(issubclass_generic(arg, base) for arg in get_args(subclass))
+        return all(
+            _issubclass_generic(arg, base, caller=caller) for arg in get_args(subclass)
+        )
 
     # Special case: if the base class is a union type, check if the subclass is a
     # subclass of at least one of the types in the union
     if get_origin(base) in (typing.Union, UnionType):
-        return any(issubclass_generic(subclass, arg) for arg in get_args(base))
+        return any(
+            _issubclass_generic(subclass, arg, caller=caller) for arg in get_args(base)
+        )
 
     # Special case: if the base class is a tuple, check if the subclass is a subclass of
     # at least one type in the tuple
     if isinstance(base, tuple):
         try:
-            return any(issubclass_generic(subclass, arg) for arg in base)
+            return any(
+                _issubclass_generic(subclass, arg, caller=caller) for arg in base
+            )
         except TypeError as e:
             msg = (
-                f"isinstance_generic() arg 2 must be a type, type-like, or tuple of "
+                f"{caller}() arg 2 must be a type, type-like, or tuple of "
                 f"types or type-likes, but got {base!r}"
             )
             raise TypeError(msg) from e
@@ -520,19 +569,19 @@ def _normalize_type(tp: object) -> object:
     return _replace_deprecated_type(tp)
 
 
-def _resolve_type_like(tp: object, *, expected: str) -> tuple[type, type]:
+def _resolve_type_like(tp: object, *, expected: str, caller: str) -> tuple[type, type]:
     # Verify that tp is a type or a type-like, i.e., a generic alias of a type such as
     # list[int], and raise a TypeError otherwise. Return tp, annotated as a type as
     # is the convention of this module for type-likes, and its non-generic origin.
     origin = get_origin(tp) or tp
     if not isinstance(origin, type):
-        msg = f"isinstance_generic() {expected}, but got {tp!r}"
+        msg = f"{caller}() {expected}, but got {tp!r}"
         raise TypeError(msg)
     return cast("type", tp), origin
 
 
 def _type_arguments_compatible(
-    subclass: type, base: type, *, base_origin: type
+    subclass: type, base: type, *, base_origin: type, caller: str
 ) -> bool:
     # Check the type arguments at the level of the base class
 
@@ -561,13 +610,20 @@ def _type_arguments_compatible(
         for arg, base_param, base_arg in zip(
             args, base_params, base_args, strict=False
         ):
-            if not _type_argument_compatible(arg, base_param, base_arg, base=base):
+            if not _type_argument_compatible(
+                arg, base_param, base_arg, base=base, caller=caller
+            ):
                 return False
     return True
 
 
 def _type_argument_compatible(
-    arg: type, base_param: TypeVar | EllipsisType, base_arg: type, *, base: object
+    arg: type,
+    base_param: TypeVar | EllipsisType,
+    base_arg: type,
+    *,
+    base: object,
+    caller: str,
 ) -> bool:
     # Check a single type argument against the corresponding type argument of the base
     # class, depending on the variance of the type parameter
@@ -575,9 +631,9 @@ def _type_argument_compatible(
         msg = f"Unexpected Ellipsis type parameter in base class: {base}"
         raise TypeError(msg)
     if base_param.__covariant__:
-        return issubclass_generic(arg, base_arg)
+        return _issubclass_generic(arg, base_arg, caller=caller)
     if base_param.__contravariant__:
-        return issubclass_generic(base_arg, arg)
+        return _issubclass_generic(base_arg, arg, caller=caller)
     return bool(arg == base_arg)
 
 
@@ -585,14 +641,21 @@ def isinstance_generic(obj: object, base: type) -> bool:
     """
     Check if an object is an instance of a generic instance.
 
-    That is, it is a subclass of the generic class, and has compatible type arguments.
+    That is, it is an instance of the generic class, and has compatible type arguments.
+
+    The type arguments of an object are only known if it was created from a generic
+    instance of its class, e.g., ``MyClass[int](1)``; otherwise, they are inferred
+    from the bounds or constraints of the type parameters, or as
+    :obj:`~typing.Any`.
 
     :param obj: the object to check
     :param base: the generic class to check against
     :return: ``True`` if the object is an instance of the generic instance, ``False``
         otherwise
+    :raises TypeError: if arg ``base`` is not a type, type-like, or tuple of types or
+        type-likes, or if a type construct is not supported
     """
-    return issubclass_generic(_generic_type(obj), base)
+    return _issubclass_generic(_generic_type(obj), base, caller="isinstance_generic")
 
 
 #

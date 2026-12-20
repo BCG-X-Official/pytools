@@ -51,6 +51,8 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
         :param max_distance: the height (= maximum possible distance) of the dendrogram
         :param leaf_names: the names of the dendrogram leaf nodes
         :param kwargs: additional drawer-specific arguments
+        :raises ValueError: if any of args leaf_label, distance_label, weight_label,
+            max_distance, or leaf_names is ``None``
         """
         none_args: list[str] = [
             arg
@@ -82,7 +84,7 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
         **kwargs: Any,
     ) -> None:
         """
-        Finalize the dendrogram, adding labels to the axes.
+        Finalize the dendrogram.
 
         :param leaf_label: the label for the leaf axis
         :param distance_label: the label for the distance axis
@@ -144,12 +146,17 @@ class DendrogramStyle(DrawingStyle, metaclass=ABCMeta):
         """
         Draw a connector between two sub-trees and their parent node.
 
-        :param bottom: the height (i.e. cluster distance) of the sub-trees
-        :param top: the height of the parent node
+        The connector joins the two sub-trees at the height of the node that merges
+        them, and continues as a link leg up to the height of that node's parent.
+
+        :param bottom: the height (i.e. cluster distance) at which the two sub-trees
+            are merged
+        :param top: the height of the parent of the node merging the two sub-trees,
+            i.e., where the link leg of the merged node ends
         :param first_leaf: the index of the first leaf in the left sub-tree
         :param n_leaves_left: the number of leaves in the left sub-tree
         :param n_leaves_right: the number of leaves in the right sub-tree
-        :param weight: the weight of the parent node
+        :param weight: the combined weight of both sub-trees
         :param weight_cumulative: the cumulative weight of all nodes with a lower
             position index than the current one
         :param tree_height: the total height of the linkage tree

@@ -76,7 +76,9 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         font_family: str | Iterable[str] | None = None,
     ) -> None:
         """
-        :param ax: optional axes object to draw on; create a new figure if not specified
+        :param ax: optional axes object to draw on; if not specified, use the current
+            axes as returned by :func:`matplotlib.pyplot.gca` (which creates a new
+            figure only if none exists yet)
         %%COLORS%%
         :param font_family: name of one or more fonts to use for all text, in descending
             order of preference; defaults to a monospaced font if undefined, or if none
@@ -116,6 +118,9 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
     def ax(self) -> Axes:
         """
         The matplotlib :class:`~matplotlib.axes.Axes` object on which to draw.
+
+        If no axes were passed to this style, this is the current axes as returned by
+        :func:`matplotlib.pyplot.gca` when the property is first accessed.
         """
         ax = self._ax
         if ax is None:
@@ -129,6 +134,7 @@ class MatplotStyle(ColoredStyle[MatplotColorScheme], metaclass=ABCMeta):
         See :attr:`.ax`.
 
         :return: the renderer
+        :raises TypeError: if the figure canvas does not support getting a renderer
         """
         canvas: FigureCanvasBase = self.ax.figure.canvas
         # only some canvas types, e.g. the Agg canvas, provide a renderer
@@ -250,6 +256,16 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
     #: set when :meth:`.ColorbarMatplotStyle.start_drawing` is called.
     colorbar: ColorbarBase | None = None
 
+    #: The :class:`~matplotlib.colors.Normalize` object that maps values to color
+    #: indices.
+    colormap_normalize: Normalize
+
+    #: The major tick formatter for the color bar; ``None`` to use the default.
+    colorbar_major_formatter: Formatter | None
+
+    #: The minor tick formatter for the color bar; ``None`` if minor ticks are off.
+    colorbar_minor_formatter: Formatter | None
+
     def __init__(
         self,
         *,
@@ -268,6 +284,8 @@ class ColorbarMatplotStyle(MatplotStyle, metaclass=ABCMeta):
             (optional)
         :param colorbar_minor_formatter: minor tick formatter for the color bar
             (optional; requires that also a major formatter is specified)
+        :raises ValueError: if a minor formatter is specified without a major
+            formatter
         """  # noqa: D205
         super().__init__(ax=ax, colors=colors, font_family=font_family)
 

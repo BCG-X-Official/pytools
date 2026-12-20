@@ -49,10 +49,14 @@ _END = object()
 
 async def iter_async_to_sync[T](async_iterable: AsyncIterable[T]) -> Iterator[T]:
     """
-    Materialize an asynchronous iterator as a list to enable synchronous iteration.
+    Materialize an asynchronous iterable to enable synchronous iteration.
 
-    :param async_iterable: an async iterator
-    :return: the iterated elements as a list
+    Returns a synchronous iterator over a list of the elements of the iterable.
+    This is a coroutine and must be awaited; the asynchronous iterable is consumed
+    completely before the iterator is returned.
+
+    :param async_iterable: an asynchronous iterable
+    :return: a synchronous iterator over the materialized elements
     """
     return iter([product async for product in async_iterable])
 
@@ -93,7 +97,8 @@ async def async_flatten[T](
     Flatten an asynchronous iterator of asynchronous iterators into a single one.
 
     The nested iterators are processed concurrently in an :class:`asyncio.TaskGroup`,
-    and their elements are returned in the order they are produced.
+    so their elements are interleaved in the order in which they are produced; the
+    order of the elements of each nested iterator is preserved.
 
     Each nested iterator may run at most ``max_ahead`` elements ahead of the consumer:
     at most ``max_ahead`` of its elements have been produced but not yet requested by
@@ -220,7 +225,9 @@ def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
     Run a coroutine and return the result once ready.
 
     If there is no event loop running, creates a new event loop in the current thread.
-    If there is an event loop running, creates a new event loop in a new thread.
+    If there is an event loop running, creates a new event loop in a new thread, and
+    blocks the current thread, including the running event loop, until the coroutine
+    has completed.
     In both cases, the new event loop is closed once the coroutine has completed.
 
     If the coroutine raises an exception group (an :class:`ExceptionGroup` or a
@@ -228,7 +235,7 @@ def arun[T](coroutine: Coroutine[Any, Any, T]) -> T:
     exception is raised instead of the group.
 
     :param coroutine: the coroutine to run
-    :return: the result of the Awaitable once it has completed
+    :return: the result of the coroutine once it has completed
     :raises BaseException: if the coroutine raises a single exception
     :raises BaseExceptionGroup: if the coroutine raises multiple exceptions
     """

@@ -7,6 +7,7 @@ Tests for package pytools.viz.dendrogram.
 import logging
 from io import StringIO
 
+import matplotlib.pyplot as plt
 import numpy as np
 import numpy.typing as npt
 import pytest
@@ -177,3 +178,32 @@ def test_dendrogram_report_style_lifecycle() -> None:
     )
     with pytest.raises(RuntimeError, match=r"draw_leaf_labels\(\) has not been called"):
         style.finalize_drawing()
+
+
+def test_dendrogram_drawer_matplot(linkage_matrix: npt.NDArray[np.float64]) -> None:
+    """
+    Test the axis labels and the color bar label of the matplot dendrogram style.
+
+    The weight label of the linkage tree must be used as the label of the color bar.
+    """
+    linkage_tree = LinkageTree(
+        scipy_linkage_matrix=linkage_matrix,
+        leaf_names=list("ABCDEFGH"),
+        leaf_weights=[(w + 1) / 36 for w in range(8)],
+        distance_label="distance",
+        leaf_label="label",
+        weight_label="weight",
+    )
+
+    fig, ax = plt.subplots()
+    try:
+        style = DendrogramMatplotStyle(ax=ax)
+        DendrogramDrawer(style=style).draw(data=linkage_tree, title="Test")
+
+        assert ax.get_title() == "Test"
+        assert ax.get_xlabel() == "distance"
+        assert ax.get_ylabel() == "label"
+        assert style.colorbar is not None
+        assert style.colorbar.ax.get_ylabel() == "weight"
+    finally:
+        plt.close(fig)

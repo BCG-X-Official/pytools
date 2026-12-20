@@ -17,11 +17,17 @@ __all__ = [
 
 def is_running_in_notebook() -> bool:
     """
-    Check if the code is running in a notebook like Jupyter or Colab.
+    Check if the code is running in a Jupyter notebook.
 
     Useful to determine whether to display plots inline or not.
 
-    :return: whether the code is running in a Jupyter notebook
+    Returns ``True`` if the current IPython shell is a Jupyter kernel
+    (``ZMQInteractiveShell``), ``False`` for any other IPython shell. Outside IPython,
+    returns ``True`` if module ``google.colab`` can be imported. Note that Google Colab
+    runs its own IPython shell, which is therefore *not* recognized as a notebook.
+
+    :return: ``True`` if the code is running in a Jupyter notebook,
+        ``False`` otherwise
     """
     # make sure we're in a proper notebook, not running from a shell
     try:

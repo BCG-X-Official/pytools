@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal
 
-from pytools.data import Matrix, sim_data
+from pytools.data import LinkageTree, Matrix, sim_data
 
 MSG_GOT_A_3_TUPLE = r"got a 3-tuple"
 MSG_GOT_A_3D_ARRAY = r"got a 3d array"
@@ -68,9 +68,7 @@ def test_matrix_validation() -> None:
 
     with pytest.raises(
         ValueError,
-        match=(
-            r"arg weights\[1\] should be all positive, but contains negative weights"
-        ),
+        match=r"arg weights\[1\] must be non-negative, but contains negative weights",
     ):
         Matrix(np.arange(20).reshape((4, 5)), weights=(None, [2, 4, -3, 2, 1]))
 
@@ -231,13 +229,24 @@ def test_matrix_resize() -> None:
     with pytest.raises(
         ValueError,
         match=(
-            "column size must not be greater than the current number of rows, but is 6"
+            "column size must not be greater than the current number of columns, "
+            "but is 6"
         ),
     ):
         m.resize((4, 6))
 
-    with pytest.raises(ValueError, match="row size must not be negative, but is -4"):
+    with pytest.raises(ValueError, match="row size must be positive, but is -4"):
         m.resize((-4, 5))
+
+    # zero sizes and ratios are invalid, rather than ignored
+    with pytest.raises(ValueError, match="row size must be positive, but is 0"):
+        m.resize(0)
+
+    with pytest.raises(ValueError, match="column size must be positive, but is 0"):
+        m.resize((None, 0))
+
+    with pytest.raises(ValueError, match=r"row size must be positive, but is 0\.0"):
+        m.resize((0.0, None))
 
     with pytest.raises(
         ValueError, match=r"column size must not be greater than 1\.0, but is 1\.5"
@@ -260,6 +269,58 @@ def test_matrix_resize_without_weights() -> None:
 
     with pytest.raises(ValueError, match=r"weights are required"):
         m.resize((None, 0.5))
+
+
+def test_matrix_repr() -> None:
+    """
+    Test that the expression representation includes the value and weight labels.
+    """
+    matrix = Matrix(
+        np.ones((2, 2)),
+        value_label="value",
+        name_labels=("rows", "columns"),
+        weight_label="weight",
+    )
+    assert repr(matrix) == (
+        "Matrix(values=…, names=(None, None), "
+        "weights=(None, None), value_label='value', "
+        "name_labels=('rows', 'columns'), weight_label='weight')"
+    )
+
+
+def test_matrix_equality() -> None:
+    """
+    Test matrix equality, including comparisons with objects that are not matrices.
+    """
+    values = np.arange(6).reshape((2, 3))
+    assert Matrix(values) == Matrix(values.copy())
+    assert Matrix(values) != Matrix(values, value_label="value")
+
+    # comparing with an object that is not a matrix does not raise an error
+    assert Matrix(values) != "not a matrix"
+    assert (Matrix(values) == 1) is False
+
+
+def test_linkage_tree_validation() -> None:
+    """
+    Test that the error messages of the linkage tree name the invalid argument.
+    """
+    # 3 leaves, 2 branches
+    linkage = np.array([[0.0, 1.0, 0.5, 2.0], [2.0, 3.0, 1.0, 3.0]])
+
+    with pytest.raises(ValueError, match=r"^expected 3 values for arg leaf_names$"):
+        LinkageTree(
+            scipy_linkage_matrix=linkage,
+            leaf_names=["a", "b"],
+            leaf_weights=[0.2, 0.3, 0.5],
+        )
+
+    with pytest.raises(ValueError, match=r"^expected 3 values for arg leaf_weights$"):
+        LinkageTree(
+            scipy_linkage_matrix=linkage,
+            leaf_names=["a", "b", "c"],
+            leaf_weights=[0.5, 0.5],
+        )
 
 
 _SIM_DATA_KWARGS: dict[str, Any] = {

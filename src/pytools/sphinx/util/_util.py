@@ -6,6 +6,7 @@ Implementation of sphinx utility callbacks specific to building Gamma documentat
 
 from __future__ import annotations
 
+import builtins
 import collections.abc
 import contextlib
 import importlib
@@ -14,6 +15,7 @@ import itertools
 import logging
 import re
 import sys
+import types
 import typing
 from abc import ABCMeta, abstractmethod
 from inspect import getattr_static
@@ -46,11 +48,12 @@ from pytools.sphinx import (
     AutodocBeforeProcessSignature,
     AutodocProcessDocstring,
     AutodocProcessSignature,
+    AutodocSkipMember,
 )
 from pytools.typing._introspection import _class_type_parameters
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable, Mapping
+    from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 
 try:
     # import sphinx classes if available ...
@@ -110,6 +113,7 @@ __all__ = [
     "CollapseModulePaths",
     "CollapseModulePathsInDocstring",
     "DocumentTypeAliases",
+    "IncludeUndocumented3rdPartyMembers",
     "RenamePrivateArguments",
     "Replace3rdPartyDoc",
     "ResolveTypeVariables",
@@ -137,10 +141,21 @@ METHOD_TYPE_CLASS = 2
 @inheritdoc(match="""See superclass.""")
 class AddInheritance(AutodocProcessDocstring):
     """
-    Add list of base classes as the first line of the docstring.
+    Add the base classes, type parameters, and metaclasses to a class docstring.
 
-    Ignore builtin classes and classes that have already been visited once before.
+    The fields listing them are inserted after the introductory text, before the
+    first field list of the docstring.
+    Base classes :class:`object` and :class:`~typing.Generic` are omitted, and private
+    base classes (with names starting with an underscore) are replaced by their own
+    base classes.
+    For classes whose docstring is processed in several parts (e.g., the class
+    docstring and the docstring of ``__init__``), the fields are only added to the
+    part that is processed first.
     """
+
+    #: Mapping of submodule paths to shorter *(collapsed)* versions they should be
+    #: replaced with.
+    collapsible_submodules: Mapping[str, str]
 
     def __init__(self, collapsible_submodules: Mapping[str, str]) -> None:
         """
@@ -236,7 +251,7 @@ class AddInheritance(AutodocProcessDocstring):
             lines[pos:pos] = bases_lines
 
     def _class_module(self, cls: object) -> str:
-        module_name: str = public_module_prefix(cls.__module__)
+        module_name: str = _public_module_name(cls)
 
         # return the collapsed submodule if it exists,
         # else return the unchanged module name
@@ -267,7 +282,7 @@ class AddInheritance(AutodocProcessDocstring):
             return _class_tag(str(cls))
 
         if cls.__module__ in ("__builtin__", "builtins"):
-            return _class_tag(cls.__name__)  # type: ignore[attr-defined]
+            return _builtin_class_tag(cls)
 
         generic_args = [
             self._class_name_with_generics(arg) for arg in typing.get_args(cls)
@@ -331,13 +346,17 @@ class CollapseModulePaths(metaclass=ABCMeta):
 
     # matches a full name of an object, including the preceding module path with at
     # least one private submodule (starting with a "_") directly preceding the item
-    # name
+    # name, and optionally followed by the names of public members of the item, e.g.,
+    # the method in "pytools.viz._viz.DrawingStyle.finalize_drawing"; as the member
+    # names must not be private, the private module path is the last one in the
+    # name, e.g., "._z" in "a._x.y._z.Item"
     __RE_PRIVATE_MODULE_AND_ITEM = re.compile(
         r"\b(?# we start with a word break so we match full words)"
         r"(?# public module path)(\w+(?:\.\w+)*?)"
         r"(?# private module path)((?:\._\w+)+)"
         r"\."
-        r"(?# item name)(\w+(?![.\w]))"
+        r"(?# item name)(\w+)"
+        r"(?# public member names)((?:\.(?!_)\w+)*)(?![.\w])"
     )
 
     def __init__(
@@ -395,6 +414,8 @@ class CollapseModulePaths(metaclass=ABCMeta):
             private_module_path,
             # e.g., "Expression"
             item_name,
+            # e.g., ".to_expression", or empty if the item itself is referenced
+            member_names,
         ) in CollapseModulePaths.__RE_PRIVATE_MODULE_AND_ITEM.findall(line):
             module_path = public_module_path + private_module_path
             collapsed_path = public_module_path
@@ -402,12 +423,11 @@ class CollapseModulePaths(metaclass=ABCMeta):
                 module = importlib.import_module(name=module_path)
                 item = vars(module)[item_name]
                 collapsed_path = public_module_prefix(item.__module__)
-            except KeyError:
-                pass
-            except AttributeError:
-                pass
-            except ModuleNotFoundError:
-                pass
+            except (KeyError, AttributeError, ModuleNotFoundError):
+                if member_names:
+                    # the item is not defined in the module, so the item may be a
+                    # submodule rather than an object; leave the name as it is
+                    continue
 
             line = line.replace(
                 f"{module_path}.{item_name}", f"{collapsed_path}.{item_name}"
@@ -476,57 +496,82 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
         lines: list[str],
     ) -> None:
         """See superclass."""
-        if what == "attribute":
-            # we cannot determine docstrings for attributes, as the object represents
-            # the value of the attribute, and not the attribute itself
-            mod_obj_attr = name.rsplit(".", 2)
-            # a name of the form module.object.attribute has three parts
-            if len(mod_obj_attr) == 3:  # noqa: PLR2004
-                mod_name, obj_name, _ = mod_obj_attr
-                obj = getattr(importlib.import_module(mod_name), obj_name)
-            else:
-                log.debug("could not determine module for %s", name)
-                return
+        reference: str | None
+        if what in ("attribute", "property"):
+            # the object represents the value of the attribute, or a property whose
+            # getter may be a lambda, so we refer to the attribute of the class that
+            # defines it
+            reference = self._get_3rd_party_attribute_reference(name)
+        else:
+            reference = self._get_3rd_party_function_reference(name, obj)
 
-        elif what == "property":
-            obj = cast("property", obj).fget
+        if reference is not None:
+            # replace 3rd party docstring with cross-reference
+            directive = Replace3rdPartyDoc.__RST_DIRECTIVE.get(what, what)
+            del lines[:]
+            lines.append(f"See :{directive}:`{reference}`")
 
+    @staticmethod
+    def _get_3rd_party_attribute_reference(name: str) -> str | None:
+        # Get the full name of the attribute with the given full name in the class that
+        # defines it, if that class is defined outside the package of the attribute's
+        # documentation; else None.
+        owner_name, _, attribute = name.rpartition(".")
+        owner = _resolve_qualified_name(owner_name)
+        if owner is None:
+            log.debug("could not determine the class of %s", name)
+            return None
+        defining_class = next(
+            (cls for cls in getattr(owner, "__mro__", ()) if attribute in cls.__dict__),
+            None,
+        )
+        if defining_class is None or Replace3rdPartyDoc.__root_package(
+            name
+        ) == Replace3rdPartyDoc.__root_package(defining_class.__module__):
+            return None
+        if defining_class.__module__ == "builtins":
+            return f"{defining_class.__qualname__}.{attribute}"
+        return (
+            f"{_public_module_name(defining_class)}."
+            f"{defining_class.__qualname__}.{attribute}"
+        )
+
+    @staticmethod
+    def _get_3rd_party_function_reference(name: str, obj: object) -> str | None:
+        # Get the full name of the given function or method, if it is defined outside
+        # the package of its documentation; else None.
         try:
             # if the object has an __objclass__ attribute, use that to determine the
             # module
             obj_module = getattr(obj, "__objclass__", obj).__module__
         except AttributeError:
             log.debug("could not determine module for %s", name)
-            return
+            return None
 
-        name_root_package = self.__root_package(name)
-        obj_root_package = self.__root_package(obj_module) if obj_module else None
+        name_root_package = Replace3rdPartyDoc.__root_package(name)
+        obj_root_package = (
+            Replace3rdPartyDoc.__root_package(obj_module) if obj_module else None
+        )
+        if name_root_package == obj_root_package:
+            return None
 
-        if name_root_package != obj_root_package:
-            # replace 3rd party docstring with cross-reference
+        if not isinstance(
+            obj,
+            (
+                FunctionType,
+                MethodType,
+                method_descriptor,
+                wrapper_descriptor,
+                internal_function_or_method,
+            ),
+        ):
+            log.warning("%r:%s is not a function or method", obj, type(obj))
+            return None
 
-            directive = Replace3rdPartyDoc.__RST_DIRECTIVE.get(what, what)
-
-            if not isinstance(
-                obj,
-                (
-                    FunctionType,
-                    MethodType,
-                    method_descriptor,
-                    wrapper_descriptor,
-                    internal_function_or_method,
-                ),
-            ):
-                log.warning("%r:%s is not a function or method", obj, type(obj))
-                return
-
-            if not obj_module or obj_module == "builtins":
-                full_name = obj.__qualname__
-            else:
-                full_name = f"{public_module_prefix(obj_module)}.{obj.__qualname__}"
-
-            del lines[:]
-            lines.append(f"See :{directive}:`{full_name}`")
+        qualname: str = obj.__qualname__
+        if not obj_module or obj_module == "builtins":
+            return qualname
+        return f"{public_module_prefix(obj_module)}.{qualname}"
 
     @staticmethod
     def __root_package(name: str) -> str:
@@ -632,6 +677,163 @@ def _class_tag(
     if is_class:
         return f":class:`{name}`"
     return f":obj:`{name}`"
+
+
+def _resolve_qualified_name(name: str) -> object | None:
+    # Get the object with the given fully qualified name, e.g., "a.b.Outer.Inner":
+    # import the longest prefix of the name that is a module, then look up the
+    # remaining names as attributes; None if the object cannot be found.
+    parts = name.split(".")
+    for n_module_parts in range(len(parts), 0, -1):
+        try:
+            obj: object = importlib.import_module(".".join(parts[:n_module_parts]))
+        except ImportError:
+            continue
+        for attribute in parts[n_module_parts:]:
+            obj = getattr(obj, attribute, None)
+            if obj is None:
+                return None
+        return obj
+    return None
+
+
+def _is_deliberately_excluded(
+    name: str, obj: object, *, parent: type, options: object
+) -> bool:
+    # Check whether autodoc excludes the given member of the given class for a reason
+    # other than its missing docstring, mirroring the checks of autodoc
+    # (sphinx.ext.autodoc._dynamic._member_finder._should_keep_member): the member is
+    # mocked, listed in option exclude-members, or inherited from a class whose name
+    # is listed in option inherited-members, or from one of its base classes.
+    try:
+        # public module of ismock, which re-imports it from a private module without
+        # declaring it in __all__
+        from sphinx.ext.autodoc.mock import ismock  # type: ignore[attr-defined]  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        pass
+    else:
+        if ismock(obj):
+            return True
+
+    exclude_members = _get_autodoc_option(options, "exclude_members")
+    if exclude_members and name in exclude_members:
+        return True
+
+    inherited_members = _get_autodoc_option(options, "inherited_members")
+    return bool(inherited_members) and _is_filtered_inherited_member(
+        name, parent=parent, inherited_members=inherited_members
+    )
+
+
+def _get_autodoc_option(options: object, name: str) -> Any:  # noqa: ANN401
+    # get an autodoc option from the options object of an autodoc event, which is a
+    # mapping in older versions of Sphinx, with hyphens in the option names
+    if isinstance(options, collections.abc.Mapping):
+        return options.get(name.replace("_", "-"), options.get(name))
+    return getattr(options, name, None)
+
+
+def _is_filtered_inherited_member(
+    name: str, *, parent: type, inherited_members: Iterable[str]
+) -> bool:
+    # Check whether option inherited-members excludes the member with the given name
+    # of the given class, because the member is defined in a base class at or beyond
+    # one of the named classes (the logic of
+    # sphinx.ext.autodoc._dynamic._member_finder._is_filtered_inherited_member)
+    inherited_names = set(inherited_members)
+    seen: set[type] = set()
+    for cls in parent.__mro__:
+        if name in cls.__dict__:
+            seen.add(cls)
+        if (
+            cls.__name__ in inherited_names
+            and cls is not parent
+            and any(issubclass(child, cls) for child in seen)
+        ):
+            return True
+        if name in cls.__dict__:
+            return False
+        if name in _annotated_names(cls):
+            return False
+    return False
+
+
+def _annotated_names(cls: type) -> Collection[str]:
+    # Get the names of the attributes annotated in the body of the given class,
+    # without evaluating the annotations: since Python 3.14 (PEP 649), accessing
+    # __annotations__ evaluates them, which raises a NameError for names that are only
+    # imported for type checking; this happens for third-party classes
+    if sys.version_info >= (3, 14):
+        # annotationlib only exists on Python 3.14 and later
+        import annotationlib  # noqa: PLC0415
+
+        return annotationlib.get_annotations(
+            cls, format=annotationlib.Format.FORWARDREF
+        ).keys()
+    # before Python 3.14, annotations are evaluated when the class is defined, and
+    # inspect.get_annotations only gets those of the class itself
+    return inspect.get_annotations(cls).keys()
+
+
+def _root_package(module_name: str) -> str:
+    # get the root package of the module with the given name
+    return module_name.partition(".")[0]
+
+
+def _has_own_docstring(member: object) -> bool:
+    # check whether a member as defined in a class body has a docstring of its own;
+    # other values, e.g., numbers, only have the docstrings of their types
+    if isinstance(member, (staticmethod, classmethod)):
+        member = member.__func__
+    if (
+        inspect.isroutine(member)
+        or inspect.isdatadescriptor(member)
+        or inspect.ismethoddescriptor(member)
+    ):
+        return bool(getattr(member, "__doc__", None))
+    return False
+
+
+def _builtin_class_tag(cls: object) -> str:
+    # get the reST reference to a class defined in the builtins module
+    if cls is types.NoneType:
+        # rendered as in unions, see AddInheritance._union_name
+        return _class_tag("None", is_class=False)
+    name: str = cls.__name__  # type: ignore[attr-defined]
+    if getattr(builtins, name, None) is cls:
+        return _class_tag(name)
+    # some built-in classes are only accessible from module types, where they are
+    # documented under different names, e.g., "function" as types.FunctionType
+    for types_name, value in vars(types).items():
+        if value is cls and not types_name.startswith("_"):
+            return _class_tag(f"types.{types_name}", is_class=False, is_short=True)
+    return _class_tag(name)
+
+
+def _public_module_name(obj: object) -> str:
+    # Get the name of the public module that exports the given object: the public
+    # prefix of the module defining the object if it exports the object, else the
+    # public submodule of that prefix that exports the object, with the shortest name.
+    # E.g., numpy.typing for numpy.typing.ArrayLike, defined in numpy._typing.
+    prefix = public_module_prefix(obj.__module__)
+    target = typing.get_origin(obj) or obj
+    name = _class_name(target).partition(".")[0]
+
+    def _exports(module_name: str) -> bool:
+        module = sys.modules.get(module_name)
+        return module is not None and getattr(module, name, None) is target
+
+    if _exports(prefix):
+        return prefix
+
+    candidates = [
+        module_name
+        for module_name in list(sys.modules)
+        if module_name.startswith(f"{prefix}.")
+        and not any(part.startswith("_") for part in module_name.split("."))
+        and _exports(module_name)
+    ]
+    return min(candidates, key=lambda m: (m.count("."), m), default=prefix)
 
 
 def _class_name(cls: object) -> str:
@@ -745,7 +947,6 @@ class _TypeVarBindings:
         return superclass_bindings
 
 
-@inheritdoc(match="""See superclass.""")
 class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABCMeta):
     """
     Resolve type variables that can be inferred from the context.
@@ -754,14 +955,12 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
     special arguments.
 
     For example, the Sphinx documentation for the inherited method ``B.f`` in the
-    following example will be rendered with the signature ``(int) -> int``:
+    following example will be rendered with the signature ``(x: int) -> int``:
 
     .. code-block:: python
 
-        T = TypeVar("T")
-
-        class A(Generic[T]):
-            def f(x: T) -> T:
+        class A[T]:
+            def f(self, x: T) -> T:
                 return x
 
         class B(A[int]):
@@ -769,6 +968,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     """
 
+    #: Cache of the original (unresolved) type hints of each processed function,
+    #: keyed by function.
     original_signatures: dict[Any, dict[str, type[Any] | TypeVar]]
 
     _current_class: type[Any] | None
@@ -787,7 +988,20 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         self._packages_without_hook = set()
 
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
-        """See superclass."""
+        """
+        Register this callback for :attr:`.AutodocBeforeProcessSignature.event`.
+
+        Requires the :class:`.TrackCurrentClass` singleton to be connected to the same
+        Sphinx application beforehand.
+
+        :param app: the Sphinx application to register this processor with
+        :param priority: the priority of this processor
+        :return: a listener ID that can be used as an argument to
+            :meth:`~sphinx.application.Sphinx.disconnect`.
+        :raises RuntimeError: if :class:`.TrackCurrentClass` is not connected to the
+            given Sphinx application, or if this callback is already connected to a
+            Sphinx application
+        """
         if TrackCurrentClass().app is not app:
             msg = (
                 f"connect {TrackCurrentClass.__name__}() to the same app "
@@ -1077,7 +1291,19 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     @override
     def process(self, app: Sphinx, obj: object, bound_method: bool) -> None:
-        """See superclass."""
+        """
+        Resolve the type variables in the signature of a method.
+
+        The method belongs to the class currently being processed by autodoc.
+
+        :param app: the Sphinx application object
+        :param obj: the object itself
+        :param bound_method: indicates an object is bound method or not
+        :raises TypeError: if arg ``obj`` is a method bound to an instance rather than
+            to a class
+        :raises RuntimeError: if arg ``obj`` is a class method of a class other than
+            the class currently being processed
+        """
         current_class = self._track_current_class.current_class
         if current_class is not None:
             self._update_current_class(current_class)
@@ -1218,6 +1444,102 @@ class TrackCurrentClass(AutodocProcessSignature, metaclass=SingletonABCMeta):
             self.current_class = cls
 
         return None
+
+
+class IncludeUndocumented3rdPartyMembers(AutodocSkipMember, metaclass=SingletonABCMeta):
+    """
+    Include undocumented members that a class inherits from 3rd party classes.
+
+    Autodoc skips members without a docstring, but the method and attribute
+    summaries of a class list all its public members, so that their links to
+    undocumented members inherited from 3rd party classes would not resolve. This
+    callback includes these members in the documentation, where
+    :class:`.Replace3rdPartyDoc` refers to the documentation of their 3rd party
+    package.
+
+    A member is 3rd party if the class that defines it belongs to a different root
+    package than the class being documented. Undocumented members defined in the
+    documented package remain skipped, so that links to them still fail to resolve.
+
+    The class being documented is obtained from :class:`.TrackCurrentClass`.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._track_current_class = TrackCurrentClass()
+
+    @override
+    def connect(self, app: Sphinx, priority: int | None = None) -> int:
+        """
+        Register this callback for :attr:`.AutodocSkipMember.event`.
+
+        Requires the :class:`.TrackCurrentClass` singleton to be connected to the same
+        Sphinx application beforehand.
+
+        :param app: the Sphinx application to register this processor with
+        :param priority: the priority of this processor
+        :return: a listener ID that can be used as an argument to
+            :meth:`~sphinx.application.Sphinx.disconnect`.
+        :raises RuntimeError: if :class:`.TrackCurrentClass` is not connected to the
+            given Sphinx application, or if this callback is already connected to a
+            Sphinx application
+        """
+        if TrackCurrentClass().app is not app:
+            msg = (
+                f"connect {TrackCurrentClass.__name__}() to the same app "
+                f"before connecting {IncludeUndocumented3rdPartyMembers.__name__}()"
+            )
+            raise RuntimeError(msg)
+
+        return super().connect(app, priority)
+
+    @override
+    def process(
+        self,
+        app: Sphinx,
+        what: str,
+        name: str,
+        obj: object,
+        skip: bool,
+        options: object,
+    ) -> bool | None:
+        """
+        Include a member skipped by autodoc if it is an undocumented 3rd party member.
+
+        :param app: the Sphinx application object
+        :param what: the type of the object which the docstring belongs to
+        :param name: the name of the member
+        :param obj: the member itself
+        :param skip: a boolean indicating if autodoc will skip this member if the user
+            handler does not override the decision
+        :param options: the options given to the directive
+        :return: ``False`` to include an undocumented member inherited from a 3rd
+            party class; ``None`` to leave the decision to autodoc
+        """
+        if not skip or what != "class" or name.startswith("_"):
+            return None
+
+        current_class = self._track_current_class.current_class
+        if current_class is None:
+            return None
+
+        defining_class = next(
+            (cls for cls in current_class.__mro__ if name in cls.__dict__), None
+        )
+        if defining_class is None or _has_own_docstring(defining_class.__dict__[name]):
+            return None
+
+        if _is_deliberately_excluded(name, obj, parent=current_class, options=options):
+            # autodoc skips the member for another reason than its missing docstring
+            return None
+
+        if _root_package(defining_class.__module__) == _root_package(
+            current_class.__module__
+        ):
+            # an undocumented member of the documented package: keep skipping it
+            return None
+
+        return False
 
 
 @inheritdoc(match="""See superclass.""")

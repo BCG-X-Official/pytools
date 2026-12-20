@@ -54,11 +54,11 @@ now Python |nbsp| 3.12.
   |nbsp| 3.12: :mod:`joblib` |nbsp| 1.3 (earlier versions import :mod:`!distutils`,
   which Python |nbsp| 3.12 removed), :mod:`matplotlib` |nbsp| 3.8, :mod:`numpy`
   |nbsp| 1.26, :mod:`pandas` |nbsp| 2.1 and :mod:`scipy` |nbsp| 1.11
-- BUILD: *pytools* no longer depends on :mod:`typing_extensions`; it uses
+- BUILD: *pytools* no longer depends on ``typing_extensions``; it uses
   :func:`typing.override` and the ``type`` statement of Python |nbsp| 3.12 instead.
-  Aliases created with :class:`typing_extensions.TypeAliasType` are no longer
+  Aliases created with ``typing_extensions.TypeAliasType`` are no longer
   recognised as type aliases by :func:`.is_type_alias_type` and the other functions
-  that look up type aliases, even if :mod:`typing_extensions` is installed; declare
+  that look up type aliases, even if ``typing_extensions`` is installed; declare
   type aliases with the ``type`` statement instead
 - API: the generic classes and functions of *pytools* are now declared with type
   parameter lists (:pep:`695`), e.g., ``class Matrix[T_Number: np.number[Any]]``,
@@ -167,12 +167,12 @@ now Python |nbsp| 3.12.
   checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
   import under another name, makes the import of the module fail with a
   :class:`SyntaxError` that lists all violations of the module
-- BUILD: *pytools* no longer depends on :mod:`typing_inspect`: :mod:`pytools.typing`
+- BUILD: *pytools* no longer depends on ``typing_inspect``: :mod:`pytools.typing`
   and the Sphinx extensions use only the :mod:`typing` standard library, i.e.,
   :func:`typing.get_origin` and the attributes of generic classes and type variables.
   The functions of :mod:`pytools.typing` return the same results as before.
-  :mod:`typing_inspect` and its dependencies :mod:`typing_extensions` and
-  :mod:`!mypy_extensions` are no longer installed with *pytools*; projects that use them
+  ``typing_inspect`` and its dependencies ``typing_extensions`` and
+  ``mypy_extensions`` are no longer installed with *pytools*; projects that use them
   must declare them as their own dependencies
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
@@ -204,8 +204,8 @@ now Python |nbsp| 3.12.
   :meth:`matplotlib.artist.Artist.set`, and :class:`.FittedText` draws text outside
   of axes instead of failing, since its maximum size is in data coordinates
 - BUILD: |mypy| now checks *pytools* against the real types of its third-party
-  dependencies (:mod:`matplotlib`, :mod:`numpy`, :mod:`sphinx`, :mod:`IPython`, and
-  the stub packages of :mod:`pandas`, :mod:`scipy` and :mod:`docutils`), which the
+  dependencies (:mod:`matplotlib`, :mod:`numpy`, *Sphinx*, ``IPython``, and
+  the stub packages of :mod:`pandas`, :mod:`scipy` and ``docutils``), which the
   pre-commit hook now installs; previously all of them except :mod:`numpy` were
   treated as untyped
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
@@ -361,6 +361,41 @@ now Python |nbsp| 3.12.
 - DOC: the placeholder docstring ``[see superclass]`` used with :func:`.inheritdoc`
   inside *pytools* is now ``See superclass.``; code that uses :func:`.inheritdoc` with
   its own ``match`` argument is not affected
+- FIX: raising an object to the power of an expression, e.g., ``2 ** Id.x``, now
+  creates a power operation instead of raising a :class:`ValueError`
+- FIX: :attr:`.UnaryOperation.operands_` now contains only the operand, no longer an
+  empty prefix expression in front of it
+- FIX: the representation of a :class:`.Matrix` as an expression now includes its
+  value and weight labels under their correct names, and comparing a matrix with an
+  object of another type now returns ``False`` instead of raising a :class:`TypeError`
+- FIX: :meth:`.Matrix.resize` now raises a :class:`ValueError` for a target size or
+  ratio of zero, instead of ignoring it and keeping the current size
+- FIX: :func:`.public_module_prefix` now accepts module names whose first component
+  has a single character
+- FIX: :func:`.inheritdoc` now raises a :class:`TypeError` if it decorates an object
+  that is not a class, as documented
+- FIX: :class:`.DendrogramMatplotStyle` now uses the weight label as the label of the
+  color bar
+- FIX: error messages of :class:`.LinkageTree`, :class:`.Category`,
+  :class:`.CharacterMatrix`, :class:`.TextTemplate`, :class:`.BinaryOperation`,
+  :class:`.Attr`, :class:`.Matrix` and :func:`.issubclass_generic` now name the
+  arguments and types they refer to correctly; errors for an invalid base class name
+  the function that was called, :func:`.issubclass_generic` or
+  :func:`.isinstance_generic`
+- DOC: corrected the API documentation throughout where it did not match the actual
+  behaviour, fixed cross-references that did not resolve, documented the exceptions
+  that public functions and methods raise, and documented public attributes that had
+  no description; :class:`.ColorScheme` no longer lists ``foreground`` and
+  ``background`` among the additional colors it accepts
+- BUILD: new unit tests build the docstrings of all public modules with Sphinx in
+  nitpicky mode, so that every cross-reference must resolve, and check that all
+  exceptions raised explicitly by public functions and methods are documented;
+  *Sphinx* is now part of the ``test`` dependency group, so that these tests and the
+  tests of the Sphinx extensions run in CI
+- BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py`` now sets
+  ``nitpicky = True``, so that the docs build, which treats warnings as errors, fails
+  on any cross-reference that does not resolve; this also applies to *sklearndf* and
+  *facet* once they use this configuration
 
 
 *pytools* 3.0
@@ -372,7 +407,7 @@ Python 3.10, and drops support for Python versions.
 *pytools* 3.0.4
 ~~~~~~~~~~~~~~~
 
-- BUILD: the conda package now declares its dependency on :mod:`typing_extensions`
+- BUILD: the conda package now declares its dependency on ``typing_extensions``
 - BUILD: the shared Sphinx configuration now links to the documentation of the latest
   Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to standard
   library objects added since Python |nbsp| 3.7 resolve
@@ -392,14 +427,14 @@ Python 3.10, and drops support for Python versions.
 
 - BUILD: add support for Python 3.14; Python 3.11 to 3.13 are now also listed in the
   package classifiers
-- BUILD: the minimum required version of :mod:`typing_extensions` is now 4.1
+- BUILD: the minimum required version of ``typing_extensions`` is now 4.1
 - BUILD: conda packages are now built using ``rattler-build``
-- FIX: :class:`.AllTracker` now evaluates type aliases that are defined as strings,
+- FIX: ``AllTracker`` now evaluates type aliases that are defined as strings,
   e.g., ``Alias: TypeAlias = "A | B[C]"``, so they can be combined with other types
   in annotations, and allows exporting unions created using the ``|`` operator
-- FIX: :class:`.AllTracker` now allows exporting special types from the ``typing``
+- FIX: ``AllTracker`` now allows exporting special types from the ``typing``
   module in type aliases
-- API: :class:`.AllTracker` no longer overwrites the ``__module__`` attribute of the
+- API: ``AllTracker`` no longer overwrites the ``__module__`` attribute of the
   type aliases it evaluates
 - FIX: the Sphinx utilities no longer fail on forward references in Python 3.14
 - FIX: :func:`.arun` no longer fails when logging coroutine-like objects that do not
@@ -429,7 +464,7 @@ Python 3.10, and drops support for Python versions.
 
     - API: new function :func:`.get_init_params` to retrieve the object attributes
       associated with the object's ``__init__`` method
-    - API: new metaclass :class:`MissingClassMeta` to define a stand-in class for a
+    - API: new metaclass :class:`.MissingClassMeta` to define a stand-in class for a
       missing class that could not be imported from an optional dependency
     - API: new function :func:`.missing_function` to define a stand-in function for a
       missing function that could not be imported from an optional dependency
@@ -472,7 +507,7 @@ Python 3.10, and drops support for Python versions.
 
 - :mod:`pytools.sphinx`: new utilities for generating Sphinx documentation
 
-  - API: new decorator :obj:`.apenddoc` to append docstrings to the docstring of another
+  - API: new decorator :func:`.appenddoc` to append docstrings to the docstring of another
     object, usually the constructor of the superclass
   - API: new Sphinx callback class :class:`.ResolveTypeVariables` to resolve type
     variables in attribute signatures
@@ -514,7 +549,7 @@ Python 3.10, and drops support for Python versions.
 2.1.3
 ~~~~~
 
-- FIX: :class:`.DendrogramMatplotStyle` now calls :meth:`.Axis.set_ticklabels` using a
+- FIX: :class:`.DendrogramMatplotStyle` now calls :meth:`matplotlib.axis.Axis.set_ticklabels` using a
   positional argument for the labels, to address a change in *matplotlib* |nbsp| 3.7
 
 
@@ -527,7 +562,7 @@ This is a maintenance release to catch up with *pytools* |nbsp| 2.0.7.
 2.1.1
 ~~~~~
 
-- API: :class:`.AllTracker` now resolves forward references in type aliases
+- API: ``AllTracker`` now resolves forward references in type aliases
   exported via ``__all__``
 
 
@@ -570,7 +605,7 @@ and is now subject to static type checking with |mypy|.
 ~~~~~
 
 - API: de-dent docstrings before processing them with the :obj:`.subsdoc` decorator
-- FIX: in method :meth:`.AllTracker.resolve_forward_references`, unwrap functions before
+- FIX: in method ``AllTracker.resolve_forward_references``, unwrap functions before
   accessing their ``__globals__`` attribute
 
 
@@ -606,7 +641,7 @@ and is now subject to static type checking with |mypy|.
 2.0.1
 ~~~~~
 
-- FIX: in class :class:`.AllTracker`, do not attempt to update forward references in
+- FIX: in class ``AllTracker``, do not attempt to update forward references in
   imported objects
 - BUILD: update build scripts to support the stricter dependency resolver introduced by
   *pip* |nbsp| 20.3, and to fix a compatibility issue with recent updates to nbsphinx
@@ -624,8 +659,8 @@ and is now subject to static type checking with |mypy|.
 ``pytools.api``
 ^^^^^^^^^^^^^^^
 
-- API: collection validation/conversion functions :func:`.to_set`, :func:`.to_tuple`,
-  :func:`.to_list`, and :func:`.to_collection` have a new argument ``optional``
+- API: collection validation/conversion functions ``to_set``, ``to_tuple``,
+  ``to_list``, and ``to_collection`` have a new argument ``optional``
 - API: decorator :func:`.subsdoc` has a new optional argument ``using``, indicating
   an object whose docstring will be used as the basis for creating the substituted
   docstring of the decorated object
@@ -648,7 +683,7 @@ and is now subject to static type checking with |mypy|.
 ``pytools.fit``
 ^^^^^^^^^^^^^^^
 
-- API: method :meth:`.FittableMixin.ensure_fitted` is now public, replacing the formerly
+- API: method ``FittableMixin.ensure_fitted`` is now public, replacing the formerly
   private method ``_ensure_fitted()``
 
 ``pytools.meta``
@@ -757,7 +792,7 @@ This is a maintenance release to catch up with *pytools* |nbsp| 1.1.8.
 This release enhances support for generating Sphinx documentation, and catches up with
 *pytools* |nbsp| 1.1.7.
 
-- API: add sphinx processor :class:`.ResolveGenericClassParameters`
+- API: add sphinx processor ``ResolveGenericClassParameters``
   to substitute generic type parameters introduced by base classes or via the
   ``self`` and ``cls`` special method arguments
 - API: add sphinx processor :class:`.AutodocProcessBases` to handle
@@ -781,10 +816,10 @@ This is a maintenance release to catch up with *pytools* |nbsp| 1.1.4.
 1.2.0
 ~~~~~
 
-- API: new function :func:`.to_collection` preserves any type of collection, and
+- API: new function ``to_collection`` preserves any type of collection, and
   converts iterators into :class:`tuple` instances
-- API: functions :func:`.to_set`, :func:`.to_list`, :func:`.to_tuple`,
-  :func:`.to_collection`, and :func:`.validate_element_types` now accept multiple
+- API: functions ``to_set``, ``to_list``, ``to_tuple``,
+  ``to_collection``, and :func:`.validate_element_types` now accept multiple
   alternative types to validate elements against, in line with how :func:`isinstance`
   tests for multiple types
 - BUILD: add support for :mod:`matplotlib` ~= 3.0, :mod:`scipy` ~= 1.6,
@@ -882,9 +917,9 @@ This is a bugfix release to restore the GitHub release process.
 
 - API: :class:`.JobRunner` provides a new object-oriented interface to :mod:`joblib`,
   running instances of :class:`.Job` and :class:`.JobQueue` in parallel
-- API: :class:`.AllTracker` detects and prohibits exporting objects imported from other
+- API: ``AllTracker`` detects and prohibits exporting objects imported from other
   modules
-- API: :class:`.AllTracker` detects and prohibits exporting global constants (the
+- API: ``AllTracker`` detects and prohibits exporting global constants (the
   preferred approach is to define constants inside classes as this provides better
   context, and will be properly documented via Sphinx)
 
@@ -931,7 +966,7 @@ minor fixes.
 This is a maintenance release focusing on enhancements to the CI/CD pipeline, along with
 minor fixes.
 
-- API: sort list of items returned by :meth:`.AllTracker.get_tracked`
+- API: sort list of items returned by ``AllTracker.get_tracked``
 - API: add protected method to class :class:`.MatplotStyle` to apply color scheme to
   :class:`~matplotlib.axes.Axes` object
 - FIX: preserve correct instance for subclasses of singleton classes

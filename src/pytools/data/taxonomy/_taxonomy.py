@@ -1,7 +1,7 @@
 # Copyright (C) 2019-2026 Boston Consulting Group
 
 """
-Implementation of the 'taxonomy' class.
+Implementation of :class:`.Taxonomy`.
 """
 
 from __future__ import annotations
@@ -43,7 +43,9 @@ class Taxonomy[T_Category: Category](HasDictRepr):
     def __init__(self, root: T_Category) -> None:
         """
         :param root: the root category of the taxonomy
-        """
+        :raises ValueError: if the names of the categories in the hierarchy are not
+            unique
+        """  # noqa: D205
         self.root = root
 
         # Store the paths to all subcategories for quick retrieval.
@@ -79,8 +81,11 @@ class Taxonomy[T_Category: Category](HasDictRepr):
         """
         Get the path from the root category to the given category.
 
+        The category is looked up by its name.
+
         :param category: the category to get the path to
-        :return: the path to the given category
+        :return: the path to the given category, starting with the root category and
+            ending with the given category
         :raises KeyError: if the given category is not part of this taxonomy
         """
         return self._paths[category.name]
@@ -94,6 +99,7 @@ class Taxonomy[T_Category: Category](HasDictRepr):
         :param parent: parent category
         :param child: child category to check
         :return: ``True`` if child is a descendant of parent, ``False`` otherwise
+        :raises KeyError: if the child category is not part of this taxonomy
         """
         return any(category == parent for category in self._paths[child.name][:-1])
 
@@ -114,6 +120,7 @@ class Taxonomy[T_Category: Category](HasDictRepr):
         A category can also be specified by its name.
 
         :param category: a category or category name
+        :return: ``True`` if the category is part of this taxonomy, ``False`` otherwise
         """
         return (
             category.name if isinstance(category, Category) else category
@@ -136,8 +143,8 @@ def _get_paths[T_Category: Category](
 
     :param category: the category to get the paths for
     :param path_to_here: the path to the given category
-    :return: an iterable of tuples, mapping unique object ids of categories to category
-        paths along the hierarchy
+    :return: an iterable of tuples, mapping category names to category paths along
+        the hierarchy
     """
     path_to_here = (*path_to_here, category)
     yield category.name, path_to_here

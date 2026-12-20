@@ -293,7 +293,7 @@ class Operation(Expression, metaclass=ABCMeta):
     @abstractmethod
     def operands_(self) -> tuple[Expression, ...]:
         """
-        The operands of this operation; same as :attr:`subexpressions_`.
+        The operands of this operation.
         """
 
 

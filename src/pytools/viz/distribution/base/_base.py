@@ -35,6 +35,7 @@ class XYSeries:
         """
         :param x: series of all `x` coordinate values
         :param y: series of all `y` coordinate values
+        :raises ValueError: if ``x`` and ``y`` do not have the same length
         """  # noqa: D205
         if len(x) != len(y):
             msg = (

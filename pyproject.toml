@@ -47,6 +47,10 @@ Repository = "https://github.com/BCG-X-Official/pytools"
 test = [
     "pytest ~= 8.2",
     "pytest-cov ~= 6.2",
+    # Sphinx for the tests of pytools.sphinx and of the docstrings (test_doc_links.py),
+    # with the same versions as in the docs group
+    "sphinx ~= 9.2; python_version >= '3.13'",
+    "sphinx ~= 9.1; python_version < '3.13'",
 ]
 docs = [
     "nbsphinx ~= 0.9",

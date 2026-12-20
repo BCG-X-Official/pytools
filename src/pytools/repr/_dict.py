@@ -52,27 +52,30 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         """
         Convert this object to a dictionary that can be serialized to JSON.
 
-        Calls private method :meth:`._get_params` to get the parameters that were
+        Calls private method ``_get_params`` to get the parameters that were
         used to initialize this object. By default, this uses class introspection to
         determine the class initializer parameters and access attributes of the same
-        name. Subclasses can override this method to provide a custom implementation.
+        name. Subclasses can override ``_get_params`` to provide a custom
+        implementation.
 
         Creates a dictionary with keys ``{KEY_CLASS}`` and ``{KEY_PARAMS}``,
-        with the class name and a dictionary of parameters, respectively.
+        with the fully qualified class name and a dictionary of parameters,
+        respectively.
 
         Parameter values are recursively converted to JSON-serializable forms using the
-        following rules:
+        following rules, in this order:
 
         - If the value is a string, int, float, bool or ``None``, leave it as is
-        - If the value is an instance of :class:`HasDictRepresentation`, call its
-          :meth:`to_dict` method and use the result
+        - If the value is a bytes-like object, raise a :class:`TypeError`
         - If the value is a mapping, recursively convert its values, keeping its
           keys, which must be strings; collate the result into a dictionary and wrap
           it in a dictionary with a single key ``{KEY_DICT}`` to distinguish it from
           dictionary representations of classes
         - If the value is an iterable, recursively convert its elements and collate the
           result into a list
-        - Otherwise, convert the value to a string using :func:`repr`.
+        - If the value is an instance of :class:`.HasDictRepr`, call its
+          :meth:`to_dict` method and use the result
+        - Otherwise, raise a :class:`TypeError`
 
         :return: the dictionary representation of the object
         :raises TypeError: if a parameter value is a bytes-like object, a mapping
@@ -105,10 +108,13 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         class from a dictionary representation.
 
         :param data: the dictionary representation of the object
-        :param kwargs: additional keyword arguments for pre-processing the parameters
+        :param kwargs: additional keyword arguments for pre-processing the parameters,
+            passed on to method ``_params_from_dict``
         :return: the new object
         :raises TypeError: if the class of the object in the dictionary representation
             is not a subclass of this class
+        :raises ValueError: if the dictionary representation does not have exactly the
+            expected keys
         """
         # the dict should only have the keys we expect
         unexpected_keys: set[str] = data.keys() - [KEY_CLASS, KEY_PARAMS]
@@ -152,13 +158,14 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         """
         Process the parameters of a dict representation before creating a new object.
 
-        This method is called by :meth:`to_dict`. By default, this method recursively
+        This method is called by :meth:`from_dict`. By default, this method recursively
         de-serializes dictionary representations into instances of their original
         classes, and returns built-in data structures and data types as-is.
 
         Subclasses can override this method to provide a custom implementation.
 
         :param params: the parameters to process
+        :param kwargs: additional keyword arguments passed to :meth:`from_dict`
         :return: the processed parameters
         """
         return {

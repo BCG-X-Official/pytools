@@ -2,7 +2,7 @@
 
 # noinspection GrazieInspection
 """
-Implements a :class:`Taxonomy` as a tree of categories.
+Implements a :class:`.Taxonomy` as a tree of categories.
 
 Each category can have subcategories.
 

@@ -118,6 +118,8 @@ class RgbColor(_RgbBase):
         :param b: the luminosity value for the *blue* channel
         :param c: a named color (see
             `matplotlib.colors <https://matplotlib.org/stable/api/colors_api.html>`__)
+        :raises ValueError: if the arguments do not specify a valid RGB color, or if
+            an alpha value is passed
         """  # noqa: D205
         cls._check_arg_count(args, kwargs, 3)
 
@@ -153,6 +155,7 @@ class RgbaColor(_RgbBase):
         :param alpha: the opacity value for the *alpha* channel
         :param c: a named color (see
             `matplotlib.colors <https://matplotlib.org/stable/api/colors_api.html>`__)
+        :raises ValueError: if the arguments do not specify a valid RGBA color
         """  # noqa: D205
         cls._check_arg_count(args, kwargs, 4)
 
