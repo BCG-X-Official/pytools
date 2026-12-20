@@ -172,29 +172,34 @@ def get_common_generic_base[T](classes: Iterable[type[T]]) -> type[T]:
     return common_type_generic.pop()
 
 
-def get_common_generic_subclass[T](classes: Iterable[type[T]]) -> type[T]:
+# Any is returned as a value (the neutral element), not as a dynamic type
+def get_common_generic_subclass[T](
+    classes: Iterable[type[T]],
+) -> type[T] | Any:  # noqa: ANN401
     """
     Get the most general common subclass of the given classes.
 
     Selects the class from the given classes that is a subclass of all other classes.
 
+    If no classes are given, returns :data:`~typing.Any`: every type is a subclass of
+    :data:`~typing.Any`, so it is the neutral element, and the common subclass of
+    :data:`~typing.Any` and any other class is that class.
+    This makes it possible to fold over collections of classes that may be empty.
+
     :param classes: the classes to get the common subclass of
-    :return: the most general common subclass
-    :raises TypeError: if no classes are given, or if the classes have no common
-        subclass
+    :return: the most general common subclass, or :data:`~typing.Any` if no classes
+        are given
+    :raises TypeError: if the classes have no common subclass
     """
+    # start with the neutral element
+    common_class: type[T] | Any = Any
+
     # iterate over the classes, excluding duplicates
-    iter_classes = iter(set(classes))
-
-    # start with the first class
-    try:
-        common_class = next(iter_classes)
-    except StopIteration:
-        msg = "get_common_generic_subclass() requires at least one class, but got none"
-        raise TypeError(msg) from None
-
-    for cls in iter_classes:
-        if issubclass_generic(cls, common_class):
+    for cls in set(classes):
+        if common_class is Any:
+            # the first class replaces the neutral element
+            common_class = cls
+        elif issubclass_generic(cls, common_class):
             common_class = cls
         elif not issubclass_generic(common_class, cls):
             msg = (
