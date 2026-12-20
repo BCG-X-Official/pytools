@@ -68,7 +68,7 @@ class KeywordArgument(SimplePrefixExpression):
     @property
     def value_(self) -> Expression:
         """
-        The name of this keyword argument.
+        The value of this keyword argument; identical with the expression body.
         """
         return self.body_
 

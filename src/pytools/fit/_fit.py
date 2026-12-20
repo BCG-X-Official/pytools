@@ -70,6 +70,7 @@ class FittableMixin(Generic[T_Data], metaclass=ABCMeta):
 
                 return self
 
+            @property
             def is_fitted(self) -> bool:
                 # Return True if the object is fitted, False otherwise
                 ...
@@ -130,6 +131,9 @@ def fitted_only(
     The decorated method must be a method of a class that inherits from
     :class:`FittableMixin`, or implements a boolean property ``is_fitted``.
 
+    When called on an object that is not fitted, the decorated method raises an
+    exception of type ``not_fitted_error`` (default: :class:`.NotFittedError`).
+
     Usage:
 
     .. code-block:: python
@@ -137,6 +141,11 @@ def fitted_only(
       class MyFittable(FittableMixin):
           def __init__(self) -> None:
               self._is_fitted = False
+
+          def fit(self, data: Any) -> "MyFittable":
+              ...  # fit this object to the data
+              self._is_fitted = True
+              return self
 
           @fitted_only
           def my_method(self) -> None:
@@ -147,10 +156,15 @@ def fitted_only(
           def is_fitted(self) -> bool:
               return self._is_fitted
 
+    To raise a different exception if the object is not fitted, pass it as a keyword
+    argument, e.g., ``@fitted_only(not_fitted_error=MyError)``.
+
     :param __method: the method to decorate
     :param not_fitted_error: the type of exception to raise if the object is not fitted;
         defaults to :class:`.NotFittedError`
     :return: the decorated method
+    :raises NotFittedError: when the decorated method is called on an object that is
+        not fitted (or the exception type passed as arg ``not_fitted_error``)
     """
     if __method is None:
         return functools.partial(fitted_only, not_fitted_error=not_fitted_error)

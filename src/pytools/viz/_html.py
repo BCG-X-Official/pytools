@@ -41,8 +41,11 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
     one), ``stdout``, or a given output stream.
     """
 
-    #: The output stream this style instance writes to; or ``None`` if output should
-    #: be displayed in a Jupyter notebook
+    #: The output stream this style instance writes to; if output is displayed in a
+    #: Jupyter notebook, this is an internal :class:`~io.StringIO` buffer whose
+    #: content is displayed as HTML by :meth:`finalize_drawing`.
+    #: The buffer is not cleared after a drawing, so each further drawing with the
+    #: same style instance displays the output of all previous drawings again.
     out: TextIO | None
 
     #: Whether the output should be displayed in a Jupyter notebook
@@ -54,8 +57,9 @@ class HTMLStyle(ColoredStyle[T_ColorScheme], Generic[T_ColorScheme], metaclass=A
     ) -> None:
         """
         :param out: the output stream this style instance writes to; if ``None`` and
-            running in a Jupyter notebook, output will be displayed in the notebook,
-            otherwise it will be written to ``stdout``
+            running in a Jupyter notebook (see :func:`.is_running_in_notebook`),
+            output will be displayed in the notebook, otherwise it will be written to
+            ``stdout``
         """
         super().__init__(colors=colors)
 

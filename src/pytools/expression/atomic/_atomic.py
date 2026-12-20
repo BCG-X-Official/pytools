@@ -96,7 +96,7 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
     - class instantiation: ``Id("x")``
     - attribute access: ``Id.x``
 
-    The attribute access method will return the identical :class:`Id` instance
+    The attribute access method will return the identical :class:`.Id` instance
     for subsequent access to an attribute of the same name (stored internally using a
     weak reference dictionary).
     Creating identifiers using attribute access requires attribute names that do not
@@ -111,7 +111,10 @@ class Id(AtomicExpression[str], metaclass=_IdentifierMeta):
 
     def __init__(self, name: Any) -> None:
         """
-        :param name: the name of the identifier
+        :param name: the name of the identifier, or an object (e.g., a class or
+            function) whose ``__name__`` attribute is used as the name
+        :raises TypeError: if the name is not a string and the object has no
+            non-empty ``__name__`` attribute
         """
         super().__init__()
         if not isinstance(name, str):

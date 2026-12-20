@@ -120,10 +120,22 @@ __tracker = AllTracker(globals())
 @inheritdoc(match="""[see superclass]""")
 class AddInheritance(AutodocProcessDocstring):
     """
-    Add list of base classes as the first line of the docstring.
+    Add fields listing the base classes, the generic type parameters, and the
+    metaclasses of a class to its docstring.
 
-    Ignore builtin classes and classes that have already been visited once before.
+    The fields are inserted after the introductory text, before the first field list
+    of the docstring.
+    Base classes :class:`object` and :class:`~typing.Generic` are omitted, and private
+    base classes (with names starting with an underscore) are replaced by their own
+    base classes.
+    For classes whose docstring is processed in several parts (e.g., the class
+    docstring and the docstring of ``__init__``), the fields are only added to the
+    part that is processed first.
     """
+
+    #: Mapping of submodule paths to shorter *(collapsed)* versions they should be
+    #: replaced with.
+    collapsible_submodules: Mapping[str, str]
 
     def __init__(self, collapsible_submodules: Mapping[str, str]) -> None:
         """
@@ -469,6 +481,9 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
     Replace private module paths in documentation cross-references with their public
     prefix so that object references can be matched by *intersphinx*, and module
     paths correspond to what users are expected to use in their code.
+
+    Only processes cross-references within descriptions of Python classes, including
+    the descriptions of their members.
     """
 
     # noinspection SpellCheckingInspection
@@ -516,7 +531,12 @@ class CollapseModulePathsInXRef(ObjectDescriptionTransform, CollapseModulePaths)
 @inheritdoc(match="""[see superclass]""")
 class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
     """
-    Skip members imported by a private package.
+    Intended to skip members imported by a private package.
+
+    Note: this callback currently does not change which members are documented.
+    It only handles members of modules whose names start with an underscore and
+    that autodoc has not already decided to skip, and for these it confirms
+    autodoc's decision to include them.
     """
 
     def process(
@@ -530,7 +550,7 @@ class SkipIndirectImports(AutodocSkipMember, metaclass=SingletonABCMeta):
     ) -> bool | None:
         """[see superclass]"""
         if not skip and what == "module" and name.startswith("_"):
-            log.info(f"skipping: {what}: {name}")
+            log.info(f"not skipping: {what}: {name}")
             return False
 
         return None
@@ -805,14 +825,14 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
     ``self``/``cls`` special arguments.
 
     For example, the Sphinx documentation for the inherited method ``B.f`` in the
-    following example will be rendered with the signature ``(int) -> int``:
+    following example will be rendered with the signature ``(x: int) -> int``:
 
     .. code-block:: python
 
         T = TypeVar("T")
 
         class A(Generic[T]):
-            def f(x: T) -> T:
+            def f(self, x: T) -> T:
                 return x
 
         class B(A[int]):
@@ -820,6 +840,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     """
 
+    #: Cache of the original (unresolved) type hints of each processed function,
+    #: keyed by function.
     original_signatures: dict[Any, dict[str, type[Any] | TypeVar]]
 
     _current_class: type[Any] | None
@@ -835,7 +857,21 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         self._track_current_class = TrackCurrentClass()
 
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
-        """[see superclass]"""
+        """
+        Register this callback to be called when
+        :attr:`.AutodocBeforeProcessSignature.event` is emitted.
+
+        Requires the :class:`.TrackCurrentClass` singleton to be connected to the same
+        Sphinx application beforehand.
+
+        :param app: the Sphinx application to register this processor with
+        :param priority: the priority of this processor
+        :return: a listener ID that can be used as an argument to
+            :meth:`~sphinx.application.Sphinx.disconnect`.
+        :raises RuntimeError: if :class:`.TrackCurrentClass` is not connected to the
+            given Sphinx application, or if this callback is already connected to a
+            Sphinx application
+        """
 
         if TrackCurrentClass().app is not app:
             raise RuntimeError(
@@ -948,35 +984,31 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
     @staticmethod
     def _get_defining_class(method: FunctionType) -> type[Any] | None:
-        # get the class that defined the callable
+        # get the class that defined the callable, by following the method's qualified
+        # name from its module; None if the callable is a function, or if the class
+        # cannot be looked up from the module, e.g., for a method of a class defined
+        # inside a function, or for a function defined inside a method (qualified
+        # names containing "<locals>")
 
-        if "." not in method.__qualname__:
+        qualname: str = method.__qualname__
+        if "." not in qualname:
             # this is a function, not a method
             return None
 
-        method_container: str
-        if method.__qualname__.endswith(f".{method.__name__}"):
-            method_container = method.__qualname__[: -len(method.__name__) - 1]
-        else:
-            method_container = method.__qualname__[: method.__qualname__.rfind(".")]
-
-        try:
-            return cast(
-                type[Any],
-                eval(
-                    method_container,
-                    importlib.import_module(method.__module__).__dict__,
-                ),
-            )
-        except NameError:
-            # we could not find the container of the given method in the method's global
-            # namespace - this is likely an inherited method where the parent class
-            # sits in a different module
-            log.debug(
-                f"failed to find container '{method.__module__}.{method_container}' "
-                f"of method '{method.__name__}'"
-            )
-            return None
+        container: object = sys.modules.get(method.__module__)
+        defining_class: type[Any] | None = None
+        for name in qualname.split(".")[:-1]:
+            container = getattr(container, name, None)
+            if not isinstance(container, type):
+                # we could not find the container of the given method in the method's
+                # module - this is likely a function defined inside another function
+                log.debug(
+                    f"failed to find the class of method "
+                    f"'{method.__module__}.{qualname}'"
+                )
+                return None
+            defining_class = container
+        return defining_class
 
     @staticmethod
     def _get_method_type(defining_class: type[Any], func: FunctionType) -> int:
@@ -1022,9 +1054,12 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
                 return
 
             defining_class = self._get_defining_class(obj)
-            assert (
-                defining_class is not None
-            ), f"function {obj.__qualname__} has a defining class"
+            if defining_class is None:
+                # the class cannot be looked up from the function's module, e.g., for
+                # a function defined inside another function, such as accessors of
+                # properties created by a decorator: there are no type variables of a
+                # class to bind
+                return
 
             if obj.__name__ in ["__init__", "__init_subclass__", "__new__"] or (
                 obj.__name__ == "__call__" and issubclass(defining_class, type)
@@ -1186,8 +1221,9 @@ class RenamePrivateArguments(AutodocBeforeProcessSignature, metaclass=SingletonA
 
 class UpdateForwardReferences(AutodocProcessSignature, metaclass=SingletonABCMeta):
     """
-    A Sphinx autodoc process signature that updates forward references in the
-    docstring of a class.
+    An *autodoc* signature processor that resolves forward references in the type
+    annotations of each class documented by autodoc, and of its members, so that
+    Sphinx can render and cross-reference the actual types.
     """
 
     @subsdoc(

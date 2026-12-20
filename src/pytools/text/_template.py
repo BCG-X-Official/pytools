@@ -34,7 +34,8 @@ class TextTemplate(HasExpressionRepr):
     A template for generating text by substituting format keys in a format string with
     actual values.
 
-    The format string must contain the required formatting keys, and no unexpected keys.
+    The format string must contain the required formatting keys, and no unexpected keys
+    unless additional keys are allowed.
 
     Method :meth:`format_with_attributes` formats the text by substituting the format
     keys with the given attributes passed as keyword arguments.
@@ -52,10 +53,10 @@ class TextTemplate(HasExpressionRepr):
     formatting_keys: set[str]
 
     #: If ``False``, an error is raised if the format string contains keys other than
-    # the required keys; if ``True``, additional keys are allowed.
+    #: the required keys; if ``True``, additional keys are allowed.
     allow_additional_keys: bool
 
-    #: If ``False```, the template is strict and an error is raised if not all
+    #: If ``False``, the template is strict and an error is raised if not all
     #: attributes have a corresponding key in the format string; if ``True``, attributes
     #: not present in the formatting keys will be ignored.
     ignore_unmatched_attributes: bool
@@ -80,12 +81,15 @@ class TextTemplate(HasExpressionRepr):
             error is raised if not all attributes have a corresponding key in the format
             string; if ``True``, attributes not present in the format string will be
             ignored (default: ``False``)
+        :raises TypeError: if the format string is not a string
+        :raises ValueError: if the format string is missing any of the required keys,
+            or contains unexpected keys
         """
         super().__init__()
         required_keys = as_set(
             required_keys,
             element_type=str,
-            arg_name="formatting_keys",
+            arg_name="required_keys",
         )
         self.formatting_keys = _validate_format_string(
             format_string,
@@ -99,11 +103,13 @@ class TextTemplate(HasExpressionRepr):
 
     def format_with_attributes(self, **attributes: Any) -> str:
         """
-        Formats the text using the format string and the given attributes passed as
+        Format the text using the format string and the given attributes passed as
         keyword arguments.
 
         :param attributes: the keyword arguments to use for formatting
         :return: the formatted text
+        :raises ValueError: if no attribute is provided for a formatting key, or, if
+            the template is strict, if an attribute does not match any formatting key
         """
 
         if not self.ignore_unmatched_attributes:

@@ -49,6 +49,7 @@ class TextStyle(DrawingStyle, metaclass=ABCMeta):
         :param out: the output stream this style instance writes to
             (defaults to :obj:`sys.stdout`)
         :param width: the maximum width available to render the text, defaults to 80
+        :raises ValueError: if arg width is not a positive integer
         """
 
         super().__init__()

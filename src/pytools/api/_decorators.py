@@ -6,7 +6,7 @@ import logging
 import re
 import textwrap
 from collections.abc import Callable
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from pytools.api._alltracker import AllTracker
 
@@ -45,30 +45,34 @@ def inheritdoc(*, match: str) -> Callable[[T_Type], T_Type]:
 
       class A:
           def my_function(self) -> None:
-          \"""Some documentation\"""
-          # …
+              \"""Some documentation\"""
+              # …
 
-      @inheritdoc(match=\"""[see superclass]\""")
+      @inheritdoc(match="[see superclass]")
       class B(A):
           def my_function(self) -> None:
-          \"""[see superclass]\"""
-          # …
+              \"""[see superclass]\"""
+              # …
 
           def my_other_function(self) -> None:
-          \"""This docstring will not be replaced\"""
-          # …
+              \"""This docstring will not be replaced\"""
+              # …
 
     In this example, the docstring of ``my_function`` will be replaced with the
     docstring of the overridden function of the same name, or with ``None`` if no
     overridden function exists, or if that function has no docstring.
+    If the docstring of the class itself matches, it is replaced with the docstring of
+    the first class in its method resolution order (other than the class itself).
+    Logs a warning if no docstring matches.
 
     :param match: the exact text a docstring has to match in order to be replaced
         by the parent's docstring
     :return: the parameterized decorator
+    :raises TypeError: if the decorated object is not a class
     """
 
     def _inheritdoc_inner(_cls: T_Type) -> T_Type:
-        if not type(_cls):
+        if not isinstance(_cls, type):
             raise TypeError(
                 f"@{inheritdoc.__name__} can only decorate classes, "
                 f"not a {type(_cls).__name__}"
@@ -106,16 +110,20 @@ def subsdoc(
     Matches the given pattern in the docstring, and substitutes it with the given
     replacement string (analogous to :func:`re.sub`).
 
-    Prior to matching, the docstring is *de-dented*, i.e. the indentation of the
-    first line is removed from all lines. This ensures that docstrings that are
+    Prior to matching, the docstring is *de-dented*, i.e. any whitespace that all
+    lines have in common at their start is removed (see :func:`textwrap.dedent`).
+    This ensures that docstrings that are
     indented to align with the opening triple quotes are matched correctly, regardless
     of the indentation level.
 
     :param pattern: a regular expression for the pattern to match
     :param replacement: the replacement for substrings matching the pattern
     :param using: get the docstring from the given object as the basis for the
-        substitution
+        substitution (default: use the docstring of the decorated object)
     :return: the parameterized decorator
+    :raises ValueError: if arg ``pattern`` or arg ``replacement`` is not a string, if
+        the docstring to substitute is not a string, or if the pattern does not match
+        the docstring
     """
 
     def _decorate(_obj: T) -> T:
@@ -146,15 +154,21 @@ def appenddoc(
     *, to: Callable[..., Any], prepend: bool = False
 ) -> Callable[[T_Method], T_Method]:
     """
-    A decorator that appends the docstring of the decorated method to the docstring of
-    another method.
+    A decorator that combines the docstring of the decorated method with the docstring
+    of another method: the decorated method's docstring is replaced by the other
+    method's docstring, followed by the decorated method's original docstring.
+    The other method remains unchanged.
 
     Useful especially if an ``__init__`` method is defined in a base class, and the
     docstring of the derived class's ``__init__`` method defines additional parameters.
 
-    :param to: the other method to append the docstring to
-    :param prepend: if True, prepend the docstring of the decorated method to the
-        docstring of the other method, otherwise append it
+    If the other method has no docstring, logs a warning and leaves the docstring of
+    the decorated method unchanged.
+
+    :param to: the other method, whose docstring to combine with the docstring of the
+        decorated method
+    :param prepend: if ``True``, put the original docstring of the decorated method
+        before the docstring of the other method, instead of after it
     :return: the actual decorating function
     """
 
@@ -202,10 +216,12 @@ def _get_docstring(obj: Any) -> str:
 
     docstring: str
 
+    # cast the docstrings, which are of type Any, to keep the declared type of the
+    # variable
     try:
-        docstring = obj.__func__.__doc__
+        docstring = cast(str, obj.__func__.__doc__)
     except AttributeError:
-        docstring = obj.__doc__
+        docstring = cast(str, obj.__doc__)
 
     return docstring
 

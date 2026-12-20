@@ -11,6 +11,51 @@ Release Notes
 *pytools* 3.0 adds support for language features introduced up to and including
 Python 3.10, and drops support for Python versions.
 
+*pytools* 3.0.4
+~~~~~~~~~~~~~~~
+
+- BUILD: the conda package now declares its dependency on :mod:`typing_extensions`
+- BUILD: the shared Sphinx configuration now links to the documentation of the latest
+  Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to standard
+  library objects added since Python |nbsp| 3.7 resolve
+- FIX: the Sphinx extension no longer logs an error when it documents a function that
+  is defined inside another function, such as an accessor of a property that
+  :mod:`matplotlib` creates with a decorator; it previously tried to evaluate the
+  function's qualified name, including ``<locals>``, as a Python expression
+- FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
+  matrix contains infinite values, including in float32 data; they are now drawn with
+  the colors at the ends of the color range
+- FIX: :class:`.MatplotColorScheme` accepts a colormap name again with :mod:`matplotlib`
+  |nbsp| 3.9 or later, which removed ``matplotlib.cm.get_cmap``; the name is now looked
+  up in :data:`matplotlib.colormaps`
+- FIX: raising an object to the power of an expression, e.g., ``2 ** Id.x``, now
+  creates a power operation instead of raising a :class:`ValueError`
+- FIX: :attr:`.UnaryOperation.operands_` now contains only the operand, no longer an
+  empty prefix expression in front of it
+- FIX: the representation of a :class:`.Matrix` as an expression now includes its
+  value and weight labels under their correct names, and comparing a matrix with an
+  object of another type now returns ``False`` instead of raising a :class:`TypeError`
+- FIX: :meth:`.Matrix.resize` now raises a :class:`ValueError` for a target size or
+  ratio of zero, instead of ignoring it and keeping the current size
+- FIX: :func:`.public_module_prefix` now accepts module names whose first component
+  has a single character
+- FIX: :func:`.inheritdoc` now raises a :class:`TypeError` if it decorates an object
+  that is not a class, as documented
+- FIX: :class:`.DendrogramMatplotStyle` now uses the weight label as the label of the
+  color bar
+- FIX: error messages of :class:`.ColorScheme`, :class:`.LinkageTree`,
+  :class:`.Category`, :class:`.CharacterMatrix`, :class:`.TextTemplate`,
+  :class:`.BinaryOperation`, :class:`.Attr` and :func:`.issubclass_generic` now name
+  the arguments and types they refer to correctly
+- DOC: corrected the API documentation throughout where it did not match the actual
+  behaviour, fixed cross-references that did not resolve, documented the exceptions
+  that public functions and methods raise, and documented public attributes that had
+  no description; :class:`.ColorScheme` no longer lists ``foreground`` and
+  ``background`` among the additional colors it accepts
+- BUILD: new unit tests build the docstrings of all public modules with Sphinx in
+  nitpicky mode, so that every cross-reference must resolve, and check that all
+  exceptions raised explicitly by public functions and methods are documented
+
 *pytools* 3.0.3
 ~~~~~~~~~~~~~~~
 

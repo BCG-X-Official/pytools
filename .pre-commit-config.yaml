@@ -1,3 +1,8 @@
+# scikit-learn (a dependency of the mypy hooks of Facet projects) has no wheels for the
+# newest Python; use the same version in all Facet projects
+default_language_version:
+  python: python3.14
+
 repos:
   - repo: https://github.com/asottile/pyupgrade
     rev: v3.22.0
@@ -6,18 +11,18 @@ repos:
         args: [--py310-plus]
 
   - repo: https://github.com/PyCQA/isort
-    rev: 10.0.0b1
+    rev: 10.0.0b3
     hooks:
       - id: isort
 
   - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 26.10.1
+    rev: 26.12.0
     hooks:
       - id: black
         language: python
 
   - repo: https://github.com/pycqa/flake8
-    rev: 7.4.1
+    rev: 7.5.0
     hooks:
       - id: flake8
         name: flake8
@@ -38,7 +43,7 @@ repos:
         exclude: condabuild/meta.yaml
 
   - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.0
+    rev: v2.5.0
     hooks:
       - id: mypy
         entry: mypy src/ test/ sphinx/

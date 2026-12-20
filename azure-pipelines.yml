@@ -80,10 +80,10 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.12'
-            displayName: 'use Python 3.12'
+              versionSpec: '3.14'
+            displayName: 'use Python 3.14'
           - script: |
-              python -m pip install isort~=10.0.0b1
+              python -m pip install isort~=10.0.0b3
               python -m isort --check --diff .
             displayName: 'Run isort'
       - job:
@@ -91,10 +91,10 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.12'
-            displayName: 'use Python 3.12'
+              versionSpec: '3.14'
+            displayName: 'use Python 3.14'
           - script: |
-              python -m pip install black~=26.10.1
+              python -m pip install black~=26.12.0
               python -m black --check .
             displayName: 'Run black'
       - job:
@@ -102,10 +102,10 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.12'
-            displayName: 'use Python 3.12'
+              versionSpec: '3.14'
+            displayName: 'use Python 3.14'
           - script: |
-              python -m pip install flake8~=7.4 flake8-comprehensions~=3.16
+              python -m pip install flake8~=7.5 flake8-comprehensions~=3.16
               python -m flake8 --config tox.ini -v .
             displayName: 'Run flake8'
       - job:
@@ -113,8 +113,8 @@ stages:
         steps:
           - task: UsePythonVersion@0
             inputs:
-              versionSpec: '3.10'
-            displayName: 'use Python 3.10'
+              versionSpec: '3.14'
+            displayName: 'use Python 3.14'
           - script: |
               # package dependencies for mypy
               dependencies=(
@@ -122,8 +122,9 @@ stages:
                 packaging
                 pytest
               )
-              python -m pip install "mypy~=2.4" "${dependencies[@]}"
-              python -m mypy src --config-file pyproject.toml
+              python -m pip install "mypy~=2.5" "${dependencies[@]}"
+              # same scope and settings as the mypy pre-commit hook
+              python -m mypy src/ test/ sphinx/ --config-file pyproject.toml
             displayName: 'Run mypy'
 
   # detect whether the build config (pyproject.toml) was changed -> then we must run a build test
@@ -290,7 +291,7 @@ stages:
 
           - script: |
               python -m pip install "toml~=0.10"
-              python -m pip install "flit~=3.7"
+              python -m pip install "flit~=3.7" "flit_core>=2,<4"
               flit --version
               python -m pip install "tox~=3.25"
               tox --version
@@ -389,7 +390,7 @@ stages:
 
           - script: |
               python -m pip install "toml~=0.10"
-              python -m pip install "flit~=3.7"
+              python -m pip install "flit~=3.7" "flit_core>=2,<4"
               flit --version
               python -m pip install "tox~=3.25"
               tox --version
@@ -423,40 +424,10 @@ stages:
               artifactName: $(BUILD_SYSTEM)_$(PKG_DEPENDENCIES)
               publishLocation: Container
 
-  # apply veracode static code analysis during nightly build
-  - stage: veracode_check
-    displayName: 'Veracode check'
-
-    jobs:
-      - job:
-        displayName: 'Veracode check'
-        condition: eq(variables['Build.Reason'], 'Schedule')
-
-        steps:
-          - task: Bash@3
-            inputs:
-              targetType: 'inline'
-              script: |
-                set -eux
-                eval "$(conda shell.bash hook)"
-                cd $(System.DefaultWorkingDirectory)
-                mkdir static_scan
-                git archive --format=zip --output static_scan/archive.zip HEAD
-
-          - task: Veracode@3
-            inputs:
-              ConnectionDetailsSelection: 'Endpoint'
-              AnalysisService: 'veracode'
-              veracodeAppProfile: 'FACET'
-              version: '$(Build.BuildID)'
-              filepath: '$(System.DefaultWorkingDirectory)/static_scan'
-              sandboxName: '$(project_name)'
-              createSandBox: false
-              createProfile: false
-              failTheBuildIfVeracodeScanDidNotInitiate: false
-              scanStatusCheckInterval: '60'
-              importResults: false
-              failBuildOnPolicyFail: false
+  # The Veracode static code analysis that used to run here during the nightly build
+  # is disabled, as the Veracode credentials no longer work. We use GitHub CodeQL for
+  # security scans instead (code scanning default setup in the repository settings),
+  # which scans pull requests and pushes, and runs weekly.
 
   - stage: check_release
     displayName: 'Check Release Version'
@@ -623,7 +594,9 @@ stages:
           - script: |
               set -eux
               cd $(System.DefaultWorkingDirectory)/$(project_root)
-              pip install flit
+              # flit_core 4 does not support the [tool.flit.metadata] table in
+              # pyproject.toml; use the same flit_core versions as in [build-system]
+              pip install "flit~=3.7" "flit_core>=2,<4"
               flit install -s
               flit publish
               # set +x to prevent Azure from randomly appending a \' of the ## statement

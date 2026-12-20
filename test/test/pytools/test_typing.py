@@ -11,7 +11,12 @@ from typing import Any, Generic, TypeVar
 import pytest
 from typing_extensions import Never
 
-from pytools.typing import get_generic_instance, issubclass_generic
+from pytools.typing import (
+    get_generic_instance,
+    get_type_arguments,
+    isinstance_generic,
+    issubclass_generic,
+)
 
 Iterable_typing = getattr(typing, "Iterable")
 Iterator_typing = getattr(typing, "Iterator")
@@ -119,7 +124,7 @@ def test_issubclass_generic() -> None:
     with pytest.raises(
         TypeError,
         match=(
-            r"^isinstance_generic\(\) arg 2 must be a type, type-like, or tuple of "
+            r"^issubclass_generic\(\) arg 2 must be a type, type-like, or tuple of "
             r"types or type-likes, but got 3$"
         ),
     ):
@@ -128,7 +133,7 @@ def test_issubclass_generic() -> None:
     with pytest.raises(
         TypeError,
         match=(
-            r"^isinstance_generic\(\) arg 2 must be a type, type-like, or tuple of "
+            r"^issubclass_generic\(\) arg 2 must be a type, type-like, or tuple of "
             r"types or type-likes, but got \(3, <class 'int'>\)$"
         ),
     ):
@@ -137,7 +142,7 @@ def test_issubclass_generic() -> None:
     with pytest.raises(
         TypeError,
         match=(
-            r"^isinstance_generic\(\) arg 1 must be a type or type-like, but got 3$"
+            r"^issubclass_generic\(\) arg 1 must be a type or type-like, but got 3$"
         ),
     ):
         issubclass_generic(3, int)
@@ -152,3 +157,32 @@ def test_get_generic_instance() -> None:
     ]
     assert get_generic_instance(Iterator_typing[int], Iterable) == [Iterable[int]]
     assert get_generic_instance(Iterator[int], Iterable_typing) == [Iterable[int]]
+
+
+class _MyClass(Generic[T]):
+    def __init__(self, value: T) -> None:
+        self.value = value
+
+
+class _MySubclass(_MyClass[int]):
+    def __init__(self, value: int) -> None:
+        super().__init__(value)
+
+
+def test_docstring_examples() -> None:
+    # the examples given in the docstrings of get_generic_instance and
+    # get_type_arguments
+
+    assert get_generic_instance(_MyClass[float], _MyClass) == [_MyClass[float]]
+    assert get_generic_instance(_MySubclass, _MyClass) == [_MyClass[int]]
+
+    assert get_type_arguments(_MySubclass(1), _MyClass) == [(int,)]
+    assert get_type_arguments(_MyClass[float](3.0), _MyClass) == [(float,)]
+    assert get_type_arguments(_MyClass(3.0), _MyClass) == [(Any,)]
+
+    # isinstance_generic reports errors in arg 2 as raised by issubclass_generic
+    with pytest.raises(
+        TypeError,
+        match=r"^issubclass_generic\(\) arg 2 must be a type, type-like, or tuple of ",
+    ):
+        isinstance_generic(1, 3)  # type: ignore[arg-type]

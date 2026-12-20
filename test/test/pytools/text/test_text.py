@@ -1,6 +1,8 @@
 import logging
 
-from pytools.text import camel_case_to_snake_case
+import pytest
+
+from pytools.text import CharacterMatrix, camel_case_to_snake_case, format_table
 
 log = logging.getLogger(__name__)
 
@@ -23,3 +25,18 @@ def test_string_conversion() -> None:
 
     for camel, snake in camel_snake_conversions:
         assert camel_case_to_snake_case(camel) == snake
+
+
+def test_character_matrix_invalid_size() -> None:
+    with pytest.raises(ValueError, match="arg n_columns must be positive"):
+        CharacterMatrix(n_rows=1, n_columns=0)
+    with pytest.raises(ValueError, match="arg n_rows must be positive"):
+        CharacterMatrix(n_rows=0, n_columns=1)
+
+
+def test_format_table_alignment() -> None:
+    assert format_table(headings=["a", "bbb"], data=[[1, 2]], alignment=["<", "^"]) == (
+        "a  bbb\n=  ===\n1   2 \n"
+    )
+    with pytest.raises(ValueError, match="alignment options"):
+        format_table(headings=["a"], data=[[1]], alignment=["="])

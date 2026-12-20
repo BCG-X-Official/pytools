@@ -51,7 +51,9 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
 
         :param title: the title of the matrix
         :param name_labels: the labels for the row and column axes
-        :param weight_label: the label for the `weight` axis
+        :param weight_label: the label for the matrix values, e.g., for the color
+            bar (:class:`.MatrixDrawer` passes the matrix's
+            :attr:`~.Matrix.value_label`)
         :param kwargs: additional drawer-specific arguments
         """
 
@@ -90,7 +92,9 @@ class MatrixStyle(DrawingStyle, metaclass=ABCMeta):
         Finalize the matrix plot.
 
         :param name_labels: the labels for the row and column axes
-        :param weight_label: the label for the `weight` axis
+        :param weight_label: the label for the matrix values, e.g., for the color
+            bar (:class:`.MatrixDrawer` passes the matrix's
+            :attr:`~.Matrix.value_label`)
         :param kwargs: additional drawer-specific arguments
         """
 

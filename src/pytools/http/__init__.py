@@ -1,5 +1,5 @@
 """
-Simple HTTP client and server tools.
+Simple HTTP client tools.
 """
 
 from ._http import *
