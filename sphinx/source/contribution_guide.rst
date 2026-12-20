@@ -499,6 +499,10 @@ the code that runs next to the PyPI token; Dependabot proposes updates of the pi
     ``dist`` artifact, and the coverage and test reports.
 
 ``docs``
+    Installs `pandoc <https://pandoc.org>`__ with the ``pandoc/actions/setup``
+    action, at a pinned release, since neither the runner image nor the PyPI packages
+    provide it: ``nbsphinx`` needs it to convert the Markdown cells of the Jupyter
+    notebooks in the documentation of *sklearndf* and *facet*.
     Builds the documentation (``sphinx/make.py html``) and uploads it as the
     ``docs-html`` artifact. It then merges it with the previous versions from the
     ``github-pages`` branch (``sphinx/make.py prepare_docs_deployment``), as a dry run

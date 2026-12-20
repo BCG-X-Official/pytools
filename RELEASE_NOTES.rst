@@ -45,6 +45,10 @@ now Python |nbsp| 3.12.
 - BUILD: move the CI/CD from Azure Pipelines to GitHub Actions, as a reusable workflow
   that *sklearndf* and *facet* can share, specified in the contribution guide; it also
   publishes releases (to PyPI, as GitHub releases and to GitHub Pages)
+- BUILD: the ``docs`` job of the reusable CI workflow installs a pinned release of
+  pandoc, which ``nbsphinx`` needs to convert the Markdown cells of the notebooks in
+  the documentation of *sklearndf* and *facet*; the PyPI packages and the GitHub
+  runner image do not provide it
 - BUILD: the documentation of the current release can be re-deployed to GitHub Pages
   by a manual run of the CI workflow with the option ``redeploy-docs``, after fixes
   that leave the package unchanged (e.g., to the documentation pages or the shared
