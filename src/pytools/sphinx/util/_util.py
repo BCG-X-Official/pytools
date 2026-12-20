@@ -345,15 +345,17 @@ class CollapseModulePaths(metaclass=ABCMeta):
 
     # matches a full name of an object, including the preceding module path with at
     # least one private submodule (starting with a "_") directly preceding the item
-    # name, and optionally followed by the names of members of the item, e.g., the
-    # method in "pytools.viz._viz.DrawingStyle.finalize_drawing"
+    # name, and optionally followed by the names of public members of the item, e.g.,
+    # the method in "pytools.viz._viz.DrawingStyle.finalize_drawing"; as the member
+    # names must not be private, the private module path is the last one in the
+    # name, e.g., "._z" in "a._x.y._z.Item"
     __RE_PRIVATE_MODULE_AND_ITEM = re.compile(
         r"\b(?# we start with a word break so we match full words)"
         r"(?# public module path)(\w+(?:\.\w+)*?)"
         r"(?# private module path)((?:\._\w+)+)"
         r"\."
         r"(?# item name)(\w+)"
-        r"(?# member names)((?:\.\w+)*)(?![.\w])"
+        r"(?# public member names)((?:\.(?!_)\w+)*)(?![.\w])"
     )
 
     def __init__(
@@ -513,13 +515,11 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
         # Get the full name of the attribute with the given full name in the class that
         # defines it, if that class is defined outside the package of the attribute's
         # documentation; else None.
-        mod_obj_attr = name.rsplit(".", 2)
-        # a name of the form module.object.attribute has three parts
-        if len(mod_obj_attr) != 3:  # noqa: PLR2004
-            log.debug("could not determine module for %s", name)
+        owner_name, _, attribute = name.rpartition(".")
+        owner = _resolve_qualified_name(owner_name)
+        if owner is None:
+            log.debug("could not determine the class of %s", name)
             return None
-        mod_name, obj_name, attribute = mod_obj_attr
-        owner = getattr(importlib.import_module(mod_name), obj_name, None)
         defining_class = next(
             (cls for cls in getattr(owner, "__mro__", ()) if attribute in cls.__dict__),
             None,
@@ -676,6 +676,85 @@ def _class_tag(
     if is_class:
         return f":class:`{name}`"
     return f":obj:`{name}`"
+
+
+def _resolve_qualified_name(name: str) -> object | None:
+    # Get the object with the given fully qualified name, e.g., "a.b.Outer.Inner":
+    # import the longest prefix of the name that is a module, then look up the
+    # remaining names as attributes; None if the object cannot be found.
+    parts = name.split(".")
+    for n_module_parts in range(len(parts), 0, -1):
+        try:
+            obj: object = importlib.import_module(".".join(parts[:n_module_parts]))
+        except ImportError:
+            continue
+        for attribute in parts[n_module_parts:]:
+            obj = getattr(obj, attribute, None)
+            if obj is None:
+                return None
+        return obj
+    return None
+
+
+def _is_deliberately_excluded(
+    name: str, obj: object, *, parent: type, options: object
+) -> bool:
+    # Check whether autodoc excludes the given member of the given class for a reason
+    # other than its missing docstring, mirroring the checks of autodoc
+    # (sphinx.ext.autodoc._dynamic._member_finder._should_keep_member): the member is
+    # mocked, listed in option exclude-members, or inherited from a class whose name
+    # is listed in option inherited-members, or from one of its base classes.
+    try:
+        # public module of ismock, which re-imports it from a private module without
+        # declaring it in __all__
+        from sphinx.ext.autodoc.mock import ismock  # type: ignore[attr-defined]  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        pass
+    else:
+        if ismock(obj):
+            return True
+
+    exclude_members = _get_autodoc_option(options, "exclude_members")
+    if exclude_members and name in exclude_members:
+        return True
+
+    inherited_members = _get_autodoc_option(options, "inherited_members")
+    return bool(inherited_members) and _is_filtered_inherited_member(
+        name, parent=parent, inherited_members=inherited_members
+    )
+
+
+def _get_autodoc_option(options: object, name: str) -> Any:  # noqa: ANN401
+    # get an autodoc option from the options object of an autodoc event, which is a
+    # mapping in older versions of Sphinx, with hyphens in the option names
+    if isinstance(options, collections.abc.Mapping):
+        return options.get(name.replace("_", "-"), options.get(name))
+    return getattr(options, name, None)
+
+
+def _is_filtered_inherited_member(
+    name: str, *, parent: type, inherited_members: Iterable[str]
+) -> bool:
+    # Check whether option inherited-members excludes the member with the given name
+    # of the given class, because the member is defined in a base class at or beyond
+    # one of the named classes (the logic of
+    # sphinx.ext.autodoc._dynamic._member_finder._is_filtered_inherited_member)
+    inherited_names = set(inherited_members)
+    seen: set[type] = set()
+    for cls in parent.__mro__:
+        if name in cls.__dict__:
+            seen.add(cls)
+        if (
+            cls.__name__ in inherited_names
+            and cls is not parent
+            and any(issubclass(child, cls) for child in seen)
+        ):
+            return True
+        if name in cls.__dict__:
+            return False
+        if name in getattr(cls, "__annotations__", {}):
+            return False
+    return False
 
 
 def _root_package(module_name: str) -> str:
@@ -1430,6 +1509,10 @@ class IncludeUndocumented3rdPartyMembers(AutodocSkipMember, metaclass=SingletonA
             (cls for cls in current_class.__mro__ if name in cls.__dict__), None
         )
         if defining_class is None or _has_own_docstring(defining_class.__dict__[name]):
+            return None
+
+        if _is_deliberately_excluded(name, obj, parent=current_class, options=options):
+            # autodoc skips the member for another reason than its missing docstring
             return None
 
         if _root_package(defining_class.__module__) == _root_package(

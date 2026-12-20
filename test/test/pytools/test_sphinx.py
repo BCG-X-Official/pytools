@@ -14,6 +14,7 @@ from collections.abc import Iterable
 from types import FunctionType, MethodType, ModuleType
 from typing import Any, ForwardRef, Protocol, TypeVar, cast
 
+import matplotlib.text
 import numpy.typing as npt
 import pytest
 import typing_inspect
@@ -1546,6 +1547,13 @@ def test_collapse_private_module_paths_of_members() -> None:
     assert collapse.collapse_module_paths(
         ":class:`pytools.expression._expression.Expression`"
     ) == (":class:`pytools.expression.Expression`")
+    # members of classes in private modules nested in public packages
+    assert collapse.collapse_module_paths(
+        ":meth:`pytools.viz.dendrogram.base._style.DendrogramStyle.draw_link_leg`"
+    ) == (":meth:`pytools.viz.dendrogram.base.DendrogramStyle.draw_link_leg`")
+    # a public module between private modules: the last private module is collapsed,
+    # as before member references were supported
+    assert collapse.collapse_module_paths("pytools._x.y._z.Foo") == "pytools._x.y.Foo"
     # a name that is not defined in the private module may refer to a submodule,
     # so it is left unchanged if it is followed by member names
     assert (
@@ -1672,3 +1680,107 @@ def test_include_undocumented_3rd_party_members() -> None:
     # the callback requires TrackCurrentClass to be connected to the same app
     with pytest.raises(RuntimeError, match=r"^connect TrackCurrentClass"):
         include.connect(app=sphinx)
+
+
+class _Outer:
+    class Inner(matplotlib.text.Text):
+        @property
+        def own_property(self) -> int:
+            """An own property."""
+            return 0
+
+
+def test_replace_3rd_party_doc_nested_class() -> None:
+    """
+    Test that members of nested classes are resolved, and unresolvable names ignored.
+    """
+    replace = Replace3rdPartyDoc()
+
+    def _replaced(what: str, name: str, obj: object) -> list[str]:
+        lines = ["original docstring"]
+        replace.process(
+            app=type("Sphinx", (object,), {})(),
+            what=what,
+            name=name,
+            obj=obj,
+            options={},
+            lines=lines,
+        )
+        return lines
+
+    inner = f"{__name__}._Outer.Inner"
+    # an attribute inherited from a 3rd party class by a nested class
+    assert _replaced("attribute", f"{inner}.zorder", 3) == [
+        "See :attr:`matplotlib.text.Text.zorder`"
+    ]
+    # a property of a nested class, defined in the documented package
+    assert _replaced(
+        "property",
+        f"{inner}.own_property",
+        inspect.getattr_static(_Outer.Inner, "own_property"),
+    ) == ["original docstring"]
+    # names that cannot be resolved leave the docstring unchanged
+    assert _replaced("property", "no_such_package.module.Outer.Inner.prop", None) == [
+        "original docstring"
+    ]
+    assert _replaced("attribute", f"{inner}.NoSuchClass.attr", None) == [
+        "original docstring"
+    ]
+
+
+def test_include_undocumented_3rd_party_members_exclusions() -> None:
+    """
+    Test that members deliberately excluded from the documentation stay excluded.
+    """
+    from pytools.viz.util import FittedText  # noqa: PLC0415
+
+    autodoc_mock = pytest.importorskip("sphinx.ext.autodoc.mock")
+
+    sphinx = type("Sphinx", (object,), {})()
+    track_current_class = TrackCurrentClass()
+    include = IncludeUndocumented3rdPartyMembers()
+
+    def _decision(name: str, obj: object, options: object) -> bool | None:
+        return include.process(
+            app=sphinx, what="class", name=name, obj=obj, skip=True, options=options
+        )
+
+    class _Options:
+        # the options object of Sphinx 9, with attributes for the options
+        def __init__(
+            self,
+            exclude_members: set[str] | None = None,
+            inherited_members: set[str] | None = None,
+        ) -> None:
+            self.exclude_members = exclude_members
+            self.inherited_members = inherited_members
+
+    try:
+        track_current_class.current_class = FittedText
+        zorder = FittedText.zorder
+
+        # included without exclusions, also with option inherited-members given as
+        # a flag, which Sphinx represents as {"object"}
+        assert _decision("zorder", zorder, _Options()) is False
+        assert _decision("zorder", zorder, _Options(inherited_members={"object"})) is (
+            False
+        )
+
+        # excluded by option exclude-members, as an attribute or a mapping key
+        assert _decision("zorder", zorder, _Options(exclude_members={"zorder"})) is None
+        assert _decision("zorder", zorder, {"exclude-members": {"zorder"}}) is None
+
+        # excluded by option inherited-members naming the defining class
+        assert _decision("zorder", zorder, _Options(inherited_members={"Text"})) is (
+            None
+        )
+
+        # mocked members
+        with autodoc_mock.mock(["_mocked_package"]):
+            import _mocked_package  # type: ignore[import-not-found]  # noqa: PLC0415
+
+            mocked = _mocked_package.Mocked
+        assert autodoc_mock.ismock(mocked)
+        assert _decision("zorder", mocked, _Options()) is None
+    finally:
+        track_current_class.current_class = None
