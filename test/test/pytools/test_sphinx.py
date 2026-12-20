@@ -7,6 +7,7 @@ Tests for the Sphinx extensions that resolve and document type information.
 import collections.abc
 import inspect
 import logging
+import re
 import sys
 import typing
 from collections.abc import Iterable
@@ -688,6 +689,37 @@ def _class_name_with_generics(
             typing.Union[int, str, None],  # noqa: UP007
             ":class:`int` | :class:`str` | :obj:`None`",
         ),
+        # type arguments are enclosed in brackets, so unions nested in generics, and
+        # generics nested in unions, need no parentheses
+        (
+            Container[int | None, str],
+            f":obj:`~{_MODULE}.Container` [:class:`int` | :obj:`None`, :class:`str`]",
+        ),
+        (
+            Container[int, str] | None,
+            f":obj:`~{_MODULE}.Container` [:class:`int`, :class:`str`] | :obj:`None`",
+        ),
+        (
+            collections.abc.Callable[[int | str], int | None],
+            (
+                ":obj:`~collections.abc.Callable` "
+                "[[:class:`int` | :class:`str`], :class:`int` | :obj:`None`]"
+            ),
+        ),
+        # builtin generics are rendered without type arguments, including type[...]
+        (type[int | str], ":class:`type`"),
+        (type[int] | None, ":class:`type` | :obj:`None`"),
+        # forward references in unions
+        (
+            typing.Optional[ForwardRef("Container")],  # noqa: UP045
+            ":class:`.Container` | :obj:`None`",
+        ),
+        # a | inside a cross-reference is part of its target
+        (ForwardRef("A | B"), ":class:`.A | B`"),
+        (
+            typing.Literal["a|b"] | None,
+            ":obj:`~typing.Literal` [:class:`a|b`] | :obj:`None`",
+        ),
         (typing.Literal[1], ":obj:`~typing.Literal` [:class:`1`]"),
         # the parameter list of a callable is rendered as a list
         (
@@ -714,6 +746,29 @@ def test_class_name_with_generics(type_expression: object, expected: str) -> Non
     Test the rendering of types, type variables and forward references.
     """
     assert _class_name_with_generics(type_expression) == expected
+
+
+@pytest.mark.parametrize(
+    "type_expression",
+    [
+        int | str | None,
+        Container[int | None, str] | None,
+        collections.abc.Callable[[int | str], int | None],
+        typing.Literal["a|b", "c"] | None,
+        typing.Optional[ForwardRef("A | B")],  # noqa: UP045
+    ],
+)
+def test_class_name_with_generics_union_is_valid_rest(type_expression: object) -> None:
+    """
+    Test that the | of a rendered union cannot start a reST substitution reference.
+
+    In reST, ``|text|`` is a substitution reference. Outside interpreted text (the
+    cross-references), every ``|`` must therefore be followed and preceded by a space.
+    """
+    rendered = _class_name_with_generics(type_expression)
+    outside_roles = re.sub(r":\w+:`[^`]*`", "", rendered)
+    assert "|" in outside_roles
+    assert re.fullmatch(r"([^|]| \| )*", outside_roles), rendered
 
 
 def test_class_name_with_generics_collapsed_module() -> None:
