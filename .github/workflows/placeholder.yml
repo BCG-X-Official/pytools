@@ -1,0 +1,20 @@
+# Placeholder for CodeQL: the repository's CodeQL default setup scans GitHub Actions
+# workflows on every branch, and its "Analyze (actions)" job fails on a branch without
+# any workflow file. 3.0.x builds on Azure Pipelines (azure-pipelines.yml) and has no
+# other workflows, so this file gives the scan something to analyse.
+#
+# It never runs: it has no automatic trigger, and GitHub only offers manual runs of
+# workflows that also exist on the default branch (3.1.x). Do not carry it into 3.1.x
+# with a catch-up merge; delete it there while resolving the merge.
+
+name: Placeholder
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  noop:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "placeholder for CodeQL, see the comment at the top of this file"
