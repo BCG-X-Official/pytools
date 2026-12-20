@@ -292,7 +292,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
 
         values = self.values
 
-        if rows:
+        if rows is not None:
             values, weights_rows, names_rows = _resize_rows(
                 values=values,
                 weights=weights_rows,
@@ -301,7 +301,7 @@ class Matrix(HasExpressionRepr, Generic[T_Number]):
                 target_size=_validate_resize_arg(rows, n_rows_current, "row"),
             )
 
-        if columns:
+        if columns is not None:
             values_t, weights_columns, names_columns = _resize_rows(
                 values=values.T,
                 weights=weights_columns,
@@ -371,7 +371,7 @@ def _validate_resize_arg(
         raise TypeError(_message("must be an int or float"))
 
     if size_new <= 0:
-        raise ValueError(_message("must not be negative"))
+        raise ValueError(_message("must be positive"))
 
     return result
 

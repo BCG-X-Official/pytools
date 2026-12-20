@@ -35,6 +35,8 @@ Python 3.10, and drops support for Python versions.
 - FIX: the representation of a :class:`.Matrix` as an expression now includes its
   value and weight labels under their correct names, and comparing a matrix with an
   object of another type now returns ``False`` instead of raising a :class:`TypeError`
+- FIX: :meth:`.Matrix.resize` now raises a :class:`ValueError` for a target size or
+  ratio of zero, instead of ignoring it and keeping the current size
 - FIX: :func:`.public_module_prefix` now accepts module names whose first component
   has a single character
 - FIX: :func:`.inheritdoc` now raises a :class:`TypeError` if it decorates an object

@@ -207,8 +207,18 @@ def test_matrix_resize() -> None:
     ):
         m.resize((4, 6))
 
-    with pytest.raises(ValueError, match="row size must not be negative, but is -4"):
+    with pytest.raises(ValueError, match="row size must be positive, but is -4"):
         m.resize((-4, 5))
+
+    # zero sizes and ratios are invalid, rather than ignored
+    with pytest.raises(ValueError, match="row size must be positive, but is 0"):
+        m.resize(0)
+
+    with pytest.raises(ValueError, match="column size must be positive, but is 0"):
+        m.resize((None, 0))
+
+    with pytest.raises(ValueError, match=r"row size must be positive, but is 0\.0"):
+        m.resize((0.0, None))
 
     with pytest.raises(
         ValueError, match="column size must not be greater than 1.0, but is 1.5"
