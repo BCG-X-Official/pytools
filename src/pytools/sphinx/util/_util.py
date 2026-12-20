@@ -53,7 +53,7 @@ from pytools.sphinx import (
 from pytools.typing._introspection import _class_type_parameters
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Iterable, Mapping
+    from collections.abc import Callable, Collection, Generator, Iterable, Mapping
 
 try:
     # import sphinx classes if available ...
@@ -753,9 +753,26 @@ def _is_filtered_inherited_member(
             return True
         if name in cls.__dict__:
             return False
-        if name in getattr(cls, "__annotations__", {}):
+        if name in _annotated_names(cls):
             return False
     return False
+
+
+def _annotated_names(cls: type) -> Collection[str]:
+    # Get the names of the attributes annotated in the body of the given class,
+    # without evaluating the annotations: since Python 3.14 (PEP 649), accessing
+    # __annotations__ evaluates them, which raises a NameError for names that are only
+    # imported for type checking; this happens for third-party classes
+    if sys.version_info >= (3, 14):
+        # annotationlib only exists on Python 3.14 and later
+        import annotationlib  # noqa: PLC0415
+
+        return annotationlib.get_annotations(
+            cls, format=annotationlib.Format.FORWARDREF
+        ).keys()
+    # before Python 3.14, annotations are evaluated when the class is defined, and
+    # inspect.get_annotations only gets those of the class itself
+    return inspect.get_annotations(cls).keys()
 
 
 def _root_package(module_name: str) -> str:

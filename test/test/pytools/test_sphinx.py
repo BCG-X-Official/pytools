@@ -38,6 +38,7 @@ from pytools.sphinx.util._util import (
     _format_type_parameters,
     _generic_class_origin,
     _get_generic_bases,
+    _is_filtered_inherited_member,
     _substitute_generic_type_arguments,
 )
 from pytools.typing._introspection import _class_type_parameters
@@ -1738,3 +1739,37 @@ def test_include_undocumented_3rd_party_members_exclusions() -> None:
         assert _decision("zorder", mocked, _Options()) is None
     finally:
         track_current_class.current_class = None
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 14),
+    reason="unresolvable annotations are evaluated lazily only since Python 3.14",
+)
+def test_is_filtered_inherited_member_unresolvable_annotations() -> None:
+    """
+    Test that annotations of base classes are not evaluated when checking members.
+
+    Since Python 3.14, annotations are evaluated on access; third-party classes may
+    annotate attributes with names that are only imported for type checking.
+    """
+
+    class _Base:
+        annotated: _UndefinedName  # type: ignore[name-defined] # noqa: F821
+        value: _UndefinedName = 1  # type: ignore[name-defined] # noqa: F821
+
+    class _Child(_Base):
+        pass
+
+    # an attribute that is only annotated stops the search at the annotating class,
+    # so it is not filtered
+    assert not _is_filtered_inherited_member(
+        "annotated", parent=_Child, inherited_members={"object"}
+    )
+    # an attribute with a value is filtered if option inherited-members names the
+    # class that defines it, but not if it names a class further up
+    assert _is_filtered_inherited_member(
+        "value", parent=_Child, inherited_members={"_Base"}
+    )
+    assert not _is_filtered_inherited_member(
+        "value", parent=_Child, inherited_members={"object"}
+    )
