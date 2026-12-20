@@ -470,8 +470,9 @@ The release process has the following key steps:
   (not squashing).
   This will trigger the release pipeline on the ``release/<version>`` branch which will:
 
-  * Upload the conda and pip packages to anaconda.org and PyPI, using
-    ``anaconda upload`` and ``flit publish``, respectively
+  * Upload the conda package to anaconda.org using ``anaconda upload``, then build the
+    pip packages (wheel and sdist) once with ``flit build`` and upload them to PyPI
+    using ``twine upload``
   * Tag the release commit with version number as specified in
     ``src/pytools/__init__.py``
   * Create a release on GitHub for the new version, please check the `documentation
@@ -480,8 +481,16 @@ The release process has the following key steps:
   * Pre-fill the GitHub release title and description, including the changelog based on
     commits since the last release. Please note this can be manually edited to be more
     succinct afterwards
-  * Attach build artifacts (conda and pip packages) to GitHub release
+  * Attach the wheel and sdist uploaded to PyPI, and the conda package, to the GitHub
+    release; the release is created with ``gh release create``, which publishes it only
+    after the files are attached, as required for immutable releases
   * Publish the documentation to GitHub Pages
+
+  The release job reads its secrets from the Azure variable group
+  ``artifact_publication``: ``anaconda_token`` (an anaconda.org API token with write
+  access to ``bcgx`` and ``BCG_Gamma``), ``pypi_pytools_uploads`` (a PyPI API token) and
+  ``github_release_token`` (a fine-grained GitHub token with *Contents: read and write*
+  for this repository).
 
   Note that creating the ``release/<version>`` branch from the previous release tag
   also starts a pipeline run, which stops at the version check because the version
