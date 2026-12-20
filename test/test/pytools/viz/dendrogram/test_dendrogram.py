@@ -23,10 +23,10 @@ log = logging.getLogger(__name__)
 
 
 @pytest.fixture
-def linkage_matrix() -> npt.NDArray[np.int_]:
+def linkage_matrix() -> npt.NDArray[np.float64]:
     """Create a linkage matrix."""
     x = np.array([[i] for i in [2, 8, 0, 4, 1, 9, 9, 0]])
-    linkage: npt.NDArray[np.int_] = hc.linkage(x)
+    linkage: npt.NDArray[np.float64] = hc.linkage(x)
     return linkage
 
 

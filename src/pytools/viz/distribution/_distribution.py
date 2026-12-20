@@ -6,7 +6,7 @@ Core implementation of :mod:`pytools.viz.distribution`.
 
 import logging
 from collections.abc import Iterable, Sequence
-from typing import cast
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -51,7 +51,7 @@ class ECDFMatplotStyle(ECDFStyle, MatplotStyle):
 
         ax = self.ax
         colors = self.colors
-        matplotlib_kwargs = {"marker": ".", "linestyle": "none"}
+        matplotlib_kwargs: dict[str, Any] = {"marker": ".", "linestyle": "none"}
         ax.plot(
             ecdf.inliers.x,
             ecdf.inliers.y,

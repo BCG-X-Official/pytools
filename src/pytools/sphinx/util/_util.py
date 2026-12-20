@@ -83,9 +83,12 @@ except ImportError:
         def astext(self) -> str:  # type: ignore[empty-body]
             ...
 
-    Sphinx = type("Sphinx", (object,), {"__module__": "sphinx.application"})
-    Element = _Element
-    Text = _Text
+    # mypy sees the installed classes and rejects replacing them with the mocks
+    Sphinx = type(  # type: ignore[misc, assignment]
+        "Sphinx", (object,), {"__module__": "sphinx.application"}
+    )
+    Element = _Element  # type: ignore[misc, assignment]
+    Text = _Text  # type: ignore[misc, assignment]
 
 
 #
