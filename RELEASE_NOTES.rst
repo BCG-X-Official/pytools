@@ -144,6 +144,30 @@ now Python |nbsp| 3.12.
   3rd party packages unchanged if these cannot be resolved, e.g., because they refer
   to names that are only imported when type checking, instead of failing with a
   warning; errors in the documented packages are still reported
+- FIX: :class:`.ResolveTypeVariables` no longer silently drops the annotations of a
+  method of the documented packages if they cannot be resolved because the
+  type-checking import hook was not installed for its package; it now fails with a
+  :class:`TypeError` that explains how to install the hook. A method counts as
+  documented if it belongs to *pytools*, to a package the hook is installed for, or to
+  the package of the class being documented. If the hook is not installed at all,
+  e.g., by a Sphinx configuration of an earlier version, it leaves the annotations as
+  they are, as before, and logs a warning once per package that names the call to
+  :func:`!install_type_checking_hook` to add
+- BUILD: the type-checking import hook (``pytools._type_checking``) no longer changes
+  the process-wide :data:`typing.TYPE_CHECKING`: it compiles the modules of the hooked
+  packages from source with the test of every ``if TYPE_CHECKING:`` statement replaced
+  by ``True``, and leaves the loaders of all other modules untouched. Modules of hooked
+  packages that are loaded from source files keep a
+  :class:`~importlib.machinery.SourceFileLoader`; their modified code is not written
+  to the bytecode cache. Modules of hooked packages must follow a strict convention:
+  ``TYPE_CHECKING`` is imported with ``from typing import TYPE_CHECKING`` and only
+  used as the test of ``if TYPE_CHECKING:`` statements without ``elif`` branches. An
+  ``else:`` branch is allowed, and is not executed under the hook, as for a type
+  checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
+  import under another name, makes the import of the module fail with a
+  :class:`SyntaxError` that lists all violations of the module
+- BUILD: the Sphinx extensions no longer use :mod:`typing_inspect`, but
+  :func:`typing.get_origin` and the attributes of generic classes
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: the Sphinx extension no longer logs an error when it documents a function that
