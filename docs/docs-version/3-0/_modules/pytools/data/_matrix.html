@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/data/_matrix';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -387,6 +387,9 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">Matrix</span><span class="p">(</span><span class="n">HasExpressionRepr</span><span class="p">,</span> <span class="n">Generic</span><span class="p">[</span><span class="n">T_Number</span><span class="p">]):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A 2D matrix with optional names and weights for rows and columns.</span>
+
+<span class="sd">    Rows are the first axis (index 0) and columns the second axis (index 1) of the</span>
+<span class="sd">    values array; pairs of names, weights, or labels are given in the same order.</span>
 <span class="sd">    """</span>
 
     <span class="c1">#: the values of the matrix cells, as a 2d array</span>
@@ -420,12 +423,20 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        :param values: the values of the matrix cells, as a 2d array</span>
 <span class="sd">        :param names: the names of the rows and columns as a pair of iterables</span>
-<span class="sd">            (each of which may be ``None`` if not applicable)</span>
-<span class="sd">        :param weights: the weights of the rows and columns as a pair of iterables</span>
-<span class="sd">            (each of which may be ``None`` if not applicable)</span>
+<span class="sd">            (each of which may be ``None`` if not applicable); the number of names</span>
+<span class="sd">            must match the number of rows or columns, respectively</span>
+<span class="sd">        :param weights: the non-negative weights of the rows and columns as a pair of</span>
+<span class="sd">            iterables (each of which may be ``None`` if not applicable); the number of</span>
+<span class="sd">            weights must match the number of rows or columns, respectively</span>
 <span class="sd">        :param value_label: the label for the value axis</span>
 <span class="sd">        :param name_labels: the labels for the row and column axes as a pair of strings</span>
 <span class="sd">        :param weight_label: the label for the weight axis</span>
+<span class="sd">        :raises TypeError: if arg ``values`` is not a numpy array, if arg ``names``,</span>
+<span class="sd">            ``weights``, or ``name_labels`` is not a tuple, or if any of the labels is</span>
+<span class="sd">            not a string</span>
+<span class="sd">        :raises ValueError: if arg ``values`` is not a 2d array, if arg ``names``,</span>
+<span class="sd">            ``weights``, or ``name_labels`` is not a pair, if names or weights do not</span>
+<span class="sd">            match the shape of arg ``values``, or if any weight is negative</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
@@ -496,7 +507,7 @@
             <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">npt</span><span class="o">.</span><span class="n">NDArray</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">if</span> <span class="n">w</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">w</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">any</span><span class="p">():</span>
                     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                        <span class="sa">f</span><span class="s2">"arg weights[</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">] should be all positive, "</span>
+                        <span class="sa">f</span><span class="s2">"arg weights[</span><span class="si">{</span><span class="n">axis</span><span class="si">}</span><span class="s2">] must be non-negative, "</span>
                         <span class="s2">"but contains negative weights"</span>
                     <span class="p">)</span>
                 <span class="k">else</span><span class="p">:</span>
@@ -541,8 +552,12 @@
 <span class="sd">        :param frame: the data frame from which to create the matrix</span>
 <span class="sd">        :param weights: the weights of the rows and columns</span>
 <span class="sd">        :param name_labels: the labels for the row and column axes</span>
-<span class="sd">        :param value_label: the label for the weight axis</span>
-<span class="sd">        :return:</span>
+<span class="sd">        :param value_label: the label for the value axis</span>
+<span class="sd">        :return: a new matrix with the values of the data frame, using its index and</span>
+<span class="sd">            columns as the row and column names</span>
+<span class="sd">        :raises TypeError: if any of the labels is not a string</span>
+<span class="sd">        :raises ValueError: if the weights do not match the shape of the data frame,</span>
+<span class="sd">            or if any weight is negative</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
             <span class="n">frame</span><span class="o">.</span><span class="n">values</span><span class="p">,</span>
@@ -578,19 +593,28 @@
 
 <span class="sd">        Keeps the rows and columns with the greatest weight, and prioritizes the topmost</span>
 <span class="sd">        rows and leftmost columns in case multiple rows and columns have the same weight</span>
-<span class="sd">        and cannot all be included in the resulting, smaller matrix.</span>
+<span class="sd">        and cannot all be included in the resulting, smaller matrix. If no weights are</span>
+<span class="sd">        defined for an axis, keeps the topmost rows or leftmost columns.</span>
+<span class="sd">        The remaining rows and columns keep their original order.</span>
 
 <span class="sd">        A target size can be stated jointly or separately for rows and columns:</span>
 
 <span class="sd">        - as a positive integer, indicating absolute target size (row or column count),</span>
 <span class="sd">          not exceeding the original size</span>
-<span class="sd">        - as a float, indicating target size as a ratio of the current size</span>
-<span class="sd">          where :math:`0 &lt; \mathit{ratio} \le 1`</span>
+<span class="sd">        - as a float, indicating a target ratio</span>
+<span class="sd">          :math:`0 &lt; \mathit{ratio} \le 1` of the total weight: keeps the smallest</span>
+<span class="sd">          number of rows (or columns) with the greatest weights whose combined weight</span>
+<span class="sd">          is at least the given ratio of the total weight; this requires that weights</span>
+<span class="sd">          are defined for the axis</span>
 <span class="sd">        - as ``None``, preserving the original size</span>
 
 <span class="sd">        :param size: the row and column target size as a scalar, or individual row and</span>
 <span class="sd">            column target sizes as a tuple (passing ``None`` to keep the current size)</span>
-<span class="sd">        :return: a resized version of this matrix</span>
+<span class="sd">        :return: a resized version of this matrix; this matrix itself if the size is</span>
+<span class="sd">            ``None`` for both rows and columns</span>
+<span class="sd">        :raises ValueError: if arg ``size`` is not a number or a pair of numbers, if a</span>
+<span class="sd">            target size is greater than the current size, if a target ratio is greater</span>
+<span class="sd">            than 1.0, or if a target size or ratio is not positive</span>
 <span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">size</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">size</span> <span class="o">==</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
@@ -613,7 +637,7 @@
 
         <span class="n">values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span>
 
-        <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">rows</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">values</span><span class="p">,</span> <span class="n">weights_rows</span><span class="p">,</span> <span class="n">names_rows</span> <span class="o">=</span> <span class="n">_resize_rows</span><span class="p">(</span>
                 <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="p">,</span>
                 <span class="n">weights</span><span class="o">=</span><span class="n">weights_rows</span><span class="p">,</span>
@@ -622,7 +646,7 @@
                 <span class="n">target_size</span><span class="o">=</span><span class="n">_validate_resize_arg</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">n_rows_current</span><span class="p">,</span> <span class="s2">"row"</span><span class="p">),</span>
             <span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">columns</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">columns</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">values_t</span><span class="p">,</span> <span class="n">weights_columns</span><span class="p">,</span> <span class="n">names_columns</span> <span class="o">=</span> <span class="n">_resize_rows</span><span class="p">(</span>
                 <span class="n">values</span><span class="o">=</span><span class="n">values</span><span class="o">.</span><span class="n">T</span><span class="p">,</span>
                 <span class="n">weights</span><span class="o">=</span><span class="n">weights_columns</span><span class="p">,</span>
@@ -648,14 +672,15 @@
             <span class="n">values</span><span class="o">=</span><span class="n">Id</span><span class="p">(</span><span class="s2">"…"</span><span class="p">),</span>
             <span class="n">names</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">names</span><span class="p">,</span>
             <span class="n">weights</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">weights</span><span class="p">,</span>
+            <span class="n">value_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">value_label</span><span class="p">,</span>
             <span class="n">name_labels</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">name_labels</span><span class="p">,</span>
-            <span class="n">weight_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">value_label</span><span class="p">,</span>
+            <span class="n">weight_label</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">weight_label</span><span class="p">,</span>
         <span class="p">)</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__eq__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">Matrix</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">TypeError</span>
+            <span class="k">return</span> <span class="bp">NotImplemented</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">(</span>
                 <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">other</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
@@ -683,7 +708,7 @@
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">size_new</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">size_new</span> <span class="o">&gt;</span> <span class="n">size_current</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                <span class="n">_message</span><span class="p">(</span><span class="s2">"must not be greater than the current number of rows"</span><span class="p">)</span>
+                <span class="n">_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"must not be greater than the current number of </span><span class="si">{</span><span class="n">axis_name</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
             <span class="p">)</span>
         <span class="n">result</span> <span class="o">=</span> <span class="p">(</span><span class="n">size_new</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 
@@ -696,7 +721,7 @@
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="n">_message</span><span class="p">(</span><span class="s2">"must be an int or float"</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="n">size_new</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">_message</span><span class="p">(</span><span class="s2">"must not be negative"</span><span class="p">))</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="n">_message</span><span class="p">(</span><span class="s2">"must be positive"</span><span class="p">))</span>
 
     <span class="k">return</span> <span class="n">result</span>
 
@@ -810,8 +835,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -844,7 +869,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

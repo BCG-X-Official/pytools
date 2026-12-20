@@ -38,6 +38,9 @@ pytools.viz.dendrogram.DendrogramMatplotStyle
       ~DendrogramMatplotStyle.ax
       ~DendrogramMatplotStyle.colorbar
       ~DendrogramMatplotStyle.colors
+      ~DendrogramMatplotStyle.colormap_normalize
+      ~DendrogramMatplotStyle.colorbar_major_formatter
+      ~DendrogramMatplotStyle.colorbar_minor_formatter
       ~DendrogramMatplotStyle.padding
    
    

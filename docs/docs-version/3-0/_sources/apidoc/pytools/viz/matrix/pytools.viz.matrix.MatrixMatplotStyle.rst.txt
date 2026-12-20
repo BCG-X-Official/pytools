@@ -37,6 +37,9 @@ pytools.viz.matrix.MatrixMatplotStyle
       ~MatrixMatplotStyle.cell_formatter
       ~MatrixMatplotStyle.colorbar
       ~MatrixMatplotStyle.colors
+      ~MatrixMatplotStyle.colormap_normalize
+      ~MatrixMatplotStyle.colorbar_major_formatter
+      ~MatrixMatplotStyle.colorbar_minor_formatter
       ~MatrixMatplotStyle.nan_substitute
    
    

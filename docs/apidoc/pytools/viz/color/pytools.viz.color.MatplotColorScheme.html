@@ -26,23 +26,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'apidoc/pytools/viz/color/pytools.viz.color.MatplotColorScheme';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -53,7 +53,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -101,7 +101,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -208,7 +208,7 @@
   
 
   
-    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -222,7 +222,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -586,7 +586,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -620,23 +620,35 @@
 <dl class="py class">
 <dt class="sig sig-object py" id="pytools.viz.color.MatplotColorScheme">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pytools.viz.color.</span></span><span class="sig-name descname"><span class="pre">MatplotColorScheme</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">foreground</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">background</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">colormap</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">colors</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/pytools/viz/color/_color.html#MatplotColorScheme"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pytools.viz.color.MatplotColorScheme" title="Link to this definition">#</a></dt>
-<dd><p>A color scheme for use with <cite>matplotlib</cite>, based on <em>semantic</em> color designations
-and a default color bar, preventing code from referring to colors.</p>
-<p>For an overview of matplotlib’s named color maps, see
-<a class="reference external" href="https://matplotlib.org/tutorials/colors/colormaps.html">here</a>.</p>
+<dd><p>A color scheme for use with <cite>matplotlib</cite>, mapping <em>semantic</em> color designations
+to RGB colors and providing a default colormap for color gradients.</p>
+<p>For an overview of matplotlib’s named colormaps, see
+<a class="reference external" href="https://matplotlib.org/stable/users/explain/colors/colormaps.html">here</a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Bases<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="pytools.viz.color.ColorScheme.html#pytools.viz.color.ColorScheme" title="pytools.viz.color.ColorScheme"><code class="xref py py-class docutils literal notranslate"><span class="pre">ColorScheme</span></code></a></p>
 </dd>
 <dt class="field-even">Metaclasses<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3.7/library/abc.html#abc.ABCMeta" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABCMeta</span></code></a></p>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/library/abc.html#abc.ABCMeta" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABCMeta</span></code></a></p>
 </dd>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>foreground</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a></span>) – the p color</p></li>
+<li><p><strong>foreground</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a></span>) – the foreground color</p></li>
 <li><p><strong>background</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a></span>) – the background color</p></li>
-<li><p><strong>colormap</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Union" title="(in Python v3.7)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.colors.Colormap.html#matplotlib.colors.Colormap" title="(in Matplotlib v3.11.2)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Colormap</span></code></a>, <a class="reference external" href="https://docs.python.org/3.7/library/stdtypes.html#str" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the colormap for this style (see <a class="reference external" href="https://matplotlib.org/stable/gallery/color/colormap_reference.html">Colormap reference</a>)</p></li>
-<li><p><strong>colors</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a></span>) – additional colors as keyword arguments; one or more of <code class="docutils literal notranslate"><span class="pre">accent_1</span></code>, <code class="docutils literal notranslate"><span class="pre">accent_2</span></code>, <code class="docutils literal notranslate"><span class="pre">accent_3</span></code>, <code class="docutils literal notranslate"><span class="pre">background</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_1</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_2</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_3</span></code>, <code class="docutils literal notranslate"><span class="pre">foreground</span></code>, <code class="docutils literal notranslate"><span class="pre">status_critical</span></code>, <code class="docutils literal notranslate"><span class="pre">status_ok</span></code>, <code class="docutils literal notranslate"><span class="pre">status_warning</span></code></p></li>
+<li><p><strong>colormap</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.colors.Colormap.html#matplotlib.colors.Colormap" title="(in Matplotlib v3.11.2)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Colormap</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – the default colormap for this color scheme, either as a
+<a class="reference external" href="https://matplotlib.org/stable/api/_as_gen/matplotlib.colors.Colormap.html#matplotlib.colors.Colormap" title="(in Matplotlib v3.11.2)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Colormap</span></code></a> instance or as the name of a colormap
+registered in <a class="reference external" href="https://matplotlib.org/stable/api/matplotlib_configuration_api.html#matplotlib.colormaps" title="(in Matplotlib v3.11.2)"><code class="xref py py-data docutils literal notranslate"><span class="pre">matplotlib.colormaps</span></code></a> (see <a class="reference external" href="https://matplotlib.org/stable/gallery/color/colormap_reference.html">Colormap reference</a>)</p></li>
+<li><p><strong>colors</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a></span>) – additional colors as keyword arguments; one or more of <code class="docutils literal notranslate"><span class="pre">accent_1</span></code>, <code class="docutils literal notranslate"><span class="pre">accent_2</span></code>, <code class="docutils literal notranslate"><span class="pre">accent_3</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_1</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_2</span></code>, <code class="docutils literal notranslate"><span class="pre">fill_3</span></code>, <code class="docutils literal notranslate"><span class="pre">status_critical</span></code>, <code class="docutils literal notranslate"><span class="pre">status_ok</span></code>, <code class="docutils literal notranslate"><span class="pre">status_warning</span></code></p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – if a color is not a tuple</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if an unsupported color name is passed as a keyword
+argument</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – if arg colormap is a string that is not the name of a
+registered colormap</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if arg colormap is neither a colormap nor a string</p></li>
 </ul>
 </dd>
 </dl>
@@ -644,7 +656,7 @@ and a default color bar, preventing code from referring to colors.</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pytools.viz.color.MatplotColorScheme.contrast_color" title="pytools.viz.color.MatplotColorScheme.contrast_color"><code class="xref py py-obj docutils literal notranslate"><span class="pre">contrast_color</span></code></a></p></td>
-<td><p>Return the p color or background color of this color schema, depending on which maximises contrast with the given fill color.</p></td>
+<td><p>Return the foreground color or background color of this color scheme, depending on which maximises contrast with the given fill color.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pytools.viz.color.MatplotColorScheme.to_expression" title="pytools.viz.color.MatplotColorScheme.to_expression"><code class="xref py py-obj docutils literal notranslate"><span class="pre">to_expression</span></code></a></p></td>
 <td><p>Render this object as an expression.</p></td>
@@ -689,7 +701,7 @@ and a default color bar, preventing code from referring to colors.</p>
 <td><p>The tertiary fill color.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#pytools.viz.color.MatplotColorScheme.foreground" title="pytools.viz.color.MatplotColorScheme.foreground"><code class="xref py py-obj docutils literal notranslate"><span class="pre">foreground</span></code></a></p></td>
-<td><p>The p color.</p></td>
+<td><p>The foreground color.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#pytools.viz.color.MatplotColorScheme.status_critical" title="pytools.viz.color.MatplotColorScheme.status_critical"><code class="xref py py-obj docutils literal notranslate"><span class="pre">status_critical</span></code></a></p></td>
 <td><p>The traffic light color indicating &quot;critical&quot; status.</p></td>
@@ -707,19 +719,22 @@ and a default color bar, preventing code from referring to colors.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="pytools.viz.color.MatplotColorScheme.contrast_color">
 <span class="sig-name descname"><span class="pre">contrast_color</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fill_color</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pytools.viz.color.MatplotColorScheme.contrast_color" title="Link to this definition">#</a></dt>
-<dd><p>Return the p color or background color of this color schema,
+<dd><p>Return the foreground color or background color of this color scheme,
 depending on which maximises contrast with the given fill color.</p>
-<p>If the fill colour includes an alpha channel, this will be included unchanged
-with the resulting contrast colour.</p>
+<p>If the fill color includes an alpha channel, this will be included unchanged
+with the resulting contrast color.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>fill_color</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Union" title="(in Python v3.7)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a>, <a class="reference internal" href="pytools.viz.color.RgbaColor.html#pytools.viz.color.RgbaColor" title="pytools.viz.color._rgb.RgbaColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbaColor</span></code></a>]</span>) – RGB or RGBA encoded fill color to maximise contrast with</p>
+<dd class="field-odd"><p><strong>fill_color</strong> (<span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a>, <a class="reference internal" href="pytools.viz.color.RgbaColor.html#pytools.viz.color.RgbaColor" title="pytools.viz.color._rgb.RgbaColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbaColor</span></code></a>]</span>) – RGB or RGBA encoded fill color to maximise contrast with</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
-<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Union" title="(in Python v3.7)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a>, <a class="reference internal" href="pytools.viz.color.RgbaColor.html#pytools.viz.color.RgbaColor" title="pytools.viz.color._rgb.RgbaColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbaColor</span></code></a>]</span></p>
+<dd class="field-even"><p><span class="sphinx_autodoc_typehints-type"><code class="xref py py-data docutils literal notranslate"><span class="pre">Union</span></code>[<a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbColor</span></code></a>, <a class="reference internal" href="pytools.viz.color.RgbaColor.html#pytools.viz.color.RgbaColor" title="pytools.viz.color._rgb.RgbaColor"><code class="xref py py-class docutils literal notranslate"><span class="pre">RgbaColor</span></code></a>]</span></p>
 </dd>
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>the matching contrast color</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – if arg fill_color does not have 3 or 4 channels</p>
 </dd>
 </dl>
 </dd></dl>
@@ -760,7 +775,7 @@ with the resulting contrast colour.</p>
 <dt class="sig sig-object py" id="pytools.viz.color.MatplotColorScheme.accent_1">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">accent_1</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><span class="pre">RgbColor</span></a></span><a class="headerlink" href="#pytools.viz.color.MatplotColorScheme.accent_1" title="Link to this definition">#</a></dt>
 <dd><p>The primary accent color.</p>
-<p>Defaults to the p color if not defined explicitly.</p>
+<p>Defaults to the foreground color if not defined explicitly.</p>
 </dd></dl>
 
 <dl class="py property">
@@ -814,7 +829,7 @@ if not defined explicitly.</p>
 <dl class="py property">
 <dt class="sig sig-object py" id="pytools.viz.color.MatplotColorScheme.foreground">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">foreground</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="pytools.viz.color.RgbColor.html#pytools.viz.color.RgbColor" title="pytools.viz.color._rgb.RgbColor"><span class="pre">RgbColor</span></a></span><a class="headerlink" href="#pytools.viz.color.MatplotColorScheme.foreground" title="Link to this definition">#</a></dt>
-<dd><p>The p color.</p>
+<dd><p>The foreground color.</p>
 </dd></dl>
 
 <dl class="py property">
@@ -877,7 +892,7 @@ if not defined explicitly.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -934,8 +949,8 @@ if not defined explicitly.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -968,7 +983,7 @@ if not defined explicitly.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

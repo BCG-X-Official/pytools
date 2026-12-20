@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/sphinx/util/_util';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -457,10 +457,22 @@
 <span class="nd">@inheritdoc</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="s2">"""[see superclass]"""</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">AddInheritance</span><span class="p">(</span><span class="n">AutodocProcessDocstring</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Add list of base classes as the first line of the docstring.</span>
+<span class="sd">    Add fields listing the base classes, the generic type parameters, and the</span>
+<span class="sd">    metaclasses of a class to its docstring.</span>
 
-<span class="sd">    Ignore builtin classes and classes that have already been visited once before.</span>
+<span class="sd">    The fields are inserted after the introductory text, before the first field list</span>
+<span class="sd">    of the docstring.</span>
+<span class="sd">    Base classes :class:`object` and :class:`~typing.Generic` are omitted, and private</span>
+<span class="sd">    base classes (with names starting with an underscore) are replaced by their own</span>
+<span class="sd">    base classes.</span>
+<span class="sd">    For classes whose docstring is processed in several parts (e.g., the class</span>
+<span class="sd">    docstring and the docstring of ``__init__``), the fields are only added to the</span>
+<span class="sd">    part that is processed first.</span>
 <span class="sd">    """</span>
+
+    <span class="c1">#: Mapping of submodule paths to shorter *(collapsed)* versions they should be</span>
+    <span class="c1">#: replaced with.</span>
+    <span class="n">collapsible_submodules</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">collapsible_submodules</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
@@ -830,6 +842,9 @@
 <span class="sd">    Replace private module paths in documentation cross-references with their public</span>
 <span class="sd">    prefix so that object references can be matched by *intersphinx*, and module</span>
 <span class="sd">    paths correspond to what users are expected to use in their code.</span>
+
+<span class="sd">    Only processes cross-references within descriptions of Python classes, including</span>
+<span class="sd">    the descriptions of their members.</span>
 <span class="sd">    """</span>
 
     <span class="c1"># noinspection SpellCheckingInspection</span>
@@ -883,7 +898,12 @@
 <span class="nd">@inheritdoc</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="s2">"""[see superclass]"""</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">SkipIndirectImports</span><span class="p">(</span><span class="n">AutodocSkipMember</span><span class="p">,</span> <span class="n">metaclass</span><span class="o">=</span><span class="n">SingletonABCMeta</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Skip members imported by a private package.</span>
+<span class="sd">    Intended to skip members imported by a private package.</span>
+
+<span class="sd">    Note: this callback currently does not change which members are documented.</span>
+<span class="sd">    It only handles members of modules whose names start with an underscore and</span>
+<span class="sd">    that autodoc has not already decided to skip, and for these it confirms</span>
+<span class="sd">    autodoc's decision to include them.</span>
 <span class="sd">    """</span>
 
 <div class="viewcode-block" id="SkipIndirectImports.process">
@@ -899,7 +919,7 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""[see superclass]"""</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">skip</span> <span class="ow">and</span> <span class="n">what</span> <span class="o">==</span> <span class="s2">"module"</span> <span class="ow">and</span> <span class="n">name</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
-            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"skipping: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"not skipping: </span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
             <span class="k">return</span> <span class="kc">False</span>
 
         <span class="k">return</span> <span class="kc">None</span></div>
@@ -1184,14 +1204,14 @@
 <span class="sd">    ``self``/``cls`` special arguments.</span>
 
 <span class="sd">    For example, the Sphinx documentation for the inherited method ``B.f`` in the</span>
-<span class="sd">    following example will be rendered with the signature ``(int) -&gt; int``:</span>
+<span class="sd">    following example will be rendered with the signature ``(x: int) -&gt; int``:</span>
 
 <span class="sd">    .. code-block:: python</span>
 
 <span class="sd">        T = TypeVar("T")</span>
 
 <span class="sd">        class A(Generic[T]):</span>
-<span class="sd">            def f(x: T) -&gt; T:</span>
+<span class="sd">            def f(self, x: T) -&gt; T:</span>
 <span class="sd">                return x</span>
 
 <span class="sd">        class B(A[int]):</span>
@@ -1199,6 +1219,8 @@
 
 <span class="sd">    """</span>
 
+    <span class="c1">#: Cache of the original (unresolved) type hints of each processed function,</span>
+    <span class="c1">#: keyed by function.</span>
     <span class="n">original_signatures</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="n">TypeVar</span><span class="p">]]</span>
 
     <span class="n">_current_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
@@ -1216,7 +1238,21 @@
 <div class="viewcode-block" id="ResolveTypeVariables.connect">
 <a class="viewcode-back" href="../../../../apidoc/pytools/sphinx/util/pytools.sphinx.util.ResolveTypeVariables.html#pytools.sphinx.util.ResolveTypeVariables.connect">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">connect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app</span><span class="p">:</span> <span class="n">Sphinx</span><span class="p">,</span> <span class="n">priority</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""[see superclass]"""</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Register this callback to be called when</span>
+<span class="sd">        :attr:`.AutodocBeforeProcessSignature.event` is emitted.</span>
+
+<span class="sd">        Requires the :class:`.TrackCurrentClass` singleton to be connected to the same</span>
+<span class="sd">        Sphinx application beforehand.</span>
+
+<span class="sd">        :param app: the Sphinx application to register this processor with</span>
+<span class="sd">        :param priority: the priority of this processor</span>
+<span class="sd">        :return: a listener ID that can be used as an argument to</span>
+<span class="sd">            :meth:`~sphinx.application.Sphinx.disconnect`.</span>
+<span class="sd">        :raises RuntimeError: if :class:`.TrackCurrentClass` is not connected to the</span>
+<span class="sd">            given Sphinx application, or if this callback is already connected to a</span>
+<span class="sd">            Sphinx application</span>
+<span class="sd">        """</span>
 
         <span class="k">if</span> <span class="n">TrackCurrentClass</span><span class="p">()</span><span class="o">.</span><span class="n">app</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">app</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span>
@@ -1330,35 +1366,31 @@
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_defining_class</span><span class="p">(</span><span class="n">method</span><span class="p">:</span> <span class="n">FunctionType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="c1"># get the class that defined the callable</span>
+        <span class="c1"># get the class that defined the callable, by following the method's qualified</span>
+        <span class="c1"># name from its module; None if the callable is a function, or if the class</span>
+        <span class="c1"># cannot be looked up from the module, e.g., for a method of a class defined</span>
+        <span class="c1"># inside a function, or for a function defined inside a method (qualified</span>
+        <span class="c1"># names containing "&lt;locals&gt;")</span>
 
-        <span class="k">if</span> <span class="s2">"."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span><span class="p">:</span>
+        <span class="n">qualname</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span>
+        <span class="k">if</span> <span class="s2">"."</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">qualname</span><span class="p">:</span>
             <span class="c1"># this is a function, not a method</span>
             <span class="k">return</span> <span class="kc">None</span>
 
-        <span class="n">method_container</span><span class="p">:</span> <span class="nb">str</span>
-        <span class="k">if</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span><span class="p">):</span>
-            <span class="n">method_container</span> <span class="o">=</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span><span class="p">[:</span> <span class="o">-</span><span class="nb">len</span><span class="p">(</span><span class="n">method</span><span class="o">.</span><span class="vm">__name__</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">method_container</span> <span class="o">=</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span><span class="p">[:</span> <span class="n">method</span><span class="o">.</span><span class="vm">__qualname__</span><span class="o">.</span><span class="n">rfind</span><span class="p">(</span><span class="s2">"."</span><span class="p">)]</span>
-
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">cast</span><span class="p">(</span>
-                <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span>
-                <span class="nb">eval</span><span class="p">(</span>
-                    <span class="n">method_container</span><span class="p">,</span>
-                    <span class="n">importlib</span><span class="o">.</span><span class="n">import_module</span><span class="p">(</span><span class="n">method</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span><span class="o">.</span><span class="vm">__dict__</span><span class="p">,</span>
-                <span class="p">),</span>
-            <span class="p">)</span>
-        <span class="k">except</span> <span class="ne">NameError</span><span class="p">:</span>
-            <span class="c1"># we could not find the container of the given method in the method's global</span>
-            <span class="c1"># namespace - this is likely an inherited method where the parent class</span>
-            <span class="c1"># sits in a different module</span>
-            <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"failed to find container '</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="vm">__module__</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">method_container</span><span class="si">}</span><span class="s2">' "</span>
-                <span class="sa">f</span><span class="s2">"of method '</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">'"</span>
-            <span class="p">)</span>
-            <span class="k">return</span> <span class="kc">None</span>
+        <span class="n">container</span><span class="p">:</span> <span class="nb">object</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">modules</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">method</span><span class="o">.</span><span class="vm">__module__</span><span class="p">)</span>
+        <span class="n">defining_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">qualname</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="n">container</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">container</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">container</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
+                <span class="c1"># we could not find the container of the given method in the method's</span>
+                <span class="c1"># module - this is likely a function defined inside another function</span>
+                <span class="n">log</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"failed to find the class of method "</span>
+                    <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">method</span><span class="o">.</span><span class="vm">__module__</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">qualname</span><span class="si">}</span><span class="s2">'"</span>
+                <span class="p">)</span>
+                <span class="k">return</span> <span class="kc">None</span>
+            <span class="n">defining_class</span> <span class="o">=</span> <span class="n">container</span>
+        <span class="k">return</span> <span class="n">defining_class</span>
 
     <span class="nd">@staticmethod</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_get_method_type</span><span class="p">(</span><span class="n">defining_class</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="n">func</span><span class="p">:</span> <span class="n">FunctionType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
@@ -1406,9 +1438,12 @@
                 <span class="k">return</span>
 
             <span class="n">defining_class</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_defining_class</span><span class="p">(</span><span class="n">obj</span><span class="p">)</span>
-            <span class="k">assert</span> <span class="p">(</span>
-                <span class="n">defining_class</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
-            <span class="p">),</span> <span class="sa">f</span><span class="s2">"function </span><span class="si">{</span><span class="n">obj</span><span class="o">.</span><span class="vm">__qualname__</span><span class="si">}</span><span class="s2"> has a defining class"</span>
+            <span class="k">if</span> <span class="n">defining_class</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># the class cannot be looked up from the function's module, e.g., for</span>
+                <span class="c1"># a function defined inside another function, such as accessors of</span>
+                <span class="c1"># properties created by a decorator: there are no type variables of a</span>
+                <span class="c1"># class to bind</span>
+                <span class="k">return</span>
 
             <span class="k">if</span> <span class="n">obj</span><span class="o">.</span><span class="vm">__name__</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"__init__"</span><span class="p">,</span> <span class="s2">"__init_subclass__"</span><span class="p">,</span> <span class="s2">"__new__"</span><span class="p">]</span> <span class="ow">or</span> <span class="p">(</span>
                 <span class="n">obj</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__call__"</span> <span class="ow">and</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">defining_class</span><span class="p">,</span> <span class="nb">type</span><span class="p">)</span>
@@ -1586,8 +1621,9 @@
 <a class="viewcode-back" href="../../../../apidoc/pytools/sphinx/util/pytools.sphinx.util.UpdateForwardReferences.html#pytools.sphinx.util.UpdateForwardReferences">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">UpdateForwardReferences</span><span class="p">(</span><span class="n">AutodocProcessSignature</span><span class="p">,</span> <span class="n">metaclass</span><span class="o">=</span><span class="n">SingletonABCMeta</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A Sphinx autodoc process signature that updates forward references in the</span>
-<span class="sd">    docstring of a class.</span>
+<span class="sd">    An *autodoc* signature processor that resolves forward references in the type</span>
+<span class="sd">    annotations of each class documented by autodoc, and of its members, so that</span>
+<span class="sd">    Sphinx can render and cross-reference the actual types.</span>
 <span class="sd">    """</span>
 
 <div class="viewcode-block" id="UpdateForwardReferences.process">
@@ -1744,8 +1780,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1778,7 +1814,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

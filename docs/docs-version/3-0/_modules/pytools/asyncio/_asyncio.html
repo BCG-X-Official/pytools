@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/asyncio/_asyncio';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -417,10 +417,14 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/asyncio/pytools.asyncio.iter_async_to_sync.html#pytools.asyncio.iter_async_to_sync">[docs]</a>
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">iter_async_to_sync</span><span class="p">(</span><span class="n">async_iterable</span><span class="p">:</span> <span class="n">AsyncIterable</span><span class="p">[</span><span class="n">T</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">T</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Materialize an asynchronous iterator as a list to enable synchronous iteration.</span>
+<span class="sd">    Materialize an asynchronous iterable in a list, and return a synchronous iterator</span>
+<span class="sd">    over its elements.</span>
 
-<span class="sd">    :param async_iterable: an async iterator</span>
-<span class="sd">    :return: the iterated elements as a list</span>
+<span class="sd">    This is a coroutine and must be awaited; the asynchronous iterable is consumed</span>
+<span class="sd">    completely before the iterator is returned.</span>
+
+<span class="sd">    :param async_iterable: an asynchronous iterable</span>
+<span class="sd">    :return: a synchronous iterator over the materialized elements</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="nb">iter</span><span class="p">([</span><span class="n">product</span> <span class="k">async</span> <span class="k">for</span> <span class="n">product</span> <span class="ow">in</span> <span class="n">async_iterable</span><span class="p">])</span></div>
 
@@ -465,11 +469,20 @@
     <span class="n">async_iter_of_iters</span><span class="p">:</span> <span class="n">AsyncIterable</span><span class="p">[</span><span class="n">AsyncIterable</span><span class="p">[</span><span class="n">T</span><span class="p">]],</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="n">T</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Flatten an asynchronous iterator of asynchronous iterators into a single</span>
-<span class="sd">    asynchronous iterator, returning the elements in the order they are produced.</span>
+<span class="sd">    Flatten an asynchronous iterable of asynchronous iterables into a single</span>
+<span class="sd">    asynchronous iterator.</span>
 
-<span class="sd">    :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators</span>
-<span class="sd">    :return: an asynchronous iterator</span>
+<span class="sd">    All nested iterables are consumed concurrently, so their elements are interleaved</span>
+<span class="sd">    in the order in which they become available; the order of the elements within</span>
+<span class="sd">    each nested iterable is preserved.</span>
+
+<span class="sd">    If a nested iterable raises an exception, the elements produced before the</span>
+<span class="sd">    exception are still yielded, and then the exception is re-raised. The other</span>
+<span class="sd">    nested iterables are not cancelled in this case, and keep running if the</span>
+<span class="sd">    flattened iterator is not consumed to the end.</span>
+
+<span class="sd">    :param async_iter_of_iters: an asynchronous iterable of asynchronous iterables</span>
+<span class="sd">    :return: an asynchronous iterator over the elements of all nested iterables</span>
 <span class="sd">    """</span>
 
     <span class="k">return</span> <span class="n">_async_flatten_310</span><span class="p">(</span><span class="n">async_iter_of_iters</span><span class="p">)</span></div>
@@ -554,12 +567,17 @@
 <span class="sd">    Runs a coroutine and returns the result once ready.</span>
 
 <span class="sd">    If there is no event loop running, creates a new event loop in the current thread.</span>
-<span class="sd">    If there is an event loop running, creates a new event loop in a new thread.</span>
+<span class="sd">    If there is an event loop running, creates a new event loop in a new thread, and</span>
+<span class="sd">    blocks the current thread, including the running event loop, until the coroutine</span>
+<span class="sd">    has completed.</span>
 
 <span class="sd">    :param coroutine: the coroutine to run</span>
-<span class="sd">    :return: the result of the Awaitable once it has completed</span>
-<span class="sd">    :raises Exception: if the coroutine raises a single exception</span>
-<span class="sd">    :raises ExceptionGroup: if the coroutine raises multiple exceptions</span>
+<span class="sd">    :return: the result of the coroutine once it has completed</span>
+<span class="sd">    :raises Exception: any exception raised by the coroutine; if the coroutine raises</span>
+<span class="sd">        an :class:`ExceptionGroup` containing exactly one exception (possibly in</span>
+<span class="sd">        nested groups), that exception is raised instead of the group</span>
+<span class="sd">    :raises ExceptionGroup: if the coroutine raises an exception group with more than</span>
+<span class="sd">        one exception</span>
 <span class="sd">    """</span>
 
     <span class="c1"># for logging only; not all coroutine-like objects define __qualname__</span>
@@ -663,8 +681,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -697,7 +715,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

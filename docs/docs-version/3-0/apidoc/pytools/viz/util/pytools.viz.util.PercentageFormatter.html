@@ -26,23 +26,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'apidoc/pytools/viz/util/pytools.viz.util.PercentageFormatter';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -53,7 +53,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -101,7 +101,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -208,7 +208,7 @@
   
 
   
-    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -222,7 +222,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -586,7 +586,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -619,21 +619,24 @@
 <h1>pytools.viz.util.PercentageFormatter<a class="headerlink" href="#pytools-viz-util-percentageformatter" title="Link to this heading">#</a></h1>
 <dl class="py class">
 <dt class="sig sig-object py" id="pytools.viz.util.PercentageFormatter">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pytools.viz.util.</span></span><span class="sig-name descname"><span class="pre">PercentageFormatter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Any" title="(in Python v3.7)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Any" title="(in Python v3.7)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/pytools/viz/util/_matplot.html#PercentageFormatter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pytools.viz.util.PercentageFormatter" title="Link to this definition">#</a></dt>
-<dd><p>Formats floats as a percentages with 3 digits precision, omitting trailing zeros.</p>
-<p>For percentages above 100%, formats percentages as the nearest whole number.</p>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pytools.viz.util.</span></span><span class="sig-name descname"><span class="pre">PercentageFormatter</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><span class="pre">Any</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../../_modules/pytools/viz/util/_matplot.html#PercentageFormatter"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#pytools.viz.util.PercentageFormatter" title="Link to this definition">#</a></dt>
+<dd><p>Formats floats as percentages.</p>
+<p>Values below <code class="docutils literal notranslate"><span class="pre">1.0</span></code> (i.e., below 100%) are formatted with 3 significant digits,
+omitting trailing zeros.
+Values of <code class="docutils literal notranslate"><span class="pre">1.0</span></code> and above are rounded to the nearest whole percentage, using
+up to 5 significant digits, i.e., scientific notation from 100,000% upwards.</p>
 <p>Formatting examples:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">0.00005</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">0.01%</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">0.00005</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">0.005%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0.0005</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">0.05%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0.0</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">0%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0.1</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">10%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">1.0</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">100%</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">0.01555</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1.56%</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">0.01556</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1.56%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">0.1555</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">15.6%</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">1.555</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">156%</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">15.55</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1556%</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">1555</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1.6e+05%</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">15.55</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1555%</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">1555</span></code> is formatted as <code class="docutils literal notranslate"><span class="pre">1.555e+05%</span></code></p></li>
 </ul>
 <dl class="field-list simple">
 <dt class="field-odd">Bases<span class="colon">:</span></dt>
@@ -707,7 +710,7 @@ location.</p>
 <p>Subclasses must override this method.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3.7/library/stdtypes.html#str" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span></p>
 </dd>
 </dl>
 </dd></dl>
@@ -781,7 +784,7 @@ location.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -828,8 +831,8 @@ location.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -862,7 +865,7 @@ location.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

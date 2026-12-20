@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/api/_decorators';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -341,7 +341,7 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">textwrap</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeVar</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pytools.api._alltracker</span><span class="w"> </span><span class="kn">import</span> <span class="n">AllTracker</span>
 
@@ -382,30 +382,34 @@
 
 <span class="sd">      class A:</span>
 <span class="sd">          def my_function(self) -&gt; None:</span>
-<span class="sd">          \"""</span><span class="n">Some</span> <span class="n">documentation</span>\<span class="s2">"""</span>
-<span class="s2">          # …</span>
+<span class="sd">              \"""</span><span class="n">Some</span> <span class="n">documentation</span>\<span class="s2">"""</span>
+<span class="s2">              # …</span>
 
-<span class="s2">      @inheritdoc(match=</span><span class="se">\"</span><span class="s2">""[see superclass]</span><span class="se">\"</span><span class="s2">"")</span>
+<span class="s2">      @inheritdoc(match="[see superclass]")</span>
 <span class="s2">      class B(A):</span>
 <span class="s2">          def my_function(self) -&gt; None:</span>
-<span class="s2">          </span><span class="se">\"</span><span class="s2">""[see superclass]</span><span class="se">\"</span><span class="s2">""</span>
-<span class="s2">          # …</span>
+<span class="s2">              </span><span class="se">\"</span><span class="s2">""[see superclass]</span><span class="se">\"</span><span class="s2">""</span>
+<span class="s2">              # …</span>
 
 <span class="s2">          def my_other_function(self) -&gt; None:</span>
-<span class="s2">          </span><span class="se">\"</span><span class="s2">""This docstring will not be replaced</span><span class="se">\"</span><span class="s2">""</span>
-<span class="s2">          # …</span>
+<span class="s2">              </span><span class="se">\"</span><span class="s2">""This docstring will not be replaced</span><span class="se">\"</span><span class="s2">""</span>
+<span class="s2">              # …</span>
 
 <span class="s2">    In this example, the docstring of ``my_function`` will be replaced with the</span>
 <span class="s2">    docstring of the overridden function of the same name, or with ``None`` if no</span>
 <span class="s2">    overridden function exists, or if that function has no docstring.</span>
+<span class="s2">    If the docstring of the class itself matches, it is replaced with the docstring of</span>
+<span class="s2">    the first class in its method resolution order (other than the class itself).</span>
+<span class="s2">    Logs a warning if no docstring matches.</span>
 
 <span class="s2">    :param match: the exact text a docstring has to match in order to be replaced</span>
 <span class="s2">        by the parent's docstring</span>
 <span class="s2">    :return: the parameterized decorator</span>
+<span class="s2">    :raises TypeError: if the decorated object is not a class</span>
 <span class="s2">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_inheritdoc_inner</span><span class="p">(</span><span class="n">_cls</span><span class="p">:</span> <span class="n">T_Type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Type</span><span class="p">:</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">_cls</span><span class="p">):</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_cls</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"@</span><span class="si">{</span><span class="n">inheritdoc</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> can only decorate classes, "</span>
                 <span class="sa">f</span><span class="s2">"not a </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">_cls</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>
@@ -446,16 +450,20 @@
 <span class="sd">    Matches the given pattern in the docstring, and substitutes it with the given</span>
 <span class="sd">    replacement string (analogous to :func:`re.sub`).</span>
 
-<span class="sd">    Prior to matching, the docstring is *de-dented*, i.e. the indentation of the</span>
-<span class="sd">    first line is removed from all lines. This ensures that docstrings that are</span>
+<span class="sd">    Prior to matching, the docstring is *de-dented*, i.e. any whitespace that all</span>
+<span class="sd">    lines have in common at their start is removed (see :func:`textwrap.dedent`).</span>
+<span class="sd">    This ensures that docstrings that are</span>
 <span class="sd">    indented to align with the opening triple quotes are matched correctly, regardless</span>
 <span class="sd">    of the indentation level.</span>
 
 <span class="sd">    :param pattern: a regular expression for the pattern to match</span>
 <span class="sd">    :param replacement: the replacement for substrings matching the pattern</span>
 <span class="sd">    :param using: get the docstring from the given object as the basis for the</span>
-<span class="sd">        substitution</span>
+<span class="sd">        substitution (default: use the docstring of the decorated object)</span>
 <span class="sd">    :return: the parameterized decorator</span>
+<span class="sd">    :raises ValueError: if arg ``pattern`` or arg ``replacement`` is not a string, if</span>
+<span class="sd">        the docstring to substitute is not a string, or if the pattern does not match</span>
+<span class="sd">        the docstring</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_decorate</span><span class="p">(</span><span class="n">_obj</span><span class="p">:</span> <span class="n">T</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T</span><span class="p">:</span>
@@ -489,15 +497,21 @@
     <span class="o">*</span><span class="p">,</span> <span class="n">to</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span> <span class="n">prepend</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">T_Method</span><span class="p">],</span> <span class="n">T_Method</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A decorator that appends the docstring of the decorated method to the docstring of</span>
-<span class="sd">    another method.</span>
+<span class="sd">    A decorator that combines the docstring of the decorated method with the docstring</span>
+<span class="sd">    of another method: the decorated method's docstring is replaced by the other</span>
+<span class="sd">    method's docstring, followed by the decorated method's original docstring.</span>
+<span class="sd">    The other method remains unchanged.</span>
 
 <span class="sd">    Useful especially if an ``__init__`` method is defined in a base class, and the</span>
 <span class="sd">    docstring of the derived class's ``__init__`` method defines additional parameters.</span>
 
-<span class="sd">    :param to: the other method to append the docstring to</span>
-<span class="sd">    :param prepend: if True, prepend the docstring of the decorated method to the</span>
-<span class="sd">        docstring of the other method, otherwise append it</span>
+<span class="sd">    If the other method has no docstring, logs a warning and leaves the docstring of</span>
+<span class="sd">    the decorated method unchanged.</span>
+
+<span class="sd">    :param to: the other method, whose docstring to combine with the docstring of the</span>
+<span class="sd">        decorated method</span>
+<span class="sd">    :param prepend: if ``True``, put the original docstring of the decorated method</span>
+<span class="sd">        before the docstring of the other method, instead of after it</span>
 <span class="sd">    :return: the actual decorating function</span>
 <span class="sd">    """</span>
 
@@ -546,10 +560,12 @@
 
     <span class="n">docstring</span><span class="p">:</span> <span class="nb">str</span>
 
+    <span class="c1"># cast the docstrings, which are of type Any, to keep the declared type of the</span>
+    <span class="c1"># variable</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">docstring</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="vm">__func__</span><span class="o">.</span><span class="vm">__doc__</span>
+        <span class="n">docstring</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="vm">__func__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">AttributeError</span><span class="p">:</span>
-        <span class="n">docstring</span> <span class="o">=</span> <span class="n">obj</span><span class="o">.</span><span class="vm">__doc__</span>
+        <span class="n">docstring</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">obj</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span>
 
     <span class="k">return</span> <span class="n">docstring</span>
 
@@ -596,8 +612,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -630,7 +646,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

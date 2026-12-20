@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/viz/matrix/_matrix';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -353,7 +353,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">packaging</span><span class="w"> </span><span class="kn">import</span> <span class="n">version</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">...data</span><span class="w"> </span><span class="kn">import</span> <span class="n">Matrix</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorbarMatplotStyle</span><span class="p">,</span> <span class="n">Drawer</span><span class="p">,</span> <span class="n">TextStyle</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">ColorbarMatplotStyle</span><span class="p">,</span> <span class="n">Drawer</span><span class="p">,</span> <span class="n">MatplotStyle</span><span class="p">,</span> <span class="n">TextStyle</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..color</span><span class="w"> </span><span class="kn">import</span> <span class="n">MatplotColorScheme</span><span class="p">,</span> <span class="n">RgbColor</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">..util</span><span class="w"> </span><span class="kn">import</span> <span class="n">FittedText</span><span class="p">,</span> <span class="n">PercentageFormatter</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">MatrixStyle</span>
@@ -406,10 +406,15 @@
 <span class="nd">@inheritdoc</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="s2">"[see superclass]"</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">MatrixMatplotStyle</span><span class="p">(</span><span class="n">MatrixStyle</span><span class="p">,</span> <span class="n">ColorbarMatplotStyle</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Matplot style for matrices.</span>
+<span class="sd">    `matplotlib` style for matrices.</span>
 
 <span class="sd">    Numerical values of matrix cells are rendered as colors from a color map,</span>
-<span class="sd">    with a color bar attached as a legend.</span>
+<span class="sd">    with a color bar attached as a legend. Undefined (NaN) cells are hatched, and</span>
+<span class="sd">    infinite values get the colors at the ends of the color range. The widths and</span>
+<span class="sd">    heights of the cells are proportional to the column and row weights, if defined.</span>
+
+<span class="sd">    This style requires that the matrix defines names for its rows and columns, and</span>
+<span class="sd">    labels for its row and column axes.</span>
 
 <span class="sd">    Matrix cells will be annotated with their values if a *cell format* is specified.</span>
 <span class="sd">    Cell formats can be defined in different ways:</span>
@@ -447,6 +452,8 @@
 <span class="sd">            as the colorbar major formatter</span>
 <span class="sd">        :param nan_substitute: value to look up in the colormap for undefined matrix</span>
 <span class="sd">            cells (default: 0.0)</span>
+<span class="sd">        :raises TypeError: if arg ``cell_format`` is not a format string, a</span>
+<span class="sd">            :class:`~matplotlib.ticker.Formatter`, or a callable</span>
 <span class="sd">        """</span>
         <span class="k">if</span> <span class="n">cell_format</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="n">cell_formatter</span> <span class="o">=</span> <span class="kc">None</span>
@@ -517,9 +524,19 @@
         <span class="n">row_bounds</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="n">weights_rows</span><span class="p">])</span><span class="o">.</span><span class="n">cumsum</span><span class="p">()</span>
         <span class="n">column_bounds</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="o">*</span><span class="n">weights_columns</span><span class="p">])</span><span class="o">.</span><span class="n">cumsum</span><span class="p">()</span>
 
-        <span class="c1"># calculate the colors based on the data</span>
+        <span class="c1"># Calculate the colors based on the data. Infinite values get the colors at</span>
+        <span class="c1"># the ends of the color range: replacing them with the largest float values</span>
+        <span class="c1"># would overflow in the color map. We promote the data to float64 first, since</span>
+        <span class="c1"># np.nan_to_num keeps the dtype and the limits of the normalization may not be</span>
+        <span class="c1"># representable as float32.</span>
+        <span class="n">norm</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">colormap_normalize</span>
         <span class="n">cell_colors</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">color_for_value</span><span class="p">(</span>
-            <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="n">nan</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nan_substitute</span><span class="p">)</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">nan_to_num</span><span class="p">(</span>
+                <span class="n">data</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+                <span class="n">nan</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">nan_substitute</span><span class="p">,</span>
+                <span class="n">posinf</span><span class="o">=</span><span class="n">norm</span><span class="o">.</span><span class="n">vmax</span> <span class="k">if</span> <span class="n">norm</span><span class="o">.</span><span class="n">vmax</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">,</span>
+                <span class="n">neginf</span><span class="o">=</span><span class="n">norm</span><span class="o">.</span><span class="n">vmin</span> <span class="k">if</span> <span class="n">norm</span><span class="o">.</span><span class="n">vmin</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">np</span><span class="o">.</span><span class="n">finfo</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="o">*</span><span class="n">data</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 
         <span class="c1"># define hatch parameters</span>
@@ -716,12 +733,14 @@
 <span class="nd">@inheritdoc</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="s2">"""[see superclass]"""</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">PercentageMatrixMatplotStyle</span><span class="p">(</span><span class="n">MatrixMatplotStyle</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A matrix plot where all values are percentages.</span>
+<span class="sd">    A matrix plot where all values are ratios, displayed as percentages.</span>
 
-<span class="sd">    Annotates matrix cells with percentage values.</span>
+<span class="sd">    Values are expected as ratios (typically in the range from 0 to 1), and are</span>
+<span class="sd">    annotated in the matrix cells as percentages (the ratio multiplied by 100,</span>
+<span class="sd">    without a percent sign); the color bar is labelled with percentages.</span>
 <span class="sd">    """</span>
 
-    <span class="c1"># defined in superclass, repeated here for Sphinx</span>
+    <span class="c1">#: The value to look up in the colormap for undefined matrix cells.</span>
     <span class="n">nan_substitute</span><span class="p">:</span> <span class="nb">float</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
@@ -734,6 +753,10 @@
         <span class="n">nan_substitute</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        :param colormap_normalize: the :class:`~matplotlib.colors.Normalize` object</span>
+<span class="sd">            that maps values to color indices; unless otherwise specified, use a</span>
+<span class="sd">            :class:`~matplotlib.colors.Normalize` object mapping the range from 0.0</span>
+<span class="sd">            to 1.0</span>
 <span class="sd">        :param nan_substitute: the value to look up in the colormap for undefined matrix</span>
 <span class="sd">            cells (default: 0.0)</span>
 <span class="sd">        """</span>
@@ -754,11 +777,9 @@
             <span class="p">),</span>
         <span class="p">)</span>
 
-    <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
-        <span class="n">line</span>
-        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">ColorbarMatplotStyle</span><span class="o">.</span><span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="s2">"_formatter:"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">line</span>
-    <span class="p">)</span> <span class="o">+</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span>
+    <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">MatplotStyle</span><span class="o">.</span><span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span> <span class="o">+</span> <span class="n">cast</span><span class="p">(</span>
+        <span class="nb">str</span><span class="p">,</span> <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span>
+    <span class="p">)</span>
 
 <div class="viewcode-block" id="PercentageMatrixMatplotStyle.get_default_style_name">
 <a class="viewcode-back" href="../../../../apidoc/pytools/viz/matrix/pytools.viz.matrix.PercentageMatrixMatplotStyle.html#pytools.viz.matrix.PercentageMatrixMatplotStyle.get_default_style_name">[docs]</a>
@@ -778,10 +799,10 @@
 <span class="sd">    Text report style for matrices.</span>
 <span class="sd">    """</span>
 
-    <span class="c1"># defined in superclass, repeated here for Sphinx</span>
+    <span class="c1">#: The output stream this style instance writes to.</span>
     <span class="n">out</span><span class="p">:</span> <span class="n">TextIO</span>
 
-    <span class="c1"># defined in superclass, repeated here for Sphinx</span>
+    <span class="c1">#: The maximum width of the text to be produced.</span>
     <span class="n">width</span><span class="p">:</span> <span class="nb">int</span>
 
 <div class="viewcode-block" id="MatrixReportStyle.start_drawing">
@@ -957,8 +978,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -991,7 +1012,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

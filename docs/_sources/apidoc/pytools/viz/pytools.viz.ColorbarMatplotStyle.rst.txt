@@ -35,6 +35,9 @@ pytools.viz.ColorbarMatplotStyle
       ~ColorbarMatplotStyle.ax
       ~ColorbarMatplotStyle.colorbar
       ~ColorbarMatplotStyle.colors
+      ~ColorbarMatplotStyle.colormap_normalize
+      ~ColorbarMatplotStyle.colorbar_major_formatter
+      ~ColorbarMatplotStyle.colorbar_minor_formatter
    
    
 

@@ -26,23 +26,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_generated/release_notes';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -52,7 +52,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -100,7 +100,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -207,7 +207,7 @@
   
 
   
-    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+    <button type="button" class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page" aria-expanded="false" aria-controls="pst-secondary-sidebar-modal">
       <span class="fa-solid fa-outdent"></span>
     </button>
   
@@ -221,7 +221,7 @@
       
       
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
         
 
@@ -330,7 +330,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Release Notes</span></li>
@@ -356,6 +356,51 @@
 <h2><em>pytools</em> 3.0<a class="headerlink" href="#pytools-3-0" title="Link to this heading">#</a></h2>
 <p><em>pytools</em> 3.0 adds support for language features introduced up to and including
 Python 3.10, and drops support for Python versions.</p>
+<section id="pytools-3-0-4">
+<h3><em>pytools</em> 3.0.4<a class="headerlink" href="#pytools-3-0-4" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>BUILD: the conda package now declares its dependency on <code class="xref py py-mod docutils literal notranslate"><span class="pre">typing_extensions</span></code></p></li>
+<li><p>BUILD: the shared Sphinx configuration now links to the documentation of the latest
+Python 3 release instead of Python 3.7, so that references to standard
+library objects added since Python 3.7 resolve</p></li>
+<li><p>FIX: the Sphinx extension no longer logs an error when it documents a function that
+is defined inside another function, such as an accessor of a property that
+<a class="reference external" href="https://matplotlib.org/stable/index.html#module-matplotlib" title="(in Matplotlib v3.11.2)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">matplotlib</span></code></a> creates with a decorator; it previously tried to evaluate the
+function’s qualified name, including <code class="docutils literal notranslate"><span class="pre">&lt;locals&gt;</span></code>, as a Python expression</p></li>
+<li><p>FIX: <code class="docutils literal notranslate"><span class="pre">MatrixMatplotStyle</span></code> no longer raises a numerical overflow warning when a
+matrix contains infinite values, including in float32 data; they are now drawn with
+the colors at the ends of the color range</p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/viz/color/pytools.viz.color.MatplotColorScheme.html#pytools.viz.color.MatplotColorScheme" title="pytools.viz.color.MatplotColorScheme"><code class="xref py py-class docutils literal notranslate"><span class="pre">MatplotColorScheme</span></code></a> accepts a colormap name again with <a class="reference external" href="https://matplotlib.org/stable/index.html#module-matplotlib" title="(in Matplotlib v3.11.2)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">matplotlib</span></code></a> 3.9 or later, which removed <code class="docutils literal notranslate"><span class="pre">matplotlib.cm.get_cmap</span></code>; the name is now looked
+up in <a class="reference external" href="https://matplotlib.org/stable/api/matplotlib_configuration_api.html#matplotlib.colormaps" title="(in Matplotlib v3.11.2)"><code class="xref py py-data docutils literal notranslate"><span class="pre">matplotlib.colormaps</span></code></a></p></li>
+<li><p>FIX: raising an object to the power of an expression, e.g., <code class="docutils literal notranslate"><span class="pre">2</span> <span class="pre">**</span> <span class="pre">Id.x</span></code>, now
+creates a power operation instead of raising a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a></p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/expression/composite/pytools.expression.composite.UnaryOperation.html#pytools.expression.composite.UnaryOperation.operands_" title="pytools.expression.composite.UnaryOperation.operands_"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UnaryOperation.operands_</span></code></a> now contains only the operand, no longer an
+empty prefix expression in front of it</p></li>
+<li><p>FIX: the representation of a <a class="reference internal" href="../apidoc/pytools/data/pytools.data.Matrix.html#pytools.data.Matrix" title="pytools.data.Matrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">Matrix</span></code></a> as an expression now includes its
+value and weight labels under their correct names, and comparing a matrix with an
+object of another type now returns <code class="docutils literal notranslate"><span class="pre">False</span></code> instead of raising a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypeError</span></code></a></p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/data/pytools.data.Matrix.html#pytools.data.Matrix.resize" title="pytools.data.Matrix.resize"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Matrix.resize()</span></code></a> now raises a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ValueError</span></code></a> for a target size or
+ratio of zero, instead of ignoring it and keeping the current size</p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/api/pytools.api.public_module_prefix.html#pytools.api.public_module_prefix" title="pytools.api.public_module_prefix"><code class="xref py py-func docutils literal notranslate"><span class="pre">public_module_prefix()</span></code></a> now accepts module names whose first component
+has a single character</p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/api/pytools.api.inheritdoc.html#pytools.api.inheritdoc" title="pytools.api.inheritdoc"><code class="xref py py-func docutils literal notranslate"><span class="pre">inheritdoc()</span></code></a> now raises a <a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypeError</span></code></a> if it decorates an object
+that is not a class, as documented</p></li>
+<li><p>FIX: <a class="reference internal" href="../apidoc/pytools/viz/dendrogram/pytools.viz.dendrogram.DendrogramMatplotStyle.html#pytools.viz.dendrogram.DendrogramMatplotStyle" title="pytools.viz.dendrogram.DendrogramMatplotStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">DendrogramMatplotStyle</span></code></a> now uses the weight label as the label of the
+color bar</p></li>
+<li><p>FIX: error messages of <a class="reference internal" href="../apidoc/pytools/viz/color/pytools.viz.color.ColorScheme.html#pytools.viz.color.ColorScheme" title="pytools.viz.color.ColorScheme"><code class="xref py py-class docutils literal notranslate"><span class="pre">ColorScheme</span></code></a>, <a class="reference internal" href="../apidoc/pytools/data/pytools.data.LinkageTree.html#pytools.data.LinkageTree" title="pytools.data.LinkageTree"><code class="xref py py-class docutils literal notranslate"><span class="pre">LinkageTree</span></code></a>,
+<a class="reference internal" href="../apidoc/pytools/data/taxonomy/pytools.data.taxonomy.Category.html#pytools.data.taxonomy.Category" title="pytools.data.taxonomy.Category"><code class="xref py py-class docutils literal notranslate"><span class="pre">Category</span></code></a>, <a class="reference internal" href="../apidoc/pytools/text/pytools.text.CharacterMatrix.html#pytools.text.CharacterMatrix" title="pytools.text.CharacterMatrix"><code class="xref py py-class docutils literal notranslate"><span class="pre">CharacterMatrix</span></code></a>, <a class="reference internal" href="../apidoc/pytools/text/pytools.text.TextTemplate.html#pytools.text.TextTemplate" title="pytools.text.TextTemplate"><code class="xref py py-class docutils literal notranslate"><span class="pre">TextTemplate</span></code></a>,
+<a class="reference internal" href="../apidoc/pytools/expression/composite/pytools.expression.composite.BinaryOperation.html#pytools.expression.composite.BinaryOperation" title="pytools.expression.composite.BinaryOperation"><code class="xref py py-class docutils literal notranslate"><span class="pre">BinaryOperation</span></code></a>, <a class="reference internal" href="../apidoc/pytools/expression/composite/pytools.expression.composite.Attr.html#pytools.expression.composite.Attr" title="pytools.expression.composite.Attr"><code class="xref py py-class docutils literal notranslate"><span class="pre">Attr</span></code></a> and <a class="reference internal" href="../apidoc/pytools/typing/pytools.typing.issubclass_generic.html#pytools.typing.issubclass_generic" title="pytools.typing.issubclass_generic"><code class="xref py py-func docutils literal notranslate"><span class="pre">issubclass_generic()</span></code></a> now name
+the arguments and types they refer to correctly</p></li>
+<li><p>DOC: corrected the API documentation throughout where it did not match the actual
+behaviour, fixed cross-references that did not resolve, documented the exceptions
+that public functions and methods raise, and documented public attributes that had
+no description; <a class="reference internal" href="../apidoc/pytools/viz/color/pytools.viz.color.ColorScheme.html#pytools.viz.color.ColorScheme" title="pytools.viz.color.ColorScheme"><code class="xref py py-class docutils literal notranslate"><span class="pre">ColorScheme</span></code></a> no longer lists <code class="docutils literal notranslate"><span class="pre">foreground</span></code> and
+<code class="docutils literal notranslate"><span class="pre">background</span></code> among the additional colors it accepts</p></li>
+<li><p>BUILD: new unit tests build the docstrings of all public modules with Sphinx in
+nitpicky mode, so that every cross-reference must resolve, and check that all
+exceptions raised explicitly by public functions and methods are documented</p></li>
+</ul>
+</section>
 <section id="pytools-3-0-3">
 <h3><em>pytools</em> 3.0.3<a class="headerlink" href="#pytools-3-0-3" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -525,7 +570,7 @@ notebooks</p></li>
 <section id="pytools-2-0">
 <h2><em>pytools</em> 2.0<a class="headerlink" href="#pytools-2-0" title="Link to this heading">#</a></h2>
 <p><em>pytools</em> 2 introduces enhanced visualisations along with additional API improvements,
-and is now subject to static type checking with <a class="reference external" href="https://mypy.readthedocs.io/en/latest/index.html" title="(in mypy v2.5.0+dev.93b5e5101575551be20bda9f018498c62c2a30a6)"><span class="xref std std-doc">mypy</span></a>.</p>
+and is now subject to static type checking with <a class="reference external" href="https://mypy.readthedocs.io/en/latest/index.html" title="(in mypy v2.6.0+dev.98e4441b7fe0821c4e102cd334b93e743b79acfb)"><span class="xref std std-doc">mypy</span></a>.</p>
 <section id="id6">
 <h3>2.0.7<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -556,7 +601,7 @@ accessing their <code class="docutils literal notranslate"><span class="pre">__g
 <section id="id10">
 <h3>2.0.3<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>REFACTOR: rename arg of <a class="reference internal" href="../apidoc/pytools/fit/pytools.fit.FittableMixin.html#pytools.fit.FittableMixin.fit" title="pytools.fit.FittableMixin.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">FittableMixin.fit()</span></code></a> to <code class="docutils literal notranslate"><span class="pre">__x</span></code>, so that <a class="reference external" href="https://mypy.readthedocs.io/en/latest/index.html" title="(in mypy v2.5.0+dev.93b5e5101575551be20bda9f018498c62c2a30a6)"><span class="xref std std-doc">mypy</span></a>
+<li><p>REFACTOR: rename arg of <a class="reference internal" href="../apidoc/pytools/fit/pytools.fit.FittableMixin.html#pytools.fit.FittableMixin.fit" title="pytools.fit.FittableMixin.fit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">FittableMixin.fit()</span></code></a> to <code class="docutils literal notranslate"><span class="pre">__x</span></code>, so that <a class="reference external" href="https://mypy.readthedocs.io/en/latest/index.html" title="(in mypy v2.6.0+dev.98e4441b7fe0821c4e102cd334b93e743b79acfb)"><span class="xref std std-doc">mypy</span></a>
 recognizes it as a positional-only argument, and that subclasses can change its
 name without breaking the API</p></li>
 <li><p>FIX: make <a class="reference internal" href="../apidoc/pytools/sphinx/util/pytools.sphinx.util.ResolveTypeVariables.html#pytools.sphinx.util.ResolveTypeVariables" title="pytools.sphinx.util.ResolveTypeVariables"><code class="xref py py-class docutils literal notranslate"><span class="pre">ResolveTypeVariables</span></code></a> compatible with Python 3.9</p></li>
@@ -572,7 +617,7 @@ documentation, not their substituted private names generated by Python</p></li>
 <li><p>FIX: more reliably determine the class when resolving type variables for Sphinx API
 documentation</p></li>
 <li><p>FIX: no longer raise an exception when attempting to get the class name for
-<a class="reference external" href="https://docs.python.org/3.7/library/typing.html#typing.Union" title="(in Python v3.7)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Union</span></code></a> and other “special” types</p></li>
+<a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Union" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">Union</span></code></a> and other “special” types</p></li>
 </ul>
 </section>
 <section id="id12">
@@ -631,7 +676,7 @@ private method <code class="docutils literal notranslate"><span class="pre">_ens
 <ul class="simple">
 <li><p>API: removed function <code class="docutils literal notranslate"><span class="pre">compose_meta</span></code> due to conflicts with <em>mypy</em> static type checks</p></li>
 <li><p>API: new metaclass <a class="reference internal" href="../apidoc/pytools/meta/pytools.meta.SingletonABCMeta.html#pytools.meta.SingletonABCMeta" title="pytools.meta.SingletonABCMeta"><code class="xref py py-class docutils literal notranslate"><span class="pre">SingletonABCMeta</span></code></a> combining <a class="reference internal" href="../apidoc/pytools/meta/pytools.meta.SingletonMeta.html#pytools.meta.SingletonMeta" title="pytools.meta.SingletonMeta"><code class="xref py py-class docutils literal notranslate"><span class="pre">SingletonMeta</span></code></a> and
-<a class="reference external" href="https://docs.python.org/3.7/library/abc.html#abc.ABCMeta" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABCMeta</span></code></a></p></li>
+<a class="reference external" href="https://docs.python.org/3/library/abc.html#abc.ABCMeta" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ABCMeta</span></code></a></p></li>
 </ul>
 </section>
 <section id="pytools-parallelization">
@@ -641,7 +686,7 @@ private method <code class="docutils literal notranslate"><span class="pre">_ens
 objects instead of individual jobs as positional arguments</p></li>
 <li><p>API: method <a class="reference internal" href="../apidoc/pytools/parallelization/pytools.parallelization.JobRunner.html#pytools.parallelization.JobRunner.run_queues" title="pytools.parallelization.JobRunner.run_queues"><code class="xref py py-meth docutils literal notranslate"><span class="pre">JobRunner.run_queues()</span></code></a> now expects a single iterable of
 <a class="reference internal" href="../apidoc/pytools/parallelization/pytools.parallelization.JobQueue.html#pytools.parallelization.JobQueue" title="pytools.parallelization.JobQueue"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobQueue</span></code></a> objects instead of individual queues as positional arguments, and
-returns a <a class="reference external" href="https://docs.python.org/3.7/library/stdtypes.html#list" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a> of results instead of an iterator</p></li>
+returns a <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">list</span></code></a> of results instead of an iterator</p></li>
 <li><p>API: methods <a class="reference internal" href="../apidoc/pytools/parallelization/pytools.parallelization.JobRunner.html#pytools.parallelization.JobRunner.run_queue" title="pytools.parallelization.JobRunner.run_queue"><code class="xref py py-meth docutils literal notranslate"><span class="pre">JobRunner.run_queue()</span></code></a> and <a class="reference internal" href="../apidoc/pytools/parallelization/pytools.parallelization.JobRunner.html#pytools.parallelization.JobRunner.run_queues" title="pytools.parallelization.JobRunner.run_queues"><code class="xref py py-meth docutils literal notranslate"><span class="pre">JobRunner.run_queues()</span></code></a> are now
 thread-safe</p></li>
 <li><p>API: renamed method <code class="docutils literal notranslate"><span class="pre">collate</span></code> of class <a class="reference internal" href="../apidoc/pytools/parallelization/pytools.parallelization.JobQueue.html#pytools.parallelization.JobQueue" title="pytools.parallelization.JobQueue"><code class="xref py py-class docutils literal notranslate"><span class="pre">JobQueue</span></code></a> to
@@ -736,7 +781,7 @@ to substitute generic type parameters introduced by base classes or via the
 <li><p>API: add sphinx processor <a class="reference internal" href="../apidoc/pytools/sphinx/pytools.sphinx.AutodocProcessBases.html#pytools.sphinx.AutodocProcessBases" title="pytools.sphinx.AutodocProcessBases"><code class="xref py py-class docutils literal notranslate"><span class="pre">AutodocProcessBases</span></code></a> to handle
 <cite>autodoc-process-bases</cite> events (introduced in Sphinx 4.1)</p></li>
 <li><p>API: function <a class="reference internal" href="../apidoc/pytools/api/pytools.api.validate_type.html#pytools.api.validate_type" title="pytools.api.validate_type"><code class="xref py py-func docutils literal notranslate"><span class="pre">validate_type()</span></code></a> now accepts multiple alternative types to
-validate values against, in line with how <a class="reference external" href="https://docs.python.org/3.7/library/functions.html#isinstance" title="(in Python v3.7)"><code class="xref py py-func docutils literal notranslate"><span class="pre">isinstance()</span></code></a> tests for multiple types</p></li>
+validate values against, in line with how <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#isinstance" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">isinstance()</span></code></a> tests for multiple types</p></li>
 </ul>
 </section>
 <section id="id17">
@@ -751,10 +796,10 @@ validate values against, in line with how <a class="reference external" href="ht
 <h3>1.2.0<a class="headerlink" href="#id19" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>API: new function <code class="xref py py-func docutils literal notranslate"><span class="pre">to_collection()</span></code> preserves any type of collection, and
-converts iterators into <a class="reference external" href="https://docs.python.org/3.7/library/stdtypes.html#tuple" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a> instances</p></li>
+converts iterators into <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a> instances</p></li>
 <li><p>API: functions <code class="xref py py-func docutils literal notranslate"><span class="pre">to_set()</span></code>, <code class="xref py py-func docutils literal notranslate"><span class="pre">to_list()</span></code>, <code class="xref py py-func docutils literal notranslate"><span class="pre">to_tuple()</span></code>,
 <code class="xref py py-func docutils literal notranslate"><span class="pre">to_collection()</span></code>, and <a class="reference internal" href="../apidoc/pytools/api/pytools.api.validate_element_types.html#pytools.api.validate_element_types" title="pytools.api.validate_element_types"><code class="xref py py-func docutils literal notranslate"><span class="pre">validate_element_types()</span></code></a> now accept multiple
-alternative types to validate elements against, in line with how <a class="reference external" href="https://docs.python.org/3.7/library/functions.html#isinstance" title="(in Python v3.7)"><code class="xref py py-func docutils literal notranslate"><span class="pre">isinstance()</span></code></a>
+alternative types to validate elements against, in line with how <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#isinstance" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">isinstance()</span></code></a>
 tests for multiple types</p></li>
 <li><p>BUILD: add support for <a class="reference external" href="https://matplotlib.org/stable/index.html#module-matplotlib" title="(in Matplotlib v3.11.2)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">matplotlib</span></code></a> ~= 3.0, <a class="reference external" href="https://docs.scipy.org/doc/scipy/index.html#module-scipy" title="(in SciPy v1.18.0)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">scipy</span></code></a> ~= 1.6,
 and <a class="reference external" href="https://github.com/ilevkivskyi/typing_inspect">typing-inspect</a> ~= 0.7</p></li>
@@ -796,9 +841,9 @@ top-level <code class="docutils literal notranslate"><span class="pre">__init__.
 <li><p>FIX: ensure correct weight labels when rendering dendrograms as plain text using the
 <a class="reference internal" href="../apidoc/pytools/viz/dendrogram/pytools.viz.dendrogram.DendrogramReportStyle.html#pytools.viz.dendrogram.DendrogramReportStyle" title="pytools.viz.dendrogram.DendrogramReportStyle"><code class="xref py py-class docutils literal notranslate"><span class="pre">DendrogramReportStyle</span></code></a></p></li>
 <li><p>FIX: calling method <code class="docutils literal notranslate"><span class="pre">get_class_id</span></code> of class <a class="reference internal" href="../apidoc/pytools/expression/atomic/pytools.expression.atomic.Id.html#pytools.expression.atomic.Id" title="pytools.expression.atomic.Id"><code class="xref py py-class docutils literal notranslate"><span class="pre">Id</span></code></a> could cause a
-<a class="reference external" href="https://docs.python.org/3.7/library/exceptions.html#TypeError" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypeError</span></code></a></p></li>
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">TypeError</span></code></a></p></li>
 <li><p>FIX: <a class="reference internal" href="../apidoc/pytools/sphinx/util/pytools.sphinx.util.Replace3rdPartyDoc.html#pytools.sphinx.util.Replace3rdPartyDoc" title="pytools.sphinx.util.Replace3rdPartyDoc"><code class="xref py py-class docutils literal notranslate"><span class="pre">Replace3rdPartyDoc</span></code></a> sphinx callback now substitutes 3rd-party docstrings
-also for <a class="reference external" href="https://docs.python.org/3.7/library/functions.html#property" title="(in Python v3.7)"><code class="xref py py-class docutils literal notranslate"><span class="pre">property</span></code></a> definitions</p></li>
+also for <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#property" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">property</span></code></a> definitions</p></li>
 </ul>
 </section>
 <section id="id25">
@@ -935,7 +980,7 @@ minor fixes.</p>
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
 
@@ -948,6 +993,7 @@ minor fixes.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#pytools-3-0"><em>pytools</em> 3.0</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pytools-3-0-4"><em>pytools</em> 3.0.4</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pytools-3-0-3"><em>pytools</em> 3.0.3</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pytools-3-0-2"><em>pytools</em> 3.0.2</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#pytools-3-0-1"><em>pytools</em> 3.0.1</a></li>
@@ -1040,8 +1086,8 @@ minor fixes.</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1074,7 +1120,7 @@ minor fixes.</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

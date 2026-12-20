@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/expression/_expression';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -403,6 +403,8 @@
 
 <span class="sd">        :param expression: the expression to represent as text</span>
 <span class="sd">        :return: a text representation of the expression</span>
+<span class="sd">        :raises TypeError: if the expression is of a type that this formatter does not</span>
+<span class="sd">            support</span>
 <span class="sd">        """</span>
         <span class="k">pass</span></div>
 
@@ -686,7 +688,7 @@
             <span class="k">return</span> <span class="bp">NotImplemented</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.composite</span><span class="w"> </span><span class="kn">import</span> <span class="n">BinaryOperation</span>
 
-        <span class="k">return</span> <span class="n">BinaryOperation</span><span class="p">(</span><span class="n">BinaryOperator</span><span class="o">.</span><span class="n">POW</span><span class="p">,</span> <span class="p">(</span><span class="n">power</span><span class="p">,</span> <span class="bp">self</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">BinaryOperation</span><span class="p">(</span><span class="n">BinaryOperator</span><span class="o">.</span><span class="n">POW</span><span class="p">,</span> <span class="n">power</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__rlshift__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expression</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.composite</span><span class="w"> </span><span class="kn">import</span> <span class="n">BinaryOperation</span>
@@ -766,7 +768,9 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        Generate a :class:`.Call` expression.</span>
 
-<span class="sd">        :return: the resulting expression</span>
+<span class="sd">        :param args: the positional arguments of the call</span>
+<span class="sd">        :param kwargs: the keyword arguments of the call</span>
+<span class="sd">        :return: a :class:`.Call` expression with this expression as the callee</span>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.composite</span><span class="w"> </span><span class="kn">import</span> <span class="n">Call</span>
 
@@ -779,12 +783,32 @@
         <span class="k">return</span> <span class="n">Index</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Not supported: expressions are immutable.</span>
+
+<span class="sd">        :param key: the index key</span>
+<span class="sd">        :param value: the value to set</span>
+<span class="sd">        :raises TypeError: always</span>
+<span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot set indexed item of Expression: </span><span class="si">{</span><span class="n">as_list</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__delitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Not supported: expressions are immutable.</span>
+
+<span class="sd">        :param key: the index key</span>
+<span class="sd">        :raises TypeError: always</span>
+<span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot delete indexed item of Expression: </span><span class="si">{</span><span class="n">as_list</span><span class="p">(</span><span class="n">key</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__getattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Expression</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Generate an :class:`.Attr` expression for accessing the given attribute.</span>
+
+<span class="sd">        :param key: the name of the attribute</span>
+<span class="sd">        :return: an :class:`.Attr` expression with this expression as the object</span>
+<span class="sd">        :raises AttributeError: if the name starts or ends with an underscore</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">key</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">AttributeError</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -793,17 +817,34 @@
             <span class="k">return</span> <span class="n">Attr</span><span class="p">(</span><span class="n">obj</span><span class="o">=</span><span class="bp">self</span><span class="p">,</span> <span class="n">attribute</span><span class="o">=</span><span class="n">key</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__setattr__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Set a private attribute, or an attribute whose name ends with an underscore.</span>
+
+<span class="sd">        :param key: the name of the attribute</span>
+<span class="sd">        :param value: the value to set</span>
+<span class="sd">        :raises TypeError: if the name neither starts nor ends with an underscore</span>
+<span class="sd">        """</span>
         <span class="k">if</span> <span class="n">key</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">key</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">):</span>
             <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__setattr__</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"cannot set public field of Expression: </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__iter__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Not supported: expressions are not iterable.</span>
+
+<span class="sd">        :raises TypeError: always</span>
+<span class="sd">        """</span>
         <span class="c1"># we need to rule iteration out explicitly, otherwise we'd get infinite 'for'</span>
         <span class="c1"># loops through iterating via __getitem__</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">' object is not iterable: </span><span class="si">{</span><span class="nb">repr</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__bool__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Not supported: expressions cannot be converted to a boolean value.</span>
+
+<span class="sd">        :raises TypeError: always</span>
+<span class="sd">        """</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">Expression</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2"> does not permit casting to bool type"</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__repr__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -826,8 +867,10 @@
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    A frozen expression.</span>
 
-<span class="sd">    Frozen expressions cannot be used as subexpressions in other expressions,</span>
-<span class="sd">    but instead support Python's native semantics for equality and hashing.</span>
+<span class="sd">    Frozen expressions do not support operators for creating new expressions, but</span>
+<span class="sd">    instead support Python's native semantics for equality (``==``) and hashing.</span>
+<span class="sd">    When a frozen expression is used as part of another expression, it is converted</span>
+<span class="sd">    back to the underlying un-frozen expression.</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">expression</span><span class="p">:</span> <span class="n">Expression</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -864,16 +907,20 @@
 
 <span class="sd">    Expressions are generated as follows:</span>
 
-<span class="sd">    - Instances of :class:`HasExpressionRepr` are converted by calling method</span>
+<span class="sd">    - Instances of :class:`.HasExpressionRepr` are converted by calling method</span>
 <span class="sd">      :meth:`~.HasExpressionRepr.to_expression`</span>
-<span class="sd">    - Python literals (strings, numbers) are converted to :class:`Lit` expressions</span>
+<span class="sd">    - Python literals (strings, numbers) are converted to :class:`.Lit` expressions</span>
 <span class="sd">    - Python tuples, lists, sets, and dictionaries are converted to equivalent</span>
-<span class="sd">      expressions, and all elements are converted to expressions recursively</span>
+<span class="sd">      expressions, and all elements are converted to expressions recursively;</span>
+<span class="sd">      empty sets are converted to ``set()``</span>
+<span class="sd">    - Frozen sets are converted to ``frozenset(…)`` expressions</span>
+<span class="sd">    - The ``...`` (``Ellipsis``) object is converted to an ``...`` identifier</span>
+<span class="sd">    - Slices are converted to slice expressions, e.g., ``1:5`` or ``::2``</span>
 <span class="sd">    - Numpy arrays are converted to ``array(…)`` expressions, and all elements</span>
 <span class="sd">      are converted to expressions recursively</span>
 <span class="sd">    - Other objects implementing the ``__name__`` attribute are converted to an</span>
-<span class="sd">      :class:`Id` expression with the same name</span>
-<span class="sd">    - All other values are converted to a :class:`Lit` expression</span>
+<span class="sd">      :class:`.Id` expression with the same name</span>
+<span class="sd">    - All other values are converted to a :class:`.Lit` expression</span>
 
 <span class="sd">    :param value: value to convert to an expression</span>
 <span class="sd">    :return: the resulting expression</span>
@@ -1060,8 +1107,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1094,7 +1141,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

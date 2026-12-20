@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/viz/color/_color';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -344,7 +344,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">FunctionType</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">cast</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">cm</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">mpl</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">matplotlib.colors</span><span class="w"> </span><span class="kn">import</span> <span class="n">Colormap</span><span class="p">,</span> <span class="n">LinearSegmentedColormap</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">...api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AllTracker</span><span class="p">,</span> <span class="n">inheritdoc</span><span class="p">,</span> <span class="n">validate_element_types</span><span class="p">,</span> <span class="n">validate_type</span>
@@ -468,11 +468,14 @@
         <span class="bp">self</span><span class="p">,</span> <span class="n">foreground</span><span class="p">:</span> <span class="n">RgbColor</span><span class="p">,</span> <span class="n">background</span><span class="p">:</span> <span class="n">RgbColor</span><span class="p">,</span> <span class="o">**</span><span class="n">colors</span><span class="p">:</span> <span class="n">RgbColor</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        :param foreground: the p color</span>
+<span class="sd">        :param foreground: the foreground color</span>
 <span class="sd">        :param background: the background color</span>
 <span class="sd">        :param colors: additional colors as keyword arguments; one or more of %COLORS%</span>
+<span class="sd">        :raises TypeError: if a color is not a tuple</span>
+<span class="sd">        :raises ValueError: if an unsupported color name is passed as a keyword</span>
+<span class="sd">            argument</span>
 <span class="sd">        """</span>
-        <span class="n">validate_type</span><span class="p">(</span><span class="n">foreground</span><span class="p">,</span> <span class="n">expected_type</span><span class="o">=</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"arg p"</span><span class="p">)</span>
+        <span class="n">validate_type</span><span class="p">(</span><span class="n">foreground</span><span class="p">,</span> <span class="n">expected_type</span><span class="o">=</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"arg foreground"</span><span class="p">)</span>
         <span class="n">validate_type</span><span class="p">(</span><span class="n">background</span><span class="p">,</span> <span class="n">expected_type</span><span class="o">=</span><span class="nb">tuple</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"arg background"</span><span class="p">)</span>
         <span class="n">unsupported_colors</span> <span class="o">=</span> <span class="n">colors</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">-</span> <span class="n">ColorScheme</span><span class="o">.</span><span class="n">_SUPPORTED_COLORS</span>
         <span class="k">if</span> <span class="n">unsupported_colors</span><span class="p">:</span>
@@ -487,7 +490,7 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">foreground</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RgbColor</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        The p color.</span>
+<span class="sd">        The foreground color.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_colors</span><span class="p">[</span><span class="n">ColorScheme</span><span class="o">.</span><span class="n">_COLOR_FOREGROUND</span><span class="p">]</span>
 
@@ -533,7 +536,7 @@
 <span class="w">        </span><span class="sd">"""</span>
 <span class="sd">        The primary accent color.</span>
 
-<span class="sd">        Defaults to the p color if not defined explicitly.</span>
+<span class="sd">        Defaults to the foreground color if not defined explicitly.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_colors</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ColorScheme</span><span class="o">.</span><span class="n">_COLOR_ACCENT_1</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">foreground</span>
 
@@ -586,14 +589,15 @@
 <a class="viewcode-back" href="../../../../apidoc/pytools/viz/color/pytools.viz.color.ColorScheme.html#pytools.viz.color.ColorScheme.contrast_color">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">contrast_color</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">fill_color</span><span class="p">:</span> <span class="n">RgbColor</span> <span class="o">|</span> <span class="n">RgbaColor</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RgbColor</span> <span class="o">|</span> <span class="n">RgbaColor</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Return the p color or background color of this color schema,</span>
+<span class="sd">        Return the foreground color or background color of this color scheme,</span>
 <span class="sd">        depending on which maximises contrast with the given fill color.</span>
 
-<span class="sd">        If the fill colour includes an alpha channel, this will be included unchanged</span>
-<span class="sd">        with the resulting contrast colour.</span>
+<span class="sd">        If the fill color includes an alpha channel, this will be included unchanged</span>
+<span class="sd">        with the resulting contrast color.</span>
 
 <span class="sd">        :param fill_color: RGB or RGBA encoded fill color to maximise contrast with</span>
 <span class="sd">        :return: the matching contrast color</span>
+<span class="sd">        :raises ValueError: if arg fill_color does not have 3 or 4 channels</span>
 <span class="sd">        """</span>
 
         <span class="k">if</span> <span class="ow">not</span> <span class="mi">3</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">fill_color</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">4</span><span class="p">:</span>
@@ -648,7 +652,7 @@
     <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="n">ColorScheme</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">k</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_COLOR_"</span><span class="p">)</span>
     <span class="ow">and</span> <span class="p">(</span>
-        <span class="n">k</span>
+        <span class="n">v</span>
         <span class="ow">not</span> <span class="ow">in</span> <span class="p">{</span>
             <span class="n">ColorScheme</span><span class="o">.</span><span class="n">_COLOR_FOREGROUND</span><span class="p">,</span>
             <span class="n">ColorScheme</span><span class="o">.</span><span class="n">_COLOR_BACKGROUND</span><span class="p">,</span>
@@ -668,11 +672,11 @@
 <span class="nd">@inheritdoc</span><span class="p">(</span><span class="n">match</span><span class="o">=</span><span class="s2">"[see superclass]"</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">MatplotColorScheme</span><span class="p">(</span><span class="n">ColorScheme</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    A color scheme for use with `matplotlib`, based on *semantic* color designations</span>
-<span class="sd">    and a default color bar, preventing code from referring to colors.</span>
+<span class="sd">    A color scheme for use with `matplotlib`, mapping *semantic* color designations</span>
+<span class="sd">    to RGB colors and providing a default colormap for color gradients.</span>
 
-<span class="sd">    For an overview of matplotlib's named color maps, see</span>
-<span class="sd">    `here &lt;https://matplotlib.org/tutorials/colors/colormaps.html&gt;`_.</span>
+<span class="sd">    For an overview of matplotlib's named colormaps, see</span>
+<span class="sd">    `here &lt;https://matplotlib.org/stable/users/explain/colors/colormaps.html&gt;`_.</span>
 <span class="sd">    """</span>
 
     <span class="n">_colormap</span><span class="p">:</span> <span class="n">Colormap</span>
@@ -685,22 +689,42 @@
         <span class="o">**</span><span class="n">colors</span><span class="p">:</span> <span class="n">RgbColor</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        :param colormap: the colormap for this style (see `Colormap reference</span>
+<span class="sd">        :param colormap: the default colormap for this color scheme, either as a</span>
+<span class="sd">            :class:`~matplotlib.colors.Colormap` instance or as the name of a colormap</span>
+<span class="sd">            registered in :data:`matplotlib.colormaps` (see `Colormap reference</span>
 <span class="sd">            &lt;https://matplotlib.org/stable/gallery/color/colormap_reference.html&gt;`__)</span>
+<span class="sd">        :raises KeyError: if arg colormap is a string that is not the name of a</span>
+<span class="sd">            registered colormap</span>
+<span class="sd">        :raises ValueError: if arg colormap is neither a colormap nor a string</span>
 <span class="sd">        """</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">foreground</span><span class="o">=</span><span class="n">foreground</span><span class="p">,</span> <span class="n">background</span><span class="o">=</span><span class="n">background</span><span class="p">,</span> <span class="o">**</span><span class="n">colors</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colormap</span><span class="p">,</span> <span class="n">Colormap</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_colormap</span> <span class="o">=</span> <span class="n">colormap</span>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">colormap</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_colormap</span> <span class="o">=</span> <span class="n">cm</span><span class="o">.</span><span class="n">get_cmap</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">colormap</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_colormap</span> <span class="o">=</span> <span class="n">mpl</span><span class="o">.</span><span class="n">colormaps</span><span class="p">[</span><span class="n">colormap</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"arg colormap must be a Colormap or a string"</span><span class="p">)</span>
 
+    <span class="c1"># merge the docstring with the docstring of the superclass initializer: insert</span>
+    <span class="c1"># the colormap parameter before the colors parameter, and the exceptions after</span>
+    <span class="c1"># the exceptions of the superclass</span>
     <span class="n">__doc_lines</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="n">ColorScheme</span><span class="o">.</span><span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
-    <span class="n">__doc_lines</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)[</span><span class="mi">1</span><span class="p">:])</span>
+    <span class="n">__doc_lines_own</span> <span class="o">=</span> <span class="n">cast</span><span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">__i_raises</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="n">i</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">__doc_lines_own</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">":raises"</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">__i_colors</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="n">i</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">line</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">__doc_lines</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">":param colors:"</span><span class="p">)</span>
+    <span class="p">)</span>
+    <span class="n">__doc_lines</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="n">__doc_lines_own</span><span class="p">[</span><span class="n">__i_raises</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">__doc_lines</span><span class="p">[</span><span class="n">__i_colors</span><span class="p">:</span><span class="n">__i_colors</span><span class="p">]</span> <span class="o">=</span> <span class="n">__doc_lines_own</span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="n">__i_raises</span><span class="p">]</span>
     <span class="fm">__init__</span><span class="o">.</span><span class="vm">__doc__</span> <span class="o">=</span> <span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">__doc_lines</span><span class="p">)</span>
-    <span class="k">del</span> <span class="n">__doc_lines</span>
+    <span class="k">del</span> <span class="n">__doc_lines</span><span class="p">,</span> <span class="n">__doc_lines_own</span><span class="p">,</span> <span class="n">__i_raises</span><span class="p">,</span> <span class="n">__i_colors</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">colormap</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Colormap</span><span class="p">:</span>
@@ -808,8 +832,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -842,7 +866,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/data/_linkage';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -338,8 +338,8 @@
 
 <span class="sd">:class:`LinkageTree` is the internal representation of dendrograms.</span>
 
-<span class="sd">:class:`LinkageNode` and :class:`LeafNode` are the building blocks of</span>
-<span class="sd">:class:`LinkageTree`. Both these classes inherit from :class:`BaseNode`.</span>
+<span class="sd">:class:`.LinkageNode` and :class:`.LeafNode` are the building blocks of</span>
+<span class="sd">:class:`LinkageTree`. Both these classes inherit from :class:`.Node`.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -397,6 +397,10 @@
 <span class="sd">    A traversable tree derived from a SciPy linkage matrix.</span>
 
 <span class="sd">    Supports :func:`len`, numerical indexing, and node iteration.</span>
+
+<span class="sd">    Indexing and iteration access the nodes by their index, i.e., the leaf nodes</span>
+<span class="sd">    first, followed by the inner nodes; use :meth:`iter_nodes` to traverse the tree</span>
+<span class="sd">    depth-first.</span>
 <span class="sd">    """</span>
 
     <span class="n">__F_CHILD_LEFT</span> <span class="o">=</span> <span class="mi">0</span>
@@ -409,9 +413,9 @@
     <span class="c1">#: `(&lt;index of left child&gt;,</span>
     <span class="c1">#: &lt;index of right child&gt;,</span>
     <span class="c1">#: &lt;distance between children&gt;,</span>
-    <span class="c1">#: &lt;number of descendant nodes&gt;)`,</span>
-    <span class="c1">#: where the descendant nodes include the nodes from the entire sub-tree,</span>
-    <span class="c1">#: from direct children down to leaf nodes.</span>
+    <span class="c1">#: &lt;number of leaves in the cluster&gt;)`,</span>
+    <span class="c1">#: where the cluster comprises all leaf nodes of the sub-tree formed by the new</span>
+    <span class="c1">#: node, i.e., the original observations it combines.</span>
     <span class="n">scipy_linkage_matrix</span><span class="p">:</span> <span class="n">LinkageMatrix</span>
 
     <span class="c1">#: The maximum possible distance in the linkage tree; this determines the height of</span>
@@ -449,13 +453,17 @@
 <span class="sd">            and `1.0`, and should add up to `1.0`</span>
 <span class="sd">        :param max_distance: maximum theoretical distance value; this must be equal</span>
 <span class="sd">            to, or greater than the maximum distance in arg `scipy_linkage_matrix`</span>
-<span class="sd">            (optional)</span>
+<span class="sd">            (optional; defaults to the maximum distance in the linkage matrix)</span>
 <span class="sd">        :param distance_label: a label describing the type and/or unit of distances</span>
 <span class="sd">            passed in arg `scipy_linkage_matrix` (optional)</span>
 <span class="sd">        :param leaf_label: a label describing the type of names</span>
 <span class="sd">            passed in arg `leaf_names` (optional)</span>
 <span class="sd">        :param weight_label: a label describing the type and/or unit of weights</span>
 <span class="sd">            passed in arg `leaf_weights` (optional)</span>
+<span class="sd">        :raises ValueError: if the number of leaf names or leaf weights does not match</span>
+<span class="sd">            the linkage matrix, if any leaf weight is outside the range from 0.0 to</span>
+<span class="sd">            1.0, or if arg ``max_distance`` is smaller than the maximum distance in the</span>
+<span class="sd">            linkage matrix</span>
 <span class="sd">        """</span>
 
         <span class="n">n_branches</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">scipy_linkage_matrix</span><span class="p">)</span>
@@ -470,7 +478,7 @@
         <span class="n">leaf_names</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">leaf_names</span><span class="p">]</span>
         <span class="n">leaf_weights</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">weight</span><span class="p">)</span> <span class="k">for</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">leaf_weights</span><span class="p">]</span>
 
-        <span class="n">_validate_leaves</span><span class="p">(</span><span class="n">leaf_names</span><span class="p">,</span> <span class="s2">"leaf_labels"</span><span class="p">)</span>
+        <span class="n">_validate_leaves</span><span class="p">(</span><span class="n">leaf_names</span><span class="p">,</span> <span class="s2">"leaf_names"</span><span class="p">)</span>
         <span class="n">_validate_leaves</span><span class="p">(</span><span class="n">leaf_weights</span><span class="p">,</span> <span class="s2">"leaf_weights"</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="p">(</span><span class="mf">0.0</span> <span class="o">&lt;=</span> <span class="n">weight</span> <span class="o">&lt;=</span> <span class="mf">1.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">leaf_weights</span><span class="p">):</span>
@@ -524,6 +532,7 @@
 
 <span class="sd">        :param node: the node for which to get the children</span>
 <span class="sd">        :return: ``None`` if the node is a leaf, otherwise the pair of children</span>
+<span class="sd">        :raises ValueError: if the node is not a node in this linkage tree</span>
 <span class="sd">        """</span>
 
         <span class="n">node_index</span> <span class="o">=</span> <span class="n">node</span><span class="o">.</span><span class="n">index</span>
@@ -547,7 +556,7 @@
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">n_leaves</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        The number of leave nodes in this linkage tree.</span>
+<span class="sd">        The number of leaf nodes in this linkage tree.</span>
 <span class="sd">        """</span>
         <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scipy_linkage_matrix</span><span class="p">)</span>
 
@@ -555,9 +564,9 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/data/pytools.data.LinkageTree.html#pytools.data.LinkageTree.sort_by_weight">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">sort_by_weight</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">LinkageTree</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Create a copy of this linkage trees, switching the left and right nodes of</span>
-<span class="sd">        branches such that the mean leaf weight or any left node is always greater</span>
-<span class="sd">        than the mean leaf weight in the right node.</span>
+<span class="sd">        Create a copy of this linkage tree, switching the left and right nodes of</span>
+<span class="sd">        branches such that the mean leaf weight of any left node is always greater</span>
+<span class="sd">        than or equal to the mean leaf weight of the right node.</span>
 
 <span class="sd">        :return: a copy of this linkage tree with sorting applied</span>
 <span class="sd">        """</span>
@@ -597,11 +606,12 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/data/pytools.data.LinkageTree.html#pytools.data.LinkageTree.iter_nodes">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">iter_nodes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">inner</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Node</span><span class="p">]:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        Traverse this linkage tree depth-first and return all nodes.</span>
+<span class="sd">        Traverse this linkage tree depth-first, from left to right, and return all</span>
+<span class="sd">        nodes; each inner node is returned before its children (pre-order).</span>
 
-<span class="sd">        :param inner: if ``True``, iterate inner nodes; if ``False``, iterate</span>
-<span class="sd">           leaf nodes only</span>
-<span class="sd">        :return: an iterator for all nodes</span>
+<span class="sd">        :param inner: if ``True``, iterate inner nodes as well as leaf nodes; if</span>
+<span class="sd">           ``False``, iterate leaf nodes only</span>
+<span class="sd">        :return: an iterator for the nodes</span>
 <span class="sd">        """</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">_iter</span><span class="p">(</span><span class="n">n</span><span class="p">:</span> <span class="n">Node</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="n">Node</span><span class="p">]:</span>
@@ -680,8 +690,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -714,7 +724,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

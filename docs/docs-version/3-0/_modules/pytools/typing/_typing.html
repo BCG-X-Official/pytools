@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/typing/_typing';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -334,7 +334,7 @@
                   
   <h1>Source code for pytools.typing._typing</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""</span>
-<span class="sd">Implementation of unions.</span>
+<span class="sd">Implementation of :mod:`pytools.typing`.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
@@ -374,8 +374,6 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">typing_inspect</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ti</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing_extensions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Never</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">pytools.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">subsdoc</span>
 
 <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span> <span class="o">&gt;=</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">11</span><span class="p">):</span>
 
@@ -459,10 +457,15 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/typing/pytools.typing.get_common_generic_base.html#pytools.typing.get_common_generic_base">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_common_generic_base</span><span class="p">(</span><span class="n">classes</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">type</span><span class="p">[</span><span class="n">T</span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="nb">type</span><span class="p">[</span><span class="n">T</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get the most specific common type of the given objects.</span>
+<span class="sd">    Get the most specific common base class of the given classes.</span>
 
-<span class="sd">    :param classes: the objects to get the common type of</span>
-<span class="sd">    :return: the most specific common type</span>
+<span class="sd">    If the common base class is generic, return its generic instance with the type</span>
+<span class="sd">    arguments shared by all given classes, e.g., ``MyClass[int]``.</span>
+
+<span class="sd">    :param classes: the classes to get the common base class of</span>
+<span class="sd">    :return: the most specific common base class</span>
+<span class="sd">    :raises TypeError: if the common base class is generic, but the given classes</span>
+<span class="sd">        have different generic instances of it</span>
 <span class="sd">    """</span>
     <span class="c1"># Get the unique classes</span>
     <span class="n">classes_unique</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">classes</span><span class="p">)</span>
@@ -510,7 +513,8 @@
 
 <span class="sd">    :param classes: the classes to get the common subclass of</span>
 <span class="sd">    :return: the most general common subclass</span>
-<span class="sd">    :raises TypeError: if the classes have no common subclass</span>
+<span class="sd">    :raises TypeError: if no classes are given, or if the classes have no common</span>
+<span class="sd">        subclass</span>
 <span class="sd">    """</span>
     <span class="c1"># iterate over the classes, excluding duplicates</span>
     <span class="n">iter_classes</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">classes</span><span class="p">))</span>
@@ -560,16 +564,16 @@
 <span class="sd">                def __init__(self, value: int):</span>
 <span class="sd">                    super().__init__(value)</span>
 
-<span class="sd">    Calling ``get_generic_base_arguments(MyClass[float], MyClass)`` will yield</span>
-<span class="sd">    ``MyClass[float]``.</span>
-<span class="sd">    Calling ``get_generic_base_arguments(MySubclass, MyClass)`` will yield</span>
-<span class="sd">    ``MyClass[int]``.</span>
+<span class="sd">    Calling ``get_generic_instance(MyClass[float], MyClass)`` returns</span>
+<span class="sd">    ``[MyClass[float]]``.</span>
+<span class="sd">    Calling ``get_generic_instance(MySubclass, MyClass)`` returns</span>
+<span class="sd">    ``[MyClass[int]]``.</span>
 
 <span class="sd">    :param subclass: the subclass for which to get the type arguments of the base class</span>
 <span class="sd">    :param base: the base class for which to get the type arguments</span>
 <span class="sd">    :return: the generic instances of the base class</span>
-<span class="sd">    :raises TypeError: if arg base is not a generic class, or if arg subclass is not a</span>
-<span class="sd">        subclass of arg base</span>
+<span class="sd">    :raises TypeError: if arg base is a generic instance with type arguments rather</span>
+<span class="sd">        than a generic class, or if arg subclass is not a subclass of arg base</span>
 <span class="sd">    """</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_walk_bases</span><span class="p">(</span><span class="n">subclass_</span><span class="p">:</span> <span class="nb">type</span><span class="p">,</span> <span class="n">bindings</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">TypeVar</span><span class="p">,</span> <span class="nb">type</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Iterator</span><span class="p">[</span><span class="nb">type</span><span class="p">]:</span>
@@ -657,20 +661,18 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/typing/pytools.typing.get_generic_bases.html#pytools.typing.get_generic_bases">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_generic_bases</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">generic_instance</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="o">...</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Extended version of typing_inspect.get_generic_bases that covers some special cases</span>
-<span class="sd">    for generic instances of generic aliases.</span>
+<span class="sd">    Extended version of ``typing_inspect.get_generic_bases`` that covers some special</span>
+<span class="sd">    cases for generic instances of generic aliases.</span>
 
-<span class="sd">    Must be called with a generic instance, rather than a generic alias.</span>
+<span class="sd">    - If the origin is a :class:`~collections.abc.Iterator`, return a generic instance</span>
+<span class="sd">      of its base class, :class:`~collections.abc.Iterable`</span>
+<span class="sd">    - If the origin is a :class:`~collections.abc.AsyncIterator`, return a generic</span>
+<span class="sd">      instance of its base class, :class:`~collections.abc.AsyncIterable`</span>
 
-<span class="sd">    - If the origin is a :class:`.Iterator`, return a generic instance of its base</span>
-<span class="sd">      class, :class:`.Iterable`</span>
-<span class="sd">    - If the origin is a :class:`.AsyncIterator`, return a generic instance of its base</span>
-<span class="sd">      class, :class:`.AsyncIterable`</span>
-
-<span class="sd">    :param generic_instance: the generic instance to get the generic bases of (note that</span>
-<span class="sd">        this is not a non-generic type, as in the original function in</span>
-<span class="sd">        :mod:`typing_inspect`)</span>
-<span class="sd">    :return: the generic bases of the generic instance</span>
+<span class="sd">    :param generic_instance: the generic class or generic instance (e.g.,</span>
+<span class="sd">        ``Iterator[int]``) to get the generic bases of; unlike the original function</span>
+<span class="sd">        in ``typing_inspect``, this also accepts generic instances</span>
+<span class="sd">    :return: the generic bases of the generic class or instance</span>
 <span class="sd">    """</span>
 
     <span class="n">generic_instance</span> <span class="o">=</span> <span class="n">_replace_deprecated_type</span><span class="p">(</span><span class="n">generic_instance</span><span class="p">)</span>
@@ -702,23 +704,44 @@
 
 <div class="viewcode-block" id="get_type_arguments">
 <a class="viewcode-back" href="../../../apidoc/pytools/typing/pytools.typing.get_type_arguments.html#pytools.typing.get_type_arguments">[docs]</a>
-<span class="nd">@subsdoc</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="s2">"Given a subclass"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">"Given an object"</span><span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="s2">"generic instances"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">"type arguments"</span><span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span>
-    <span class="n">pattern</span><span class="o">=</span><span class="s2">"single generic instance"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">"single tuple of type arguments"</span>
-<span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s2">"\[float\]"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">"(3.0)"</span><span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s2">"MySubclass, MyClass"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">"MySubclass(), MyClass"</span><span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span><span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s2">":param subclass: the subclass"</span><span class="p">,</span> <span class="n">replacement</span><span class="o">=</span><span class="s2">":param obj: the object"</span><span class="p">)</span>
-<span class="nd">@subsdoc</span><span class="p">(</span>
-    <span class="n">pattern</span><span class="o">=</span><span class="sa">r</span><span class="s2">":return: the generic instances of the base class"</span><span class="p">,</span>
-    <span class="n">replacement</span><span class="o">=</span><span class="p">(</span>
-        <span class="s2">":return: the type arguments of the base class, each as a tuple of types"</span>
-    <span class="p">),</span>
-    <span class="n">using</span><span class="o">=</span><span class="n">get_generic_instance</span><span class="p">,</span>
-<span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_type_arguments</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="o">...</span><span class="p">]]:</span>
-<span class="w">    </span><span class="sd">"""[see above]"""</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Given an object and a generic base class, get the type arguments of the base</span>
+<span class="sd">    class, substituting all type arguments along the class hierarchy.</span>
+
+<span class="sd">    In most cases this will return a single tuple of type arguments, but in the case of</span>
+<span class="sd">    multiple inheritance with different type arguments, it may return more than one.</span>
+
+<span class="sd">    The type arguments of a generic class are only known for an object if it was</span>
+<span class="sd">    created from a generic instance of the class, e.g., ``MyClass[float](3.0)``;</span>
+<span class="sd">    otherwise, unbound type variables are inferred from their bounds or</span>
+<span class="sd">    constraints, or as :obj:`~typing.Any`.</span>
+
+<span class="sd">    As an example, consider this generic class and its subclass:</span>
+
+<span class="sd">    .. code-block:: python</span>
+
+<span class="sd">            class MyClass(Generic[T]):</span>
+
+<span class="sd">                def __init__(self, value: T):</span>
+<span class="sd">                    self.value = value</span>
+
+<span class="sd">            class MySubclass(MyClass[int]):</span>
+
+<span class="sd">                def __init__(self, value: int):</span>
+<span class="sd">                    super().__init__(value)</span>
+
+<span class="sd">    Calling ``get_type_arguments(MySubclass(1), MyClass)`` returns ``[(int,)]``.</span>
+<span class="sd">    Calling ``get_type_arguments(MyClass[float](3.0), MyClass)`` returns</span>
+<span class="sd">    ``[(float,)]``, whereas ``get_type_arguments(MyClass(3.0), MyClass)`` returns</span>
+<span class="sd">    ``[(Any,)]``.</span>
+
+<span class="sd">    :param obj: the object for which to get the type arguments of the base class</span>
+<span class="sd">    :param base: the base class for which to get the type arguments</span>
+<span class="sd">    :return: the type arguments of the base class, each as a tuple of types</span>
+<span class="sd">    :raises TypeError: if arg base is a generic instance with type arguments rather</span>
+<span class="sd">        than a generic class, or if the type of arg obj is not a subclass of arg base</span>
+<span class="sd">    """</span>
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">get_args</span><span class="p">,</span> <span class="n">get_generic_instance</span><span class="p">(</span><span class="n">ti</span><span class="o">.</span><span class="n">get_generic_type</span><span class="p">(</span><span class="n">obj</span><span class="p">),</span> <span class="n">base</span><span class="p">)))</span></div>
 
 
@@ -730,10 +753,17 @@
 <span class="sd">    Check if a class is a subclass of a generic instance, i.e., it is a subclass of the</span>
 <span class="sd">    generic class, and has compatible type arguments.</span>
 
+<span class="sd">    Also supports :obj:`~typing.Any`, :obj:`~typing.Never` and ``None`` as types,</span>
+<span class="sd">    unions of types for both arguments, and a tuple of types for arg ``base``, which</span>
+<span class="sd">    is matched if the subclass matches at least one of its types.</span>
+
 <span class="sd">    :param subclass: the (potentially generic) subclass to check</span>
 <span class="sd">    :param base: the (potentially generic) base class to check against</span>
 <span class="sd">    :return: ``True`` if the class is a subclass of the generic instance, ``False``</span>
 <span class="sd">        otherwise</span>
+<span class="sd">    :raises TypeError: if arg ``subclass`` is not a type or type-like, if arg</span>
+<span class="sd">        ``base`` is not a type, type-like, or tuple of types or type-likes, or if a</span>
+<span class="sd">        type construct is not supported</span>
 <span class="sd">    """</span>
 
     <span class="c1"># As a special case, type `Any` is a superclass of anything</span>
@@ -765,7 +795,7 @@
             <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">issubclass_generic</span><span class="p">(</span><span class="n">subclass</span><span class="p">,</span> <span class="n">arg</span><span class="p">)</span> <span class="k">for</span> <span class="n">arg</span> <span class="ow">in</span> <span class="n">base</span><span class="p">)</span>
         <span class="k">except</span> <span class="ne">TypeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"isinstance_generic() arg 2 must be a type, type-like, or tuple of "</span>
+                <span class="sa">f</span><span class="s2">"issubclass_generic() arg 2 must be a type, type-like, or tuple of "</span>
                 <span class="sa">f</span><span class="s2">"types or type-likes, but got </span><span class="si">{</span><span class="n">base</span><span class="si">!r}</span><span class="s2">"</span>
             <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
@@ -785,7 +815,7 @@
     <span class="n">base_origin</span> <span class="o">=</span> <span class="n">get_origin</span><span class="p">(</span><span class="n">base</span><span class="p">)</span> <span class="ow">or</span> <span class="n">base</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">base_origin</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"isinstance_generic() arg 2 must be a type, type-like, or tuple of types "</span>
+            <span class="sa">f</span><span class="s2">"issubclass_generic() arg 2 must be a type, type-like, or tuple of types "</span>
             <span class="sa">f</span><span class="s2">"or type-likes, but got </span><span class="si">{</span><span class="n">base</span><span class="si">!r}</span><span class="s2">"</span>
         <span class="p">)</span>
 
@@ -794,7 +824,7 @@
     <span class="n">subclass_origin</span> <span class="o">=</span> <span class="n">get_origin</span><span class="p">(</span><span class="n">subclass</span><span class="p">)</span> <span class="ow">or</span> <span class="n">subclass</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">subclass_origin</span><span class="p">,</span> <span class="nb">type</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-            <span class="sa">f</span><span class="s2">"isinstance_generic() arg 1 must be a type or type-like, but got "</span>
+            <span class="sa">f</span><span class="s2">"issubclass_generic() arg 1 must be a type or type-like, but got "</span>
             <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">subclass</span><span class="si">!r}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="k">elif</span> <span class="ow">not</span> <span class="nb">issubclass</span><span class="p">(</span><span class="n">subclass_origin</span><span class="p">,</span> <span class="n">base_origin</span><span class="p">):</span>
@@ -848,13 +878,20 @@
 <a class="viewcode-back" href="../../../apidoc/pytools/typing/pytools.typing.isinstance_generic.html#pytools.typing.isinstance_generic">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">isinstance_generic</span><span class="p">(</span><span class="n">obj</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">base</span><span class="p">:</span> <span class="nb">type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Check if an object is an instance of a generic instance, i.e., it is a subclass of</span>
-<span class="sd">    the generic class, and has compatible type arguments.</span>
+<span class="sd">    Check if an object is an instance of a generic instance, i.e., it is an instance</span>
+<span class="sd">    of the generic class, and has compatible type arguments.</span>
+
+<span class="sd">    The type arguments of an object are only known if it was created from a generic</span>
+<span class="sd">    instance of its class, e.g., ``MyClass[int](1)``; otherwise, they are inferred</span>
+<span class="sd">    from the bounds or constraints of the type variables, or as</span>
+<span class="sd">    :obj:`~typing.Any`.</span>
 
 <span class="sd">    :param obj: the object to check</span>
 <span class="sd">    :param base: the generic class to check against</span>
 <span class="sd">    :return: ``True`` if the object is an instance of the generic instance, ``False``</span>
 <span class="sd">        otherwise</span>
+<span class="sd">    :raises TypeError: if arg ``base`` is not a type, type-like, or tuple of types or</span>
+<span class="sd">        type-likes, or if a type construct is not supported</span>
 <span class="sd">    """</span>
     <span class="k">return</span> <span class="n">issubclass_generic</span><span class="p">(</span><span class="n">ti</span><span class="o">.</span><span class="n">get_generic_type</span><span class="p">(</span><span class="n">obj</span><span class="p">),</span> <span class="n">base</span><span class="p">)</span></div>
 
@@ -1022,8 +1059,8 @@
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -1056,7 +1093,7 @@
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

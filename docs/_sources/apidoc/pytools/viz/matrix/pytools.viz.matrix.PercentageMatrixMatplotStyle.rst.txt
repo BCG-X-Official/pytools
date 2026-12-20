@@ -37,6 +37,9 @@ pytools.viz.matrix.PercentageMatrixMatplotStyle
       ~PercentageMatrixMatplotStyle.cell_formatter
       ~PercentageMatrixMatplotStyle.colorbar
       ~PercentageMatrixMatplotStyle.colors
+      ~PercentageMatrixMatplotStyle.colormap_normalize
+      ~PercentageMatrixMatplotStyle.colorbar_major_formatter
+      ~PercentageMatrixMatplotStyle.colorbar_minor_formatter
       ~PercentageMatrixMatplotStyle.nan_substitute
    
    

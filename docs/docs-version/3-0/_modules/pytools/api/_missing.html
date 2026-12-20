@@ -25,23 +25,23 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../../_static/styles/theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
-<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=18bd87630a240e9c25be" rel="stylesheet" />
+  <link href="../../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/css/gamma.css?v=5c8aca28" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../../_static/scripts/fontawesome.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be" />
-<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be" />
+  <link rel="preload" as="script" href="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
     <script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
     <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/js/gamma.js?v=6cc5c158"></script>
-    <script src="../../../_static/js/versions.js?v=bb9272fc"></script>
+    <script src="../../../_static/js/versions.js?v=a6fba9b1"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/pytools/api/_missing';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
@@ -50,7 +50,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="3.0.3" />
+  <meta name="docsearch:version" content="3.0.4" />
   
     
     <script src="../../../_static/searchtools.js"></script>
@@ -98,7 +98,7 @@
   
     <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
 <div class="bd-header__inner bd-page-width">
-  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+  <button type="button" class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation" aria-expanded="false" aria-controls="pst-primary-sidebar-modal">
     <span class="fa-solid fa-bars"></span>
   </button>
   
@@ -217,7 +217,7 @@
       
         
       
-      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <dialog id="pst-primary-sidebar-modal" tabindex="-1"></dialog>
       <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
@@ -309,7 +309,7 @@
     
     <li class="breadcrumb-item breadcrumb-home">
       <a href="../../../index.html" class="nav-link" aria-label="Home">
-        <i class="fa-solid fa-home"></i>
+        <i class="fa-solid fa-house"></i>
       </a>
     </li>
     
@@ -333,99 +333,109 @@
                 <article class="bd-article">
                   
   <h1>Source code for pytools.api._missing</h1><div class="highlight"><pre>
-<span></span>"""
-Implementation of ``MissingClassMeta``.
-"""
+<span></span><span class="sd">"""</span>
+<span class="sd">Implementation of ``MissingClassMeta``.</span>
+<span class="sd">"""</span>
 
-import logging
-from collections.abc import Callable
-from typing import Any, NoReturn
+<span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">NoReturn</span>
 
-log = logging.getLogger(__name__)
+<span class="n">log</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
-__all__ = ["MissingClassMeta", "missing_function"]
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"MissingClassMeta"</span><span class="p">,</span> <span class="s2">"missing_function"</span><span class="p">]</span>
 
 
 <div class="viewcode-block" id="missing_function">
 <a class="viewcode-back" href="../../../apidoc/pytools/api/pytools.api.missing_function.html#pytools.api.missing_function">[docs]</a>
-def missing_function(name: str, module: str) -&gt; Callable[..., NoReturn]:
-    """
-    Create a placeholder function for a function that could not be imported from an
-    optional dependency.
+<span class="k">def</span><span class="w"> </span><span class="nf">missing_function</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">NoReturn</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Create a placeholder function for a function that could not be imported from an</span>
+<span class="sd">    optional dependency.</span>
 
-    The placeholder function raises an ImportError when called, stating that the given
-    function is missing, and the module that defines it needs to be installed.
+<span class="sd">    The placeholder function raises an ImportError when called, stating that the given</span>
+<span class="sd">    function is missing, and the module that defines it needs to be installed.</span>
 
-    :param name: the name of the missing function
-    :param module: the name of the module that defines the function
-    :return: a callable that raises an ImportError when called
-    """
+<span class="sd">    :param name: the name of the missing function</span>
+<span class="sd">    :param module: the name of the module that defines the function</span>
+<span class="sd">    :return: a callable that raises an ImportError when called</span>
+<span class="sd">    """</span>
 
-    def _missing(*_args: Any, **_kwargs: Any) -&gt; NoReturn:
-        raise ImportError(
-            f"Module {module!r} needs to be installed to use the {name!r} function"
-        )
+    <span class="k">def</span><span class="w"> </span><span class="nf">_missing</span><span class="p">(</span><span class="o">*</span><span class="n">_args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">_kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NoReturn</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Module </span><span class="si">{</span><span class="n">module</span><span class="si">!r}</span><span class="s2"> needs to be installed to use the </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2"> function"</span>
+        <span class="p">)</span>
 
-    return _missing</div>
+    <span class="k">return</span> <span class="n">_missing</span></div>
 
 
 
 <div class="viewcode-block" id="MissingClassMeta">
 <a class="viewcode-back" href="../../../apidoc/pytools/api/pytools.api.MissingClassMeta.html#pytools.api.MissingClassMeta">[docs]</a>
-class MissingClassMeta(type):
-    """
-    A metaclass that creates a placeholder for a class that could not be imported
-    from an optional dependency.
+<span class="k">class</span><span class="w"> </span><span class="nc">MissingClassMeta</span><span class="p">(</span><span class="nb">type</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    A metaclass that creates a placeholder for a class that could not be imported</span>
+<span class="sd">    from an optional dependency.</span>
 
-    The placeholder class raises an ImportError when instantiated, stating that the
-    given class is missing, and the module that defines it needs to be installed.
+<span class="sd">    The placeholder class raises an ImportError when instantiated, stating that the</span>
+<span class="sd">    given class is missing, and the module that defines it needs to be installed.</span>
 
-    Usage:
+<span class="sd">    The base classes and the namespace (including the docstring) of the placeholder</span>
+<span class="sd">    class definition are ignored.</span>
 
-    .. code-block:: python
+<span class="sd">    Usage:</span>
 
-        try:
-            from some_module import SomeClass
-        except ImportError:
-            class SomeClass(metaclass=MissingClassMeta, module="some_module"):
-                \"""Placeholder class for the missing ``SomeClass``.\"""
-    """
+<span class="sd">    .. code-block:: python</span>
 
-    def __init__(
-        cls,
-        name: str,
-        base: tuple[type, ...],
-        namespace: dict[str, Any],
-        *,
-        module: str,
-    ) -&gt; None:
-        """
-        :param name: the name of the missing class
-        :param base: the base classes of the missing class
-        :param namespace: the namespace of the missing class
-        :param module: the name of the package dependency that is missing
-        """
-        super().__init__(name, base, namespace)
-        # set the module of the missing class to the package name
-        cls.__module__ = module
+<span class="sd">        try:</span>
+<span class="sd">            from some_module import SomeClass</span>
+<span class="sd">        except ImportError:</span>
+<span class="sd">            class SomeClass(metaclass=MissingClassMeta, module="some_module"):</span>
+<span class="sd">                pass</span>
+<span class="sd">    """</span>
 
-    def __new__(
-        cls,
-        name: str,
-        base: tuple[type, ...],
-        namespace: dict[str, Any],
-        *,
-        module: str,
-    ) -&gt; Any:
-        return super().__new__(cls, name, (), {})
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">base</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+        <span class="n">namespace</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        :param name: the name of the missing class</span>
+<span class="sd">        :param base: the base classes of the missing class (ignored)</span>
+<span class="sd">        :param namespace: the namespace of the missing class (ignored)</span>
+<span class="sd">        :param module: the name of the package dependency that is missing</span>
+<span class="sd">        """</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">namespace</span><span class="p">)</span>
+        <span class="c1"># set the module of the missing class to the package name</span>
+        <span class="bp">cls</span><span class="o">.</span><span class="vm">__module__</span> <span class="o">=</span> <span class="n">module</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__new__</span><span class="p">(</span>
+        <span class="bp">cls</span><span class="p">,</span>
+        <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+        <span class="n">base</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">type</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span>
+        <span class="n">namespace</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
+        <span class="o">*</span><span class="p">,</span>
+        <span class="n">module</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__new__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="p">(),</span> <span class="p">{})</span>
 
 <div class="viewcode-block" id="MissingClassMeta.__call__">
 <a class="viewcode-back" href="../../../apidoc/pytools/api/pytools.api.MissingClassMeta.html#pytools.api.MissingClassMeta.__call__">[docs]</a>
-    def __call__(cls, *args: Any, **kwargs: Any) -&gt; None:
-        raise ImportError(
-            f"Module {cls.__module__!r} needs to be installed to use the "
-            f"{cls.__name__!r} class"
-        )</div>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Raise an :class:`ImportError`, since the missing class cannot be instantiated.</span>
+
+<span class="sd">        :param args: ignored</span>
+<span class="sd">        :param kwargs: ignored</span>
+<span class="sd">        :raises ImportError: always</span>
+<span class="sd">        """</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"Module </span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__module__</span><span class="si">!r}</span><span class="s2"> needs to be installed to use the "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span><span class="si">!r}</span><span class="s2"> class"</span>
+        <span class="p">)</span></div>
 </div>
 
 </pre></div>
@@ -457,8 +467,8 @@ class MissingClassMeta(type):
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../../_static/scripts/bootstrap.js?digest=18bd87630a240e9c25be"></script>
-<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=18bd87630a240e9c25be"></script>
+  <script defer src="../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -491,7 +501,7 @@ class MissingClassMeta(type):
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.23.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
