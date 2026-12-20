@@ -1,0 +1,50 @@
+# CodeQL code scanning (advanced setup). Each baseline branch scans the languages it
+# contains: 3.0.x has no GitHub Actions workflows other than this one, so it scans
+# only JavaScript and Python (3.1.x also scans actions). This replaces the
+# repository's default setup, whose language list applies to all branches alike;
+# default setup must stay disabled, or GitHub rejects the results of this workflow.
+# The categories are those of the default setup, so the alert history carries over.
+# The build and tests of 3.0.x still run on Azure Pipelines (azure-pipelines.yml).
+
+name: CodeQL
+
+on:
+  push:
+    branches: [3.0.x]
+  pull_request:
+    branches: [3.0.x]
+  # no schedule: GitHub runs scheduled workflows only on the default branch (3.1.x)
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  # only cancel superseded runs of pull requests, never of branches
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # upload the results to code scanning
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
