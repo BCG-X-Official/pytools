@@ -421,7 +421,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     ) -> None:
         """
         :raises RuntimeError: if :meth:`start_drawing` has not been called
-        """  # noqa: D401
+        """  # noqa: D401 (a field appended to the superclass docstring)
         matrix = self._get_char_matrix()
 
         n_labels = len(names)
@@ -449,7 +449,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     ) -> None:
         """
         :raises RuntimeError: if :meth:`start_drawing` has not been called
-        """  # noqa: D401
+        """  # noqa: D401 (a field appended to the superclass docstring)
         # determine the y coordinate in the character matrix
         line_y = int(leaf)
 
@@ -481,7 +481,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
     ) -> None:
         """
         :raises RuntimeError: if :meth:`start_drawing` has not been called
-        """  # noqa: D401
+        """  # noqa: D401 (a field appended to the superclass docstring)
         self.draw_link_leg(
             bottom=bottom,
             top=top,
