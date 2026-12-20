@@ -17,7 +17,6 @@ from typing import Any, ForwardRef, Protocol, TypeVar, cast
 import matplotlib.text
 import numpy.typing as npt
 import pytest
-import typing_inspect
 
 from .all_fixtures.valid import Pair
 from pytools.api import is_type_alias_type
@@ -34,7 +33,6 @@ from pytools.sphinx.util import (
     TrackCurrentClass,
 )
 from pytools.sphinx.util._util import (
-    _class_type_parameters,
     _copy_generic_type_with_arguments,
     _format_alias_definition,
     _format_type_parameters,
@@ -42,6 +40,7 @@ from pytools.sphinx.util._util import (
     _get_generic_bases,
     _substitute_generic_type_arguments,
 )
+from pytools.typing._introspection import _class_type_parameters
 from pytools.viz import Drawer
 from pytools.viz.distribution import ECDFDrawer
 from pytools.viz.distribution.base import ECDFStyle
@@ -1219,7 +1218,7 @@ def test_generic_types_field() -> None:
 
 
 #
-# Helpers that replaced typing_inspect in the Sphinx extensions
+# Helpers for the introspection of types used by the Sphinx extensions
 #
 
 _S = TypeVar("_S")
@@ -1309,18 +1308,6 @@ _GENERIC_CLASS_ORIGINS: dict[str, tuple[object, type[Any] | None]] = {
     ),
 }
 
-# special forms for which typing_inspect.is_generic_type() is true, but whose origin
-# is not a class: typing_inspect returned the special form, e.g., typing.Literal, which
-# ResolveTypeVariables then treated as a generic class, and failed when looking up its
-# generic bases; _generic_class_origin does not count them as aliases of a class
-_NON_CLASS_ORIGINS = {"literal", "type_alias_type_alias"}
-
-# annotated types, for which typing_inspect.is_generic_type() is true, and which
-# typing_inspect.get_origin() maps to typing.Annotated; _generic_class_origin looks
-# inside them instead, and gets the class of the annotated type, if it is a generic
-# alias of a class
-_ANNOTATED = {name for name in _GENERIC_CLASS_ORIGINS if name.startswith("annotated")}
-
 
 @pytest.mark.parametrize(
     ("type_expression", "expected"),
@@ -1330,37 +1317,18 @@ _ANNOTATED = {name for name in _GENERIC_CLASS_ORIGINS if name.startswith("annota
 def test_generic_class_origin(type_expression: object, expected: type | None) -> None:
     """
     Test that the class of a generic alias of a class is determined.
+
+    Deliberate differences from the third-party code that this replaced in pytools 3.1:
+
+    - special forms whose origin is not a class, e.g., ``Literal[1]`` or an alias of a
+      type alias declared with ``type``, are not aliases of a class; the previous code
+      counted them as generic types and returned the special form, which
+      ResolveTypeVariables then treated as a generic class, and failed when looking up
+      its generic bases
+    - annotated types are unwrapped, and give the class of the annotated type if it is
+      a generic alias of a class; the previous code returned :data:`typing.Annotated`
     """
     assert _generic_class_origin(type_expression) is expected
-
-
-@pytest.mark.parametrize(
-    ("name", "type_expression"),
-    [(name, tp) for name, (tp, _) in _GENERIC_CLASS_ORIGINS.items()],
-    ids=list(_GENERIC_CLASS_ORIGINS),
-)
-def test_generic_class_origin_typing_inspect(
-    name: str, type_expression: object
-) -> None:
-    """
-    Test that _generic_class_origin agrees with the typing_inspect code it replaced.
-    """
-    previous = (
-        typing.get_origin(type_expression)
-        if typing_inspect.is_generic_type(type_expression)
-        else None
-    )
-    if name in _NON_CLASS_ORIGINS:
-        # an intended difference; see _NON_CLASS_ORIGINS
-        assert previous is not None
-        assert not isinstance(previous, type)
-        assert _generic_class_origin(type_expression) is None
-    elif name in _ANNOTATED:
-        # an intended difference; see _ANNOTATED
-        assert previous is typing.Annotated
-        assert _generic_class_origin(type_expression) is _GENERIC_CLASS_ORIGINS[name][1]
-    else:
-        assert _generic_class_origin(type_expression) is previous
 
 
 _CLASS_TYPE_PARAMETERS: dict[str, tuple[type[Any], tuple[object, ...]]] = {
@@ -1384,10 +1352,9 @@ _CLASS_TYPE_PARAMETERS: dict[str, tuple[type[Any], tuple[object, ...]]] = {
 )
 def test_class_type_parameters(cls: type[Any], expected: tuple[object, ...]) -> None:
     """
-    Test that the type parameters of a class are determined, and match typing_inspect.
+    Test that the type parameters of a class are determined.
     """
     assert _class_type_parameters(cls) == expected
-    assert _class_type_parameters(cls) == typing_inspect.get_parameters(cls)
 
 
 # typing.Generic, indexed with type parameters obtained at runtime
@@ -1440,28 +1407,15 @@ _GENERIC_BASES_NON_CLASS: dict[str, tuple[object, tuple[object, ...]]] = {
 def test_get_generic_bases(tp: type, expected: tuple[object, ...]) -> None:
     """
     Test that only the generic bases stated in the definition of a class are returned.
+
+    A class without generic bases of its own has none, not those of a superclass.
+
+    Deliberate difference from the third-party code that this replaced in pytools 3.1:
+    type expressions other than classes and builtin generic aliases, such as ``A[int]``
+    for a user class, give the bases of their class instead of raising a
+    :class:`TypeError`.
     """
     assert _get_generic_bases(tp) == expected
-
-
-@pytest.mark.parametrize(
-    "cls",
-    [cls for cls, _ in _GENERIC_BASES.values()],
-    ids=list(_GENERIC_BASES),
-)
-def test_get_generic_bases_typing_inspect(cls: type) -> None:
-    """
-    Test that _get_generic_bases agrees with the typing_inspect code it replaced.
-
-    The previous implementation failed with a :class:`TypeError` for type expressions
-    other than classes and builtin generic aliases, such as ``A[int]`` for a user
-    class; these are covered by :func:`test_get_generic_bases`.
-    """
-    bases = typing_inspect.get_generic_bases(cls)
-    previous = (
-        () if bases is typing_inspect.get_generic_bases(super(cls, cls)) else bases
-    )
-    assert _get_generic_bases(cls) == previous
 
 
 def test_before_process_signature_callback() -> None:

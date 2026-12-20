@@ -56,9 +56,10 @@ now Python |nbsp| 3.12.
   |nbsp| 1.26, :mod:`pandas` |nbsp| 2.1 and :mod:`scipy` |nbsp| 1.11
 - BUILD: *pytools* no longer depends on ``typing_extensions``; it uses
   :func:`typing.override` and the ``type`` statement of Python |nbsp| 3.12 instead.
-  If ``typing_extensions`` is installed, :func:`.is_type_alias_type` and the other
-  functions that look up type aliases still recognise aliases created with
-  ``typing_extensions.TypeAliasType``
+  Aliases created with ``typing_extensions.TypeAliasType`` are no longer
+  recognised as type aliases by :func:`.is_type_alias_type` and the other functions
+  that look up type aliases, even if ``typing_extensions`` is installed; declare
+  type aliases with the ``type`` statement instead
 - API: the generic classes and functions of *pytools* are now declared with type
   parameter lists (:pep:`695`), e.g., ``class Matrix[T_Number: np.number[Any]]``,
   instead of module-level :class:`~typing.TypeVar` objects and
@@ -166,8 +167,13 @@ now Python |nbsp| 3.12.
   checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
   import under another name, makes the import of the module fail with a
   :class:`SyntaxError` that lists all violations of the module
-- BUILD: the Sphinx extensions no longer use ``typing_inspect``, but
-  :func:`typing.get_origin` and the attributes of generic classes
+- BUILD: *pytools* no longer depends on ``typing_inspect``: :mod:`pytools.typing`
+  and the Sphinx extensions use only the :mod:`typing` standard library, i.e.,
+  :func:`typing.get_origin` and the attributes of generic classes and type variables.
+  The functions of :mod:`pytools.typing` return the same results as before.
+  ``typing_inspect`` and its dependencies ``typing_extensions`` and
+  ``mypy_extensions`` are no longer installed with *pytools*; projects that use them
+  must declare them as their own dependencies
 - FIX: :class:`.ResolveTypeVariables` no longer drops all but the first two members of
   unions of three or more types, e.g., ``int | str | None``
 - FIX: the Sphinx extension no longer logs an error when it documents a function that

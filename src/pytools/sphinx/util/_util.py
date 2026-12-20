@@ -50,6 +50,7 @@ from pytools.sphinx import (
     AutodocProcessSignature,
     AutodocSkipMember,
 )
+from pytools.typing._introspection import _class_type_parameters
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Mapping
@@ -1906,10 +1907,3 @@ def _unwrap_annotated(tp: object) -> object:
     while typing.get_origin(tp) is typing.Annotated:
         tp = typing.get_args(tp)[0]
     return tp
-
-
-def _class_type_parameters(cls: type[Any]) -> tuple[TypeVar, ...]:
-    # get the type parameters of a generic class; empty for any other class
-    if cls is Generic or not issubclass(cls, Generic):
-        return ()
-    return cast("tuple[TypeVar, ...]", cls.__parameters__)  # type: ignore[attr-defined]

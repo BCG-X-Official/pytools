@@ -22,7 +22,6 @@ dependencies = [
     "numpy          >=1.26,<3",
     "pandas         >=2.1.1",
     "scipy          >=1.11.2,<2",
-    "typing_inspect ~=0.7",
 ]
 
 classifiers = [
@@ -203,7 +202,6 @@ strict = true
 # types (or stubs) in the mypy pre-commit hook, so that a missing one fails the check
 module = [
     "joblib.*",
-    "typing_inspect.*",
     "google.*",
 ]
 ignore_missing_imports = true

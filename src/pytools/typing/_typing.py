@@ -41,7 +41,7 @@ from typing import (
     get_origin,
 )
 
-import typing_inspect as ti
+from ._introspection import _is_generic_type, _type_parameters
 
 log = logging.getLogger(__name__)
 
@@ -149,7 +149,7 @@ def get_common_generic_base[T](classes: Iterable[type[T]]) -> type[T]:
                 common_type = base
                 break
 
-    if not ti.is_generic_type(common_type):
+    if not issubclass(common_type, Generic):
         return common_type
 
     # For each generic class, get the generic instance of the common origin class
@@ -265,10 +265,10 @@ def _apply_bindings(tp: TypeVar | type, bindings: dict[TypeVar, type]) -> type:
             # constraints or bounds
             return _infer_type_var(tp)
         return bound_type
-    if ti.is_generic_type(tp):
+    if _is_generic_type(tp):
         # Recursively apply bindings to unbound parameters of the type argument
         bound_args: tuple[type, ...] = tuple(
-            _apply_bindings(arg_, bindings) for arg_ in ti.get_parameters(tp)
+            _apply_bindings(arg_, bindings) for arg_ in _type_parameters(tp)
         )
         return (
             cast(
@@ -290,7 +290,7 @@ def _walk_bases(
     # Unbound type variables in the bindings are inferred and added to the bindings.
 
     # infer types for unbound type variables
-    parameters = ti.get_parameters(subclass)
+    parameters = _type_parameters(subclass)
     for param in parameters:
         if param not in bindings:
             bindings[param] = _infer_type_var(param)
@@ -314,7 +314,7 @@ def _walk_bases(
     base_bindings = {
         param: _apply_bindings(arg, bindings)
         for param, arg in zip(
-            ti.get_parameters(origin), get_args(subclass), strict=False
+            _type_parameters(origin), get_args(subclass), strict=False
         )
     }
     # Get bases, substituting original bases where available; include generic bases
@@ -343,8 +343,12 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     """
     Get the generic bases of a class, covering some special cases.
 
-    Extends ``typing_inspect.get_generic_bases`` to cover special cases for generic
-    instances of generic aliases.
+    The generic bases are the subscripted base classes stated in the definition of the
+    class, e.g., ``(A[int], B[str])`` for ``class C(A[int], B[str])``. If the class has
+    no generic bases of its own, returns the generic bases of the first class in its
+    method resolution order that has them.
+
+    Also covers special cases for generic instances of generic aliases.
 
     - If the origin is a :class:`~collections.abc.Iterator`, return a generic instance
       of its base class, :class:`~collections.abc.Iterable`
@@ -356,17 +360,17 @@ def get_generic_bases(*, generic_instance: type) -> tuple[type, ...]:
     - If the origin is a string, bytes, or range, return the
       :class:`~collections.abc.Sequence` of its element type
 
-    :param generic_instance: the generic class or generic instance (e.g.,
-        ``Iterator[int]``) to get the generic bases of; unlike the original function
-        in ``typing_inspect``, this also accepts generic instances
-    :return: the generic bases of the generic class or instance
+    :param generic_instance: the class or generic instance (e.g., ``Iterator[int]``)
+        to get the generic bases of
+    :return: the generic bases of the class or generic instance
     """
     generic_instance = _replace_deprecated_type(generic_instance)
     origin = get_origin(generic_instance) or generic_instance
-    generic_bases: tuple[type, ...] = ti.get_generic_bases(origin)
+    # the generic bases of the class, or else of its nearest superclass with generic
+    # bases (__orig_bases__ is only set for classes with generic bases of their own)
+    generic_bases: tuple[type, ...] = getattr(origin, "__orig_bases__", ())
 
     if generic_bases:
-        # The typing_inspect implementation returned generic bases; return these
         return generic_bases
 
     fixed_element_base = _FIXED_ELEMENT_GENERIC_BASES.get(origin)
@@ -430,7 +434,7 @@ def get_type_arguments(obj: object, base: type) -> list[tuple[type, ...]]:
     :raises TypeError: if arg base is a generic instance with type arguments rather
         than a generic class, or if the type of arg obj is not a subclass of arg base
     """
-    return list(map(get_args, get_generic_instance(ti.get_generic_type(obj), base)))
+    return list(map(get_args, get_generic_instance(_generic_type(obj), base)))
 
 
 def issubclass_generic(subclass: object, base: object) -> bool:
@@ -487,7 +491,7 @@ def _issubclass_generic(subclass: object, base: object, *, caller: str) -> bool:
         return False
 
     # If the base class is not a generic class, there are no type arguments to check
-    if not ti.is_generic_type(base):
+    if not _is_generic_type(base):
         if isinstance(base, GenericAlias):
             msg = f"Unsupported type construct: {base!r}"
             raise TypeError(msg)
@@ -651,9 +655,7 @@ def isinstance_generic(obj: object, base: type) -> bool:
     :raises TypeError: if arg ``base`` is not a type, type-like, or tuple of types or
         type-likes, or if a type construct is not supported
     """
-    return _issubclass_generic(
-        ti.get_generic_type(obj), base, caller="isinstance_generic"
-    )
+    return _issubclass_generic(_generic_type(obj), base, caller="isinstance_generic")
 
 
 #
@@ -661,17 +663,28 @@ def isinstance_generic(obj: object, base: type) -> bool:
 #
 
 
+def _generic_type(obj: object) -> type:
+    # Get the generic alias that an object was instantiated from, e.g., A[int] for
+    # A[int](), or else the class of the object
+    generic_type: type | None = getattr(obj, "__orig_class__", None)
+    return type(obj) if generic_type is None else generic_type
+
+
 def _infer_type_var(tp: TypeVar) -> type:
     # Derive the most specific type argument from a type variable based on its
     # constraints or bounds
 
-    # First try to get the bound
-    bound: type = ti.get_bound(tp)
+    if not isinstance(tp, TypeVar):
+        msg = f"type is not a `TypeVar`: {tp}"
+        raise TypeError(msg)
+
+    # First try to get the bound (evaluated lazily for type parameter lists)
+    bound: type | None = tp.__bound__
     if bound is not None:
         return bound
 
     # Alternatively, try to get the constraints
-    constraints = ti.get_constraints(tp)
+    constraints: tuple[type, ...] = tp.__constraints__
     if len(constraints) > 1:
         msg = (
             f"Type variable {tp} has multiple constraints "
@@ -691,7 +704,7 @@ def _infer_generic_types(cls: type) -> type:
 
     :param cls: the class to check
     """
-    unbound_parameters: tuple[TypeVar, ...] = ti.get_parameters(cls)
+    unbound_parameters: tuple[TypeVar, ...] = _type_parameters(cls)
     if unbound_parameters:
         return cast(
             "type",
@@ -717,7 +730,7 @@ def _get_origin_parameters(
         msg = f"Union types are not supported: {generic_instance}"
         raise TypeError(msg)
 
-    parameters: tuple[TypeVar | EllipsisType, ...] = ti.get_parameters(origin)
+    parameters: tuple[TypeVar | EllipsisType, ...] = _type_parameters(origin)
 
     # If parameters are defined, or we do not have a generic alias, return the
     # parameters
@@ -730,7 +743,7 @@ def _get_origin_parameters(
     # We only support generic types, types, type variables, and Ellipsis as arguments;
     # raise an error if we encounter anything else
     if not all(
-        ti.is_generic_type(arg) or isinstance(arg, (type, TypeVar)) or arg is Ellipsis
+        _is_generic_type(arg) or isinstance(arg, (type, TypeVar)) or arg is Ellipsis
         for arg in args
     ):
         msg = f"Generic alias {generic_instance} has unsupported arguments: {args}"
