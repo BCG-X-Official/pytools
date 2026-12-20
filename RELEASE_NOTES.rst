@@ -67,8 +67,7 @@ now Python |nbsp| 3.12.
   private modules that declared them
 - BUILD: the shared Sphinx configuration ``sphinx/base/conf_base.py``, which is also
   used to build the documentation of *sklearndf* and *facet*, now requires
-  *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise;
-  it no longer falls back to expanded type aliases with older versions
+  *pytools* |nbsp| 3.1 or later to be installed, and stops with an error otherwise
 - BUILD: the shared Sphinx configuration now links to the documentation of the latest
   Python |nbsp| 3 release instead of Python |nbsp| 3.7, so that references to newer
   standard library objects such as :func:`typing.override` resolve
@@ -82,20 +81,12 @@ now Python |nbsp| 3.12.
   using the pipe operator, e.g., ``int | None`` instead of ``Union [int, NoneType]``,
   identically on all supported Python versions, whether the union was declared using
   ``|``, :obj:`~typing.Union` or :obj:`~typing.Optional`
-- API: :class:`.DocumentTypeAliases` documents type aliases with the ``py:type``
-  directive, instead of ``py:data``, so that the documentation shows the declaration
-  ``type Pair[T] = tuple[T, T]``, including the type parameters of generic aliases.
 - BUILD: the docs dependencies are updated to the latest releases: *sphinx*
   |nbsp| 9.2, *sphinx-autodoc-typehints* |nbsp| 3.17, *nbsphinx* |nbsp| 0.9 and
   *pydata-sphinx-theme* |nbsp| 0.25. *sphinx-autodoc-typehints* 3 renders :pep:`695`
   type aliases and type parameters, links the documented aliases, and formats unions
-  using the pipe operator on its own, so the shared Sphinx configuration no longer sets
-  ``typehints_formatter``. The shared Sphinx build files (``sphinx/base``) now require
-  Sphinx |nbsp| 9.1 or later and Python |nbsp| 3.12 or later
-- API: remove function ``pytools.sphinx.util.format_type_alias``, which was used as the
-  ``typehints_formatter`` of *sphinx-autodoc-typehints* to refer to exported type
-  aliases by name; *sphinx-autodoc-typehints* |nbsp| 3 does this on its own. Remove the
-  option from the Sphinx configuration of projects that still set it
+  using the pipe operator on its own. The shared Sphinx build files (``sphinx/base``)
+  now require Sphinx |nbsp| 9.1 or later and Python |nbsp| 3.12 or later
 - API: remove the Sphinx extensions ``pytools.sphinx.util.UpdateForwardReferences`` and
   ``pytools.sphinx.util.SkipIndirectImports``, and stop connecting them in the shared
   Sphinx configuration. Sphinx and *sphinx-autodoc-typehints* |nbsp| 3 resolve forward
@@ -337,10 +328,12 @@ now Python |nbsp| 3.12.
 - API: new functions :func:`.get_public_alias_name` and :func:`.get_public_aliases`
   look up the type aliases, declared with the ``type`` statement, that public modules
   export
-- API: new function ``pytools.sphinx.util.format_type_alias`` and class
-  :class:`pytools.sphinx.util.DocumentTypeAliases` let Sphinx documentation refer
-  to exported type aliases by name, and list them in the module pages; the shared
-  ``conf_base.py`` enables both
+- API: new Sphinx extension :class:`pytools.sphinx.util.DocumentTypeAliases` lists
+  the type aliases that a module exports in its documentation page, with the
+  ``py:type`` directive, so that the documentation shows the declaration, e.g.,
+  ``type Pair[T] = tuple[T, T]``, including the type parameters of generic aliases,
+  and type hints can refer to the aliases by name; the shared ``conf_base.py``
+  enables it
 - FIX: :class:`.MatrixMatplotStyle` can now draw matrices that have no row and column
   names, and no axis labels; previously this failed with an ``AssertionError``
 - FIX: the error message for an invalid foreground color in :class:`.ColorScheme` now
