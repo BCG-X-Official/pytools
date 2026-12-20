@@ -4,15 +4,21 @@
 A module for the tests of the type-checking hook, imported from a zip file.
 """
 
-import typing
+from typing import TYPE_CHECKING
 
-flag = typing.TYPE_CHECKING
+flag = False
+
+if TYPE_CHECKING:
+    flag = True
 
 
 def f() -> bool:
     """
-    Return ``typing.TYPE_CHECKING``, as read when the function is called.
+    Check whether the ``if TYPE_CHECKING:`` block of this function is executed.
 
-    :return: the flag
+    :return: ``True`` if the block was executed
     """
-    return typing.TYPE_CHECKING
+    result = False
+    if TYPE_CHECKING:
+        result = True
+    return result

@@ -13,7 +13,6 @@ level: all pytools imports are inside the scenario functions, after their setup.
 """
 
 import importlib
-import importlib.util
 import sys
 import typing
 from importlib.machinery import SourceFileLoader
@@ -90,11 +89,14 @@ def hook_other_package() -> None:
 
 def hook_syntax(package_dir: str) -> None:
     """
-    Check the forms of ``TYPE_CHECKING`` references that the hook enables.
+    Check that the hook enables ``if TYPE_CHECKING:`` blocks at every level.
 
-    The hook must not write the modified code to the bytecode cache.
+    The hook must not write the modified code to the bytecode cache. A package that
+    breaks the convention for ``TYPE_CHECKING`` imports as usual unless the hook is
+    installed for it, and fails to import otherwise.
 
-    :param package_dir: the directory that contains a copy of package ``tc_pkg``
+    :param package_dir: the directory that contains copies of the packages ``tc_pkg``
+        and ``tc_nonconforming``
     """
     sys.path.insert(0, package_dir)
 
@@ -108,32 +110,37 @@ def hook_syntax(package_dir: str) -> None:
     install_type_checking_hook("tc_pkg")
     m = importlib.import_module("tc_pkg.m")
     assert m.a
-    assert m.b
-    assert m.c
-    assert not m.d
-    assert m.e
-    assert m.g
+    assert m.C.b
     assert m.f()
-    assert m.f_local()
     assert not m.TYPE_CHECKING
-    assert not m.TC
-    assert not m.flags.Flags.TYPE_CHECKING
 
-    # an alias of TYPE_CHECKING imported from typing_extensions, if installed
-    if importlib.util.find_spec("typing_extensions") is not None:
-        m_ext = importlib.import_module("tc_pkg.m_ext")
-        assert m_ext.e
-        assert not m_ext.TE
+    # a package that is not hooked is not inspected
+    nonconforming = importlib.import_module("tc_nonconforming")
+    assert nonconforming.running
+    assert not nonconforming.checking
+    _unload("tc_nonconforming")
+
+    # a hooked package must follow the convention
+    install_type_checking_hook("tc_pkg", "tc_nonconforming")
+    error: SyntaxError | None = None
+    try:
+        importlib.import_module("tc_nonconforming")
+    except SyntaxError as raised:
+        error = raised
+    assert error is not None
+    assert error.filename is not None
+    assert error.filename.endswith("__init__.py")
+    assert error.lineno == 12
+    assert error.text == "running = not TYPE_CHECKING"
+    assert "line 14: typing.TYPE_CHECKING" in error.msg
 
     # the modified code was not cached
     _unload("tc_pkg")
     install_type_checking_hook()
     m = importlib.import_module("tc_pkg.m")
     assert not m.a
-    assert not m.e
-    assert not m.g
+    assert not m.C.b
     assert not m.f()
-    assert not m.f_local()
 
 
 def hook_shared_loader(zip_path: str) -> None:

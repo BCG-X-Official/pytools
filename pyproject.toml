@@ -171,9 +171,6 @@ ban-relative-imports = "parents"
 # INP001 (implicit-namespace-package): the tests of the type-checking hook zip these
 # modules as top-level modules, outside of any package
 "test/test/data/type_checking/zip/*.py" = ["INP001"]
-# UP035 (deprecated-import): this module tests the hook with TYPE_CHECKING imported
-# from typing_extensions on purpose
-"test/test/data/type_checking/tc_pkg/m_ext.py" = ["UP035"]
 
 # PLR0917 (too-many-positional-arguments) and FBT001 (boolean-type-hint-positional-
 # argument): the signatures of the Sphinx callbacks mirror the positional arguments of

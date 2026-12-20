@@ -28,6 +28,10 @@ from .all_fixtures.valid import (
     make_later,
     swap,
 )
+from pytools._type_checking import (
+    _TypeCheckingConventionError,
+    _compile_type_checking,
+)
 from pytools.api import (
     get_public_alias_name,
     get_public_aliases,
@@ -68,11 +72,13 @@ def test_type_checking_hook() -> None:
 
 def test_type_checking_hook_syntax(tmp_path: Path) -> None:
     """
-    Test the forms of ``TYPE_CHECKING`` references that the hook enables.
+    Test that the hook enables ``if TYPE_CHECKING:`` blocks and enforces the convention.
 
-    The hook must not write the modified code to the bytecode cache.
+    The hook must not write the modified code to the bytecode cache, and must not
+    inspect modules of other packages.
     """
-    shutil.copytree(_DIR_TYPE_CHECKING_DATA / "tc_pkg", tmp_path / "tc_pkg")
+    for package in ("tc_pkg", "tc_nonconforming"):
+        shutil.copytree(_DIR_TYPE_CHECKING_DATA / package, tmp_path / package)
     _run_isolated("hook_syntax", str(tmp_path))
 
 
@@ -88,6 +94,98 @@ def test_type_checking_hook_shared_loader(tmp_path: Path) -> None:
         for module_file in sorted((_DIR_TYPE_CHECKING_DATA / "zip").glob("*.py")):
             zip_file.write(module_file, module_file.name)
     _run_isolated("hook_shared_loader", str(zip_path))
+
+
+# a module header for the cases of _TYPE_CHECKING_VIOLATIONS, which start at line 4
+_TYPE_CHECKING_HEADER = (
+    "import typing\nimport typing as t\nfrom typing import TYPE_CHECKING\n"
+)
+
+# uses of TYPE_CHECKING that break the convention, with the line of the violation
+_TYPE_CHECKING_VIOLATIONS: dict[str, tuple[str, int]] = {
+    "not": ("if not TYPE_CHECKING:\n    pass\n", 4),
+    "assignment": ("x = TYPE_CHECKING\n", 4),
+    "return": ("def f():\n    return TYPE_CHECKING\n", 5),
+    "and": ("x = 1\nif TYPE_CHECKING and x:\n    pass\n", 5),
+    "typing_attribute": ("if typing.TYPE_CHECKING:\n    pass\n", 4),
+    "alias_attribute": ("if t.TYPE_CHECKING:\n    pass\n", 4),
+    "dotted_chain": ("import os.path\nx = os.path.TYPE_CHECKING\n", 5),
+    "aliased_import": ("from typing import TYPE_CHECKING as TC\n", 4),
+    "typing_extensions_import": (
+        "from typing_extensions import TYPE_CHECKING\n",
+        4,
+    ),
+    "else": ("if TYPE_CHECKING:\n    x = 1\nelse:\n    x = 2\n", 7),
+    "elif": ("x = 1\nif TYPE_CHECKING:\n    pass\nelif x:\n    pass\n", 7),
+    "match_value": (
+        "match 1:\n    case typing.TYPE_CHECKING:\n        pass\n",
+        5,
+    ),
+    "match_class": ("match 1:\n    case TYPE_CHECKING():\n        pass\n", 5),
+    "match_guard": (
+        "match 1:\n    case 1 if TYPE_CHECKING:\n        pass\n",
+        5,
+    ),
+    "nested": ("class C:\n    def f(self):\n        x = [TYPE_CHECKING]\n", 6),
+}
+
+
+@pytest.mark.parametrize(
+    ("source", "lineno"),
+    list(_TYPE_CHECKING_VIOLATIONS.values()),
+    ids=list(_TYPE_CHECKING_VIOLATIONS),
+)
+def test_type_checking_convention(source: str, lineno: int) -> None:
+    """
+    Test that the hook rejects every use of ``TYPE_CHECKING`` but ``if TYPE_CHECKING:``.
+
+    Such modules compile without the hook, so they would import as usual.
+    """
+    source = _TYPE_CHECKING_HEADER + source
+    compile(source, "m.py", "exec")
+    with pytest.raises(SyntaxError, match=r"only 'if TYPE_CHECKING:'") as error:
+        _compile_type_checking(source, "m.py")
+    assert isinstance(error.value, _TypeCheckingConventionError)
+    assert error.value.filename == "m.py"
+    assert error.value.lineno == lineno
+    assert error.value.text == source.splitlines()[lineno - 1]
+    assert f"m.py, line {lineno}:" in error.value.msg
+
+
+def test_type_checking_convention_all_violations() -> None:
+    """
+    Test that the error lists all violations of a module, and points to the first.
+    """
+    source = (
+        _TYPE_CHECKING_HEADER
+        + "x = TYPE_CHECKING\nif TYPE_CHECKING:\n    y = typing.TYPE_CHECKING\n"
+    )
+    with pytest.raises(_TypeCheckingConventionError) as error:
+        _compile_type_checking(source.encode(), "m.py")
+    assert error.value.lineno == 4
+    assert [line for line, _, _ in error.value.violations] == [4, 6]
+    assert "m.py, line 6: typing.TYPE_CHECKING" in error.value.msg
+
+
+def test_type_checking_convention_conforming() -> None:
+    """
+    Test that ``if TYPE_CHECKING:`` blocks at every level are enabled.
+    """
+    source = (
+        "from typing import TYPE_CHECKING\n"
+        "a = False\n"
+        "if TYPE_CHECKING:\n    a = True\n"
+        "class C:\n    b = False\n    if TYPE_CHECKING:\n        b = True\n"
+        "def f():\n    if TYPE_CHECKING:\n        return True\n    return False\n"
+        "if TYPE_CHECKING:\n    if TYPE_CHECKING:\n        c = True\n"
+    )
+    namespace: dict[str, Any] = {}
+    exec(_compile_type_checking(source, "m.py"), namespace)  # noqa: S102
+    assert namespace["a"]
+    assert namespace["C"].b
+    assert namespace["f"]()
+    assert namespace["c"]
+    assert not namespace["TYPE_CHECKING"]
 
 
 # the scenarios of the type-checking hook, which run in a fresh interpreter, and the

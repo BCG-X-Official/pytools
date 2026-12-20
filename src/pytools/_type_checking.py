@@ -12,10 +12,12 @@ Setting :data:`typing.TYPE_CHECKING` to ``True`` globally is not an option, sinc
 type-checking blocks of third-party packages would be executed, too, and some of these
 fail at runtime. The import hook installed by :func:`install_type_checking_hook` limits
 the effect to the modules of the given packages: it compiles their source code with
-every reference to ``TYPE_CHECKING`` replaced by ``True``, see
-:func:`install_type_checking_hook`. It never changes
-:data:`typing.TYPE_CHECKING`, so it does not affect other modules, nor other threads,
-and leaves the loaders of all other modules untouched.
+the test of every ``if TYPE_CHECKING:`` statement replaced by ``True``. It never
+changes :data:`typing.TYPE_CHECKING`, so it does not affect other modules, nor other
+threads, and leaves the loaders of all other modules untouched.
+
+Modules of the hooked packages must follow a strict convention, which the hook
+enforces; see :func:`install_type_checking_hook`.
 
 This module is deliberately independent of the rest of pytools, and has to be imported
 and called before any other module of the packages is imported.
@@ -44,19 +46,22 @@ def install_type_checking_hook(*packages: str) -> None:
     """
     Execute the ``if TYPE_CHECKING:`` blocks of the modules of the given packages.
 
-    Modules of the given packages are compiled from their source code with every read
-    of ``TYPE_CHECKING`` replaced by ``True``. This covers
-
-    - the name ``TYPE_CHECKING``,
-    - any name bound by ``from typing import TYPE_CHECKING as <name>`` or
-      ``from typing_extensions import TYPE_CHECKING as <name>`` anywhere in the module,
-      in any scope (the replacement does not track scopes, so the name is replaced in
-      every scope of the module), and
-    - any attribute ``TYPE_CHECKING`` of an expression, e.g.,
-      ``typing.TYPE_CHECKING``, ``t.TYPE_CHECKING`` or ``a.b.TYPE_CHECKING``.
-
+    Modules of the given packages are compiled from their source code with the test of
+    every ``if TYPE_CHECKING:`` statement replaced by ``True``.
     :data:`typing.TYPE_CHECKING` itself is not changed, so all other modules, including
     the modules imported by the given packages, are not affected.
+
+    The modules of the given packages must follow this convention:
+
+    - ``TYPE_CHECKING`` is imported with ``from typing import TYPE_CHECKING``, without
+      an alias, and
+    - it is only used as the test of ``if TYPE_CHECKING:`` statements, at any level
+      (module, class or function body), without ``elif`` or ``else`` branches.
+
+    Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING``, an import
+    under another name, or an ``if TYPE_CHECKING:`` statement with an ``else`` branch,
+    makes the import of the module fail with a :class:`SyntaxError` that points to the
+    first violation and lists all others. Modules of other packages are not inspected.
 
     Affects only modules imported after this call. A module that cannot be compiled
     from its source code, e.g., because only its bytecode is available, is imported
@@ -146,56 +151,107 @@ def _replace_loader(spec: ModuleSpec) -> None:
 
 
 def _compile_type_checking(source: str | bytes, path: str) -> CodeType:
-    # compile the source code of a module with TYPE_CHECKING replaced by True
+    # compile the source code of a module with the tests of its "if TYPE_CHECKING:"
+    # statements replaced by True, after checking that the module follows the
+    # convention for TYPE_CHECKING
     tree = ast.parse(source, filename=path)
-    tree = _EnableTypeChecking(_type_checking_names(tree)).visit(tree)
+    transformer = _EnableTypeChecking()
+    tree = transformer.visit(tree)
+    if transformer.violations:
+        text = (
+            source.decode("utf-8", errors="replace")
+            if isinstance(source, bytes)
+            else source
+        )
+        raise _TypeCheckingConventionError(path, text, transformer.violations)
     return compile(ast.fix_missing_locations(tree), path, "exec", dont_inherit=True)
 
 
-#: Modules that define ``TYPE_CHECKING``, which may be imported under another name.
-_TYPE_CHECKING_MODULES = frozenset({"typing", "typing_extensions"})
+class _TypeCheckingConventionError(SyntaxError):
+    """
+    A module of a hooked package breaks the convention for ``TYPE_CHECKING``.
 
+    A :class:`SyntaxError`, so that tracebacks show the file, line and source code of
+    the first violation; the message lists all violations of the module.
+    """
 
-def _type_checking_names(tree: ast.AST) -> frozenset[str]:
-    # get the names that refer to TYPE_CHECKING in a module: the name itself, and any
-    # name that it is imported as, in any scope of the module
-    return frozenset(
-        {
-            "TYPE_CHECKING",
-            *(
-                alias.asname
-                for node in ast.walk(tree)
-                if isinstance(node, ast.ImportFrom)
-                and node.level == 0
-                and node.module in _TYPE_CHECKING_MODULES
-                for alias in node.names
-                if alias.name == "TYPE_CHECKING" and alias.asname is not None
-            ),
-        }
-    )
+    def __init__(
+        self, path: str, source: str, violations: list[tuple[int, int, str]]
+    ) -> None:
+        lines = source.splitlines()
+        lineno, offset, _ = violations[0]
+        details = "\n".join(
+            f"  {path}, line {line}: {description}"
+            for line, _, description in violations
+        )
+        message = (
+            "only 'if TYPE_CHECKING:' statements, with the bare name TYPE_CHECKING "
+            "imported by 'from typing import TYPE_CHECKING' and without 'elif' or "
+            "'else' branches, are supported in modules of packages with the "
+            "type-checking hook installed; change the code to follow this "
+            f"convention:\n{details}"
+        )
+        text = lines[lineno - 1] if 0 < lineno <= len(lines) else None
+        super().__init__(message, (path, lineno, offset + 1, text))
+        #: the line numbers and descriptions of all violations
+        self.violations = violations
 
 
 class _EnableTypeChecking(ast.NodeTransformer):
     """
-    Replace every read of ``TYPE_CHECKING`` by ``True``.
+    Replace the test of every ``if TYPE_CHECKING:`` statement by ``True``.
 
-    Replaces the given names that refer to ``TYPE_CHECKING``, and every attribute
-    ``TYPE_CHECKING`` of an expression, e.g., ``typing.TYPE_CHECKING`` or
-    ``a.b.TYPE_CHECKING``.
+    Records every other use of ``TYPE_CHECKING`` as a violation of the convention.
     """
 
-    def __init__(self, names: frozenset[str]) -> None:
-        self._names = names
+    def __init__(self) -> None:
+        #: the line, column and description of each violation
+        self.violations: list[tuple[int, int, str]] = []
+
+    def _violation(self, node: ast.expr | ast.stmt, description: str) -> None:
+        self.violations.append((node.lineno, node.col_offset, description))
+
+    def visit_If(self, node: ast.If) -> ast.AST:
+        test = node.test
+        if not (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING"):
+            return self.generic_visit(node)
+        if node.orelse:
+            self._violation(
+                node.orelse[0],
+                "'if TYPE_CHECKING:' with an 'elif' or 'else' branch",
+            )
+        node.test = ast.copy_location(ast.Constant(value=True), test)
+        for name in ("body", "orelse"):
+            setattr(node, name, [self.visit(stmt) for stmt in getattr(node, name)])
+        return node
 
     def visit_Name(self, node: ast.Name) -> ast.AST:
-        if node.id in self._names and isinstance(node.ctx, ast.Load):
-            return ast.copy_location(ast.Constant(value=True), node)
+        if node.id == "TYPE_CHECKING" and isinstance(node.ctx, ast.Load):
+            self._violation(
+                node, "TYPE_CHECKING outside of an 'if TYPE_CHECKING:' test"
+            )
         return node
 
     def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
-        if node.attr == "TYPE_CHECKING" and isinstance(node.ctx, ast.Load):
-            return ast.copy_location(ast.Constant(value=True), node)
+        if node.attr == "TYPE_CHECKING":
+            self._violation(node, f"{ast.unparse(node)} instead of TYPE_CHECKING")
         return self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom) -> ast.AST:
+        for alias in node.names:
+            if alias.name != "TYPE_CHECKING":
+                continue
+            if node.module != "typing" or node.level:
+                self._violation(
+                    node,
+                    "TYPE_CHECKING imported from a module other than typing",
+                )
+            elif alias.asname is not None:
+                self._violation(
+                    node,
+                    f"TYPE_CHECKING imported as {alias.asname}",
+                )
+        return node
 
 
 class _TypeCheckingSourceFileLoader(SourceFileLoader):

@@ -20,6 +20,7 @@ from inspect import getattr_static
 from re import Pattern
 from types import CodeType, FunctionType, MethodType, UnionType
 from typing import (
+    TYPE_CHECKING,
     Any,
     Final,
     ForwardRef,
@@ -47,7 +48,7 @@ from pytools.sphinx import (
     AutodocProcessSignature,
 )
 
-if typing.TYPE_CHECKING:
+if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Iterable, Mapping
 
 try:
