@@ -66,8 +66,8 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         following rules, in this order:
 
         - If the value is a string, int, float, bool or ``None``, leave it as is
-        - If the value is a :class:`bytes` or :class:`bytearray` object, raise a
-          :class:`TypeError`
+        - If the value is a bytes-like object, i.e., :class:`bytes`,
+          :class:`bytearray` or :class:`memoryview`, raise a :class:`TypeError`
         - If the value is a mapping, recursively convert its values, keeping its
           keys, which must be strings; collate the result into a dictionary and wrap
           it in a dictionary with a single key ``{KEY_DICT}`` to distinguish it from
@@ -79,8 +79,7 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         - Otherwise, raise a :class:`TypeError`
 
         :return: the dictionary representation of the object
-        :raises TypeError: if a parameter value is a :class:`bytes` or
-            :class:`bytearray` object, a mapping
+        :raises TypeError: if a parameter value is a bytes-like object, a mapping
             with keys that are not strings, or an object that does not implement
             :class:`.HasDictRepr`
         """
@@ -184,7 +183,7 @@ def _to_json_like(obj: object) -> JsonLike:
     # helper function to convert an object to a JSON-serializable form
     if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
-    if isinstance(obj, (bytes, bytearray)):
+    if isinstance(obj, (bytes, bytearray, memoryview)):
         # must be rejected before we get to iterables, which would convert the bytes
         # to a list of integers
         msg = f"Bytes cannot be converted to a JSON-like object: {obj!r}"
@@ -204,7 +203,7 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
     # the original object
     if obj is None or isinstance(obj, (str, int, float, bool)):
         return obj
-    if isinstance(obj, (bytes, bytearray)):
+    if isinstance(obj, (bytes, bytearray, memoryview)):
         # must be rejected before we get to iterables, which would convert the bytes
         # to a list of integers
         # The input is a dict representation, i.e., data that was not built by the

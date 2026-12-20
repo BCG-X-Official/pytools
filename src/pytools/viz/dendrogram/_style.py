@@ -14,7 +14,7 @@ from matplotlib.axes import Axes
 from matplotlib.colors import LogNorm
 
 from .base import DendrogramStyle
-from pytools.api import inheritdoc
+from pytools.api import appenddoc, inheritdoc
 from pytools.text import CharacterMatrix
 from pytools.viz import ColorbarMatplotStyle, MatplotStyle, TextStyle
 from pytools.viz.color import MatplotColorScheme, RgbaColor
@@ -342,7 +342,6 @@ class DendrogramMatplotStyle(DendrogramStyle, ColorbarMatplotStyle):
         )
 
 
-@inheritdoc(match="See superclass.")
 class DendrogramReportStyle(DendrogramStyle, TextStyle):
     """
     Renders dendrograms as ASCII graphics for inclusion in plain-text reports.
@@ -416,10 +415,13 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         "str", __init__.__doc__
     ).replace("%DEFAULT_MAX_LABEL_WIDTH%", str(DEFAULT_MAX_LABEL_WIDTH))
 
+    @appenddoc(to=DendrogramStyle.draw_leaf_labels)
     def draw_leaf_labels(
         self, *, names: Sequence[str], weights: Sequence[float]
     ) -> None:
-        """See superclass."""
+        """
+        :raises RuntimeError: if :meth:`start_drawing` has not been called
+        """  # noqa: D401
         matrix = self._get_char_matrix()
 
         n_labels = len(names)
@@ -434,6 +436,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             matrix[row, name_width:label_width] = f"{weight * 100:3.0f}%"
 
     @override
+    @appenddoc(to=DendrogramStyle.draw_link_leg)
     def draw_link_leg(
         self,
         *,
@@ -444,7 +447,9 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """See superclass."""
+        """
+        :raises RuntimeError: if :meth:`start_drawing` has not been called
+        """  # noqa: D401
         # determine the y coordinate in the character matrix
         line_y = int(leaf)
 
@@ -461,6 +466,7 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
             self._x_pos(bottom, tree_height) : self._x_pos(top, tree_height),
         ] = "_" if is_in_between_line else "-"
 
+    @appenddoc(to=DendrogramStyle.draw_link_connector)
     def draw_link_connector(
         self,
         *,
@@ -473,7 +479,9 @@ class DendrogramReportStyle(DendrogramStyle, TextStyle):
         weight_cumulative: float,
         tree_height: float,
     ) -> None:
-        """See superclass."""
+        """
+        :raises RuntimeError: if :meth:`start_drawing` has not been called
+        """  # noqa: D401
         self.draw_link_leg(
             bottom=bottom,
             top=top,

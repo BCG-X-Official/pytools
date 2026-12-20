@@ -164,8 +164,8 @@ now Python |nbsp| 3.12.
   ``TYPE_CHECKING`` is imported with ``from typing import TYPE_CHECKING`` and only
   used as the test of ``if TYPE_CHECKING:`` statements without ``elif`` branches. An
   ``else:`` branch is allowed, and is not executed under the hook, as for a type
-  checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
-  import under another name, makes the import of the module fail with a
+  checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING``,
+  ``elif TYPE_CHECKING:`` or an import under another name, makes the import of the module fail with a
   :class:`SyntaxError` that lists all violations of the module
 - BUILD: *pytools* no longer depends on ``typing_inspect``: :mod:`pytools.typing`
   and the Sphinx extensions use only the :mod:`typing` standard library, i.e.,
