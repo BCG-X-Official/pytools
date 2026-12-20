@@ -447,8 +447,10 @@ def test_resolve_signature_unresolvable_annotation(
     with pytest.raises(NameError, match="Undefined"):
         process_in_class(UnresolvableAnnotation, method, bound_method=False)
 
-    # the hook is not installed, but the method belongs to the documented class
+    # the hook is installed for other packages only, but the method belongs to the
+    # documented class
     monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: False)
+    monkeypatch.setattr("pytools.sphinx.util._util._is_hook_installed", lambda: True)
     with pytest.raises(TypeError, match=r"install_type_checking_hook\('test'\)"):
         process_in_class(UnresolvableAnnotation, method, bound_method=False)
     assert method.__annotations__["return"] == "Undefined"
@@ -472,6 +474,57 @@ def test_resolve_signature_unresolvable_annotation(
     inherited = Documented.method
     process_in_class(Documented, inherited, bound_method=False)
     assert inherited.__annotations__["return"] == "Undefined"
+
+
+class UnresolvableAnnotations:
+    """
+    Class with two methods whose annotations refer to an undefined name.
+    """
+
+    def first(self) -> "Undefined":  # type: ignore[name-defined] # noqa: F821
+        """
+        Refer to an undefined name.
+
+        :return: the object
+        """
+        raise NotImplementedError
+
+    def second(self) -> "Undefined":  # type: ignore[name-defined] # noqa: F821
+        """
+        Refer to an undefined name.
+
+        :return: the object
+        """
+        raise NotImplementedError
+
+
+def test_resolve_signature_unresolvable_annotation_without_hook(
+    process_in_class: _ProcessInClass,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """
+    Test that unresolvable annotations are a warning if no hook is installed at all.
+
+    A Sphinx configuration that predates the type-checking hook does not install it;
+    the annotations are then left as they are, with one warning per package.
+    """
+    monkeypatch.setattr("pytools.sphinx.util._util._is_hooked_module", lambda _: False)
+    monkeypatch.setattr("pytools.sphinx.util._util._is_hook_installed", lambda: False)
+
+    with caplog.at_level(logging.WARNING, logger="pytools.sphinx.util._util"):
+        for method in (UnresolvableAnnotations.first, UnresolvableAnnotations.second):
+            process_in_class(UnresolvableAnnotations, method, bound_method=False)
+            assert method.__annotations__["return"] == "Undefined"
+
+    warnings = [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1
+    assert "install_type_checking_hook('test')" in warnings[0]
+    assert "UnresolvableAnnotations.first" in warnings[0]
 
 
 class PreservedDefaults[V]:

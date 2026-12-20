@@ -149,11 +149,15 @@ now Python |nbsp| 3.12.
   type-checking import hook was not installed for its package; it now fails with a
   :class:`TypeError` that explains how to install the hook. A method counts as
   documented if it belongs to *pytools*, to a package the hook is installed for, or to
-  the package of the class being documented
+  the package of the class being documented. If the hook is not installed at all,
+  e.g., by a Sphinx configuration of an earlier version, it leaves the annotations as
+  they are, as before, and logs a warning once per package that names the call to
+  :func:`!install_type_checking_hook` to add
 - BUILD: the type-checking import hook (``pytools._type_checking``) no longer changes
   the process-wide :data:`typing.TYPE_CHECKING`: it compiles the modules of the hooked
   packages from source with every reference to ``TYPE_CHECKING`` replaced by ``True``,
-  and leaves the loaders of all other modules untouched. Modules of hooked packages
+  including names it is imported as from :mod:`typing` or :mod:`!typing_extensions`
+  and attribute chains such as ``a.b.TYPE_CHECKING``, and leaves the loaders of all other modules untouched. Modules of hooked packages
   that are loaded from source files keep a :class:`~importlib.machinery.SourceFileLoader`;
   their modified code is not written to the bytecode cache
 - BUILD: the Sphinx extensions no longer use :mod:`typing_inspect`, but

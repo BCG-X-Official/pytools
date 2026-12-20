@@ -13,6 +13,7 @@ level: all pytools imports are inside the scenario functions, after their setup.
 """
 
 import importlib
+import importlib.util
 import sys
 import typing
 from importlib.machinery import SourceFileLoader
@@ -110,15 +111,29 @@ def hook_syntax(package_dir: str) -> None:
     assert m.b
     assert m.c
     assert not m.d
+    assert m.e
+    assert m.g
     assert m.f()
+    assert m.f_local()
     assert not m.TYPE_CHECKING
+    assert not m.TC
+    assert not m.flags.Flags.TYPE_CHECKING
+
+    # an alias of TYPE_CHECKING imported from typing_extensions, if installed
+    if importlib.util.find_spec("typing_extensions") is not None:
+        m_ext = importlib.import_module("tc_pkg.m_ext")
+        assert m_ext.e
+        assert not m_ext.TE
 
     # the modified code was not cached
     _unload("tc_pkg")
     install_type_checking_hook()
     m = importlib.import_module("tc_pkg.m")
     assert not m.a
+    assert not m.e
+    assert not m.g
     assert not m.f()
+    assert not m.f_local()
 
 
 def hook_shared_loader(zip_path: str) -> None:

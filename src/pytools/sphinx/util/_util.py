@@ -33,7 +33,7 @@ from typing import (
     override,
 )
 
-from pytools._type_checking import _is_hooked_module
+from pytools._type_checking import _is_hook_installed, _is_hooked_module
 from pytools.api import (
     get_public_aliases,
     inheritdoc,
@@ -772,6 +772,8 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
     _current_class: type[Any] | None
     _current_class_bindings: _TypeVarBindings | None
     _track_current_class: TrackCurrentClass
+    # packages for which a missing type-checking hook has been reported
+    _packages_without_hook: set[str]
 
     def __init__(self) -> None:
         super().__init__()
@@ -780,6 +782,7 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         self._current_class = None
         self._current_class_bindings = None
         self._track_current_class = TrackCurrentClass()
+        self._packages_without_hook = set()
 
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
         """See superclass."""
@@ -1004,12 +1007,33 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
 
         # without the hook, names that are imported only when type checking are
         # missing, and the signature would silently lose its annotations
+        advice = (
+            "If they refer to names imported in an 'if TYPE_CHECKING:' block, call "
+            f"pytools._type_checking.install_type_checking_hook({package!r}) before "
+            f"the first module of package {package!r} is imported, e.g., at the start "
+            "of the Sphinx configuration"
+        )
+
+        if not _is_hook_installed():
+            # The hook is not installed at all, e.g., by a Sphinx configuration that
+            # predates it: leave the annotations as they are, as earlier versions did,
+            # and warn once per package
+            if package not in self._packages_without_hook:
+                self._packages_without_hook.add(package)
+                log.warning(
+                    "not resolving type variables in package %s, whose annotations "
+                    "cannot be resolved, e.g., %s.%s: %s. %s",
+                    package,
+                    func.__module__,
+                    func.__qualname__,
+                    error,
+                    advice,
+                )
+            return
+
         msg = (
             f"cannot resolve the annotations of {func.__module__}.{func.__qualname__}: "
-            f"{error}. If they refer to names imported in an 'if TYPE_CHECKING:' "
-            "block, call pytools._type_checking.install_type_checking_hook("
-            f"{package!r}) before the first module of package {package!r} is "
-            "imported, e.g., at the start of the Sphinx configuration"
+            f"{error}. {advice}"
         )
         raise TypeError(msg) from error
 

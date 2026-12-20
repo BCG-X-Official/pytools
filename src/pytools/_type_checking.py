@@ -12,7 +12,8 @@ Setting :data:`typing.TYPE_CHECKING` to ``True`` globally is not an option, sinc
 type-checking blocks of third-party packages would be executed, too, and some of these
 fail at runtime. The import hook installed by :func:`install_type_checking_hook` limits
 the effect to the modules of the given packages: it compiles their source code with
-every reference to ``TYPE_CHECKING`` replaced by ``True``. It never changes
+every reference to ``TYPE_CHECKING`` replaced by ``True``, see
+:func:`install_type_checking_hook`. It never changes
 :data:`typing.TYPE_CHECKING`, so it does not affect other modules, nor other threads,
 and leaves the loaders of all other modules untouched.
 
@@ -43,11 +44,19 @@ def install_type_checking_hook(*packages: str) -> None:
     """
     Execute the ``if TYPE_CHECKING:`` blocks of the modules of the given packages.
 
-    Modules of the given packages are compiled from their source code with every
-    reference to ``TYPE_CHECKING`` or ``<module>.TYPE_CHECKING``, e.g.,
-    ``typing.TYPE_CHECKING``, replaced by ``True``. :data:`typing.TYPE_CHECKING`
-    itself is not changed, so all other modules, including the modules imported by the
-    given packages, are not affected.
+    Modules of the given packages are compiled from their source code with every read
+    of ``TYPE_CHECKING`` replaced by ``True``. This covers
+
+    - the name ``TYPE_CHECKING``,
+    - any name bound by ``from typing import TYPE_CHECKING as <name>`` or
+      ``from typing_extensions import TYPE_CHECKING as <name>`` anywhere in the module,
+      in any scope (the replacement does not track scopes, so the name is replaced in
+      every scope of the module), and
+    - any attribute ``TYPE_CHECKING`` of an expression, e.g.,
+      ``typing.TYPE_CHECKING``, ``t.TYPE_CHECKING`` or ``a.b.TYPE_CHECKING``.
+
+    :data:`typing.TYPE_CHECKING` itself is not changed, so all other modules, including
+    the modules imported by the given packages, are not affected.
 
     Affects only modules imported after this call. A module that cannot be compiled
     from its source code, e.g., because only its bytecode is available, is imported
@@ -62,6 +71,11 @@ def install_type_checking_hook(*packages: str) -> None:
         if isinstance(finder, _TypeCheckingFinder):
             sys.meta_path.remove(finder)
     sys.meta_path.insert(0, _TypeCheckingFinder(frozenset(packages)))
+
+
+def _is_hook_installed() -> bool:
+    # check whether the type-checking hook is installed, for any packages
+    return any(isinstance(finder, _TypeCheckingFinder) for finder in sys.meta_path)
 
 
 def _is_hooked_module(module_name: str) -> bool:
@@ -133,26 +147,53 @@ def _replace_loader(spec: ModuleSpec) -> None:
 
 def _compile_type_checking(source: str | bytes, path: str) -> CodeType:
     # compile the source code of a module with TYPE_CHECKING replaced by True
-    tree = _EnableTypeChecking().visit(ast.parse(source, filename=path))
+    tree = ast.parse(source, filename=path)
+    tree = _EnableTypeChecking(_type_checking_names(tree)).visit(tree)
     return compile(ast.fix_missing_locations(tree), path, "exec", dont_inherit=True)
+
+
+#: Modules that define ``TYPE_CHECKING``, which may be imported under another name.
+_TYPE_CHECKING_MODULES = frozenset({"typing", "typing_extensions"})
+
+
+def _type_checking_names(tree: ast.AST) -> frozenset[str]:
+    # get the names that refer to TYPE_CHECKING in a module: the name itself, and any
+    # name that it is imported as, in any scope of the module
+    return frozenset(
+        {
+            "TYPE_CHECKING",
+            *(
+                alias.asname
+                for node in ast.walk(tree)
+                if isinstance(node, ast.ImportFrom)
+                and node.level == 0
+                and node.module in _TYPE_CHECKING_MODULES
+                for alias in node.names
+                if alias.name == "TYPE_CHECKING" and alias.asname is not None
+            ),
+        }
+    )
 
 
 class _EnableTypeChecking(ast.NodeTransformer):
     """
-    Replace every read of ``TYPE_CHECKING`` or ``<module>.TYPE_CHECKING`` by ``True``.
+    Replace every read of ``TYPE_CHECKING`` by ``True``.
+
+    Replaces the given names that refer to ``TYPE_CHECKING``, and every attribute
+    ``TYPE_CHECKING`` of an expression, e.g., ``typing.TYPE_CHECKING`` or
+    ``a.b.TYPE_CHECKING``.
     """
 
+    def __init__(self, names: frozenset[str]) -> None:
+        self._names = names
+
     def visit_Name(self, node: ast.Name) -> ast.AST:
-        if node.id == "TYPE_CHECKING" and isinstance(node.ctx, ast.Load):
+        if node.id in self._names and isinstance(node.ctx, ast.Load):
             return ast.copy_location(ast.Constant(value=True), node)
         return node
 
     def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
-        if (
-            node.attr == "TYPE_CHECKING"
-            and isinstance(node.ctx, ast.Load)
-            and isinstance(node.value, ast.Name)
-        ):
+        if node.attr == "TYPE_CHECKING" and isinstance(node.ctx, ast.Load):
             return ast.copy_location(ast.Constant(value=True), node)
         return self.generic_visit(node)
 
