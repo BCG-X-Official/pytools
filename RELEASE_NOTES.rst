@@ -161,8 +161,9 @@ now Python |nbsp| 3.12.
   :class:`~importlib.machinery.SourceFileLoader`; their modified code is not written
   to the bytecode cache. Modules of hooked packages must follow a strict convention:
   ``TYPE_CHECKING`` is imported with ``from typing import TYPE_CHECKING`` and only
-  used as the test of ``if TYPE_CHECKING:`` statements without ``elif`` or ``else``
-  branches. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
+  used as the test of ``if TYPE_CHECKING:`` statements without ``elif`` branches. An
+  ``else:`` branch is allowed, and is not executed under the hook, as for a type
+  checker. Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING`` or an
   import under another name, makes the import of the module fail with a
   :class:`SyntaxError` that lists all violations of the module
 - BUILD: the Sphinx extensions no longer use :mod:`typing_inspect`, but

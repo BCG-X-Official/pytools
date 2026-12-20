@@ -103,6 +103,7 @@ def hook_syntax(package_dir: str) -> None:
     # populate the bytecode cache with the unmodified code
     m = importlib.import_module("tc_pkg.m")
     assert not m.a
+    assert m.branch == "else"
     _unload("tc_pkg")
 
     from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
@@ -110,6 +111,7 @@ def hook_syntax(package_dir: str) -> None:
     install_type_checking_hook("tc_pkg")
     m = importlib.import_module("tc_pkg.m")
     assert m.a
+    assert m.branch == "if"
     assert m.C.b
     assert m.f()
     assert not m.TYPE_CHECKING
@@ -139,6 +141,7 @@ def hook_syntax(package_dir: str) -> None:
     install_type_checking_hook()
     m = importlib.import_module("tc_pkg.m")
     assert not m.a
+    assert m.branch == "else"
     assert not m.C.b
     assert not m.f()
 

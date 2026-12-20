@@ -115,7 +115,6 @@ _TYPE_CHECKING_VIOLATIONS: dict[str, tuple[str, int]] = {
         "from typing_extensions import TYPE_CHECKING\n",
         4,
     ),
-    "else": ("if TYPE_CHECKING:\n    x = 1\nelse:\n    x = 2\n", 7),
     "elif": ("x = 1\nif TYPE_CHECKING:\n    pass\nelif x:\n    pass\n", 7),
     "match_value": (
         "match 1:\n    case typing.TYPE_CHECKING:\n        pass\n",
@@ -125,6 +124,14 @@ _TYPE_CHECKING_VIOLATIONS: dict[str, tuple[str, int]] = {
     "match_guard": (
         "match 1:\n    case 1 if TYPE_CHECKING:\n        pass\n",
         5,
+    ),
+    "elif_in_function": (
+        "def f(x):\n    if TYPE_CHECKING:\n        pass\n    elif x:\n        pass\n",
+        7,
+    ),
+    "elif_else": (
+        "x = 1\nif TYPE_CHECKING:\n    pass\nelif x:\n    pass\nelse:\n    pass\n",
+        7,
     ),
     "nested": ("class C:\n    def f(self):\n        x = [TYPE_CHECKING]\n", 6),
 }
@@ -170,6 +177,9 @@ def test_type_checking_convention_all_violations() -> None:
 def test_type_checking_convention_conforming() -> None:
     """
     Test that ``if TYPE_CHECKING:`` blocks at every level are enabled.
+
+    An ``else:`` branch is allowed, also if it only contains an ``if`` statement,
+    unlike an ``elif`` branch; it is not executed under the hook.
     """
     source = (
         "from typing import TYPE_CHECKING\n"
@@ -178,14 +188,37 @@ def test_type_checking_convention_conforming() -> None:
         "class C:\n    b = False\n    if TYPE_CHECKING:\n        b = True\n"
         "def f():\n    if TYPE_CHECKING:\n        return True\n    return False\n"
         "if TYPE_CHECKING:\n    if TYPE_CHECKING:\n        c = True\n"
+        # else branches, at module level and nested in a function
+        "if TYPE_CHECKING:\n    d = 'if'\nelse:\n    d = 'else'\n"
+        "def g():\n"
+        "    for _ in range(1):\n"
+        "        if TYPE_CHECKING:\n            return 'if'\n"
+        "        else:\n            return 'else'\n"
+        "    return None\n"
+        # an else branch with a nested if statement, which is not an elif branch
+        "x = True\n"
+        "if TYPE_CHECKING:\n    e = 'if'\nelse:\n    if x:\n        e = 'else'\n"
     )
-    namespace: dict[str, Any] = {}
-    exec(_compile_type_checking(source, "m.py"), namespace)  # noqa: S102
-    assert namespace["a"]
-    assert namespace["C"].b
-    assert namespace["f"]()
-    assert namespace["c"]
+    for hooked in (True, False):
+        namespace: dict[str, Any] = {}
+        code = (
+            _compile_type_checking(source, "m.py")
+            if hooked
+            else compile(source, "m.py", "exec")
+        )
+        exec(code, namespace)  # noqa: S102
+        expected = "if" if hooked else "else"
+        assert namespace["d"] == expected
+        assert namespace["g"]() == expected
+        assert namespace["e"] == expected
     assert not namespace["TYPE_CHECKING"]
+
+    hooked_namespace: dict[str, Any] = {}
+    exec(_compile_type_checking(source, "m.py"), hooked_namespace)  # noqa: S102
+    assert hooked_namespace["a"]
+    assert hooked_namespace["C"].b
+    assert hooked_namespace["f"]()
+    assert hooked_namespace["c"]
 
 
 # the scenarios of the type-checking hook, which run in a fresh interpreter, and the

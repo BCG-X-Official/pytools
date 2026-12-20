@@ -13,6 +13,12 @@ a = False
 if TYPE_CHECKING:
     a = True
 
+# like a type checker, the hook only runs the if branch
+if TYPE_CHECKING:
+    branch = "if"
+else:
+    branch = "else"
+
 
 class C:
     """

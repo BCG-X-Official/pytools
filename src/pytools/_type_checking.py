@@ -56,10 +56,14 @@ def install_type_checking_hook(*packages: str) -> None:
     - ``TYPE_CHECKING`` is imported with ``from typing import TYPE_CHECKING``, without
       an alias, and
     - it is only used as the test of ``if TYPE_CHECKING:`` statements, at any level
-      (module, class or function body), without ``elif`` or ``else`` branches.
+      (module, class or function body), without ``elif`` branches. An ``else:``
+      branch is allowed: like a type checker, the hook only considers the ``if``
+      branch, so the ``else`` branch is not executed under the hook. This suits,
+      e.g., an import of an optional package that type checkers and the
+      documentation need, with a fallback at runtime.
 
     Any other use, e.g., ``not TYPE_CHECKING``, ``typing.TYPE_CHECKING``, an import
-    under another name, or an ``if TYPE_CHECKING:`` statement with an ``else`` branch,
+    under another name, or an ``if TYPE_CHECKING:`` statement with an ``elif`` branch,
     makes the import of the module fail with a :class:`SyntaxError` that points to the
     first violation and lists all others. Modules of other packages are not inspected.
 
@@ -186,15 +190,29 @@ class _TypeCheckingConventionError(SyntaxError):
         )
         message = (
             "only 'if TYPE_CHECKING:' statements, with the bare name TYPE_CHECKING "
-            "imported by 'from typing import TYPE_CHECKING' and without 'elif' or "
-            "'else' branches, are supported in modules of packages with the "
-            "type-checking hook installed; change the code to follow this "
+            "imported by 'from typing import TYPE_CHECKING' and without 'elif' "
+            "branches ('else' is allowed), are supported in modules of packages "
+            "with the type-checking hook installed; change the code to follow this "
             f"convention:\n{details}"
         )
         text = lines[lineno - 1] if 0 < lineno <= len(lines) else None
         super().__init__(message, (path, lineno, offset + 1, text))
         #: the line numbers and descriptions of all violations
         self.violations = violations
+
+
+def _is_elif(node: ast.If) -> bool:
+    # Check whether an if statement has an elif branch. The parser represents an elif
+    # branch as an else branch with a single, nested if statement, which starts at the
+    # "elif" keyword, i.e., in the column of the "if" keyword of the enclosing
+    # statement. The statements of an "else:" branch are always indented further, or
+    # follow the colon on the same line.
+    orelse = node.orelse
+    return (
+        len(orelse) == 1
+        and isinstance(orelse[0], ast.If)
+        and orelse[0].col_offset == node.col_offset
+    )
 
 
 class _EnableTypeChecking(ast.NodeTransformer):
@@ -215,11 +233,8 @@ class _EnableTypeChecking(ast.NodeTransformer):
         test = node.test
         if not (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING"):
             return self.generic_visit(node)
-        if node.orelse:
-            self._violation(
-                node.orelse[0],
-                "'if TYPE_CHECKING:' with an 'elif' or 'else' branch",
-            )
+        if _is_elif(node):
+            self._violation(node.orelse[0], "'if TYPE_CHECKING:' with an 'elif' branch")
         node.test = ast.copy_location(ast.Constant(value=True), test)
         for name in ("body", "orelse"):
             setattr(node, name, [self.visit(stmt) for stmt in getattr(node, name)])
