@@ -21,7 +21,12 @@ def validate__all__declarations(root_module: ModuleType) -> None:  # pragma: no 
     Validate that the ``__all__`` declarations include all publicly defined functions
     and classes in the given module and its submodules.
 
-    :param root_module: the root module to validate
+    Raises an error if a module's ``__all__`` declaration lists any names other than
+    the public functions and classes defined in the module, ignoring public constants.
+
+    :param root_module: the root module to validate; must be a package
+    :raises ValueError: if the root module has no file path, or if the ``__all__``
+        declaration of any module does not match its public definitions
     """
 
     # get the path to the root module in the file system; check that it is not None

@@ -56,31 +56,46 @@ def sim_data(
         of variable surrogacy
     4.  Option for a binary predictor and surrogate has been added
     5.  Toggle option for regression versus classification has been added
-    6.  Arguments for the coefficients of primary predictors of interest has been added
+    6.  Arguments for the coefficients of primary predictors of interest have been
+        added
 
     :param n: number of observations
     :param intercept: value for the intercept which can be modified to generate class
         imbalance
-    :param two_way_coef: tuple of three coefficients: two linear terms and an
-        interaction effect
+    :param two_way_coef: tuple of three coefficients for the two correlated features
+        ``TwoFactor1`` and ``TwoFactor2``: the coefficients of the two linear terms
+        and of their interaction effect; the first linear term is subtracted from the
+        linear predictor (default: ``(4.0, 4.0, 2.0)``)
     :param linear_vars: number of linear features
     :param linear_var_coef: an optional list of coefficients for linear features if
-        the default is not desired
+        the default is not desired; must have length ``linear_vars``
+        (default: evenly spaced values from ``linear_vars / 4`` down to ``1 / 4``,
+        with alternating signs)
     :param noise_vars: number of unrelated independent noise features (do not
         contribute to the linear predictor)
     :param corr_vars: number of unrelated correlated noise features (do not contribute
         to the linear predictor)
-    :param corr_type: type of correlation (exchangeable or auto-regressive) for
-        correlated noise features
+    :param corr_type: type of correlation for correlated noise features:
+        ``"exch"`` for exchangeable, or ``"AR1"`` for auto-regressive
     :param corr_value: correlation for correlated noise features
-    :param surg_err: degree of noise added to first linear predictor
-    :param bin_var_p: prevalence for a binary feature to include in linear predictor
+    :param surg_err: standard deviation of the noise added to feature ``Linear1`` to
+        create its surrogate feature ``Linear1_prime`` (only if ``linear_vars > 0``)
+    :param bin_var_p: probability that the binary feature ``Binary1``, included in
+        the linear predictor, is 0 (i.e., the prevalence of 1 is ``1 - bin_var_p``);
+        the binary feature and its surrogate ``Binary1_prime`` are only added if
+        ``bin_var_p > 0``
     :param bin_coef: coefficient for the impact of binary feature on linear predictor
     :param outcome: can be either classification for a binary outcome or regression
         for a continuous outcome
-    :param regression_err: the error to be used in simulating a regression outcome
-    :param seed_val: set a seed for reproducibility
-    :return: data frame containing the simulated features and target for classification
+    :param regression_err: the standard deviation of the error to be used in
+        simulating a regression outcome (default: 1.0)
+    :param seed_val: set a seed for reproducibility; note that this resets the
+        global random state of :mod:`numpy`
+    :return: data frame containing the simulated features and a ``target`` column
+        with a binary target for classification, or a continuous target for
+        regression (no ``target`` column for any other value of arg ``outcome``)
+    :raises ValueError: if arg ``corr_type`` is invalid and ``corr_vars > 0``, or if
+        the length of arg ``linear_var_coef`` does not match arg ``linear_vars``
     """
 
     # set seed

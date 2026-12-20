@@ -80,10 +80,14 @@ _END = "End"
 
 async def iter_async_to_sync(async_iterable: AsyncIterable[T]) -> Iterator[T]:
     """
-    Materialize an asynchronous iterator as a list to enable synchronous iteration.
+    Materialize an asynchronous iterable in a list, and return a synchronous iterator
+    over its elements.
 
-    :param async_iterable: an async iterator
-    :return: the iterated elements as a list
+    This is a coroutine and must be awaited; the asynchronous iterable is consumed
+    completely before the iterator is returned.
+
+    :param async_iterable: an asynchronous iterable
+    :return: a synchronous iterator over the materialized elements
     """
     return iter([product async for product in async_iterable])
 
@@ -119,11 +123,20 @@ def async_flatten(
     async_iter_of_iters: AsyncIterable[AsyncIterable[T]],
 ) -> AsyncIterator[T]:
     """
-    Flatten an asynchronous iterator of asynchronous iterators into a single
-    asynchronous iterator, returning the elements in the order they are produced.
+    Flatten an asynchronous iterable of asynchronous iterables into a single
+    asynchronous iterator.
 
-    :param async_iter_of_iters: an asynchronous iterator of asynchronous iterators
-    :return: an asynchronous iterator
+    All nested iterables are consumed concurrently, so their elements are interleaved
+    in the order in which they become available; the order of the elements within
+    each nested iterable is preserved.
+
+    If a nested iterable raises an exception, the elements produced before the
+    exception are still yielded, and then the exception is re-raised. The other
+    nested iterables are not cancelled in this case, and keep running if the
+    flattened iterator is not consumed to the end.
+
+    :param async_iter_of_iters: an asynchronous iterable of asynchronous iterables
+    :return: an asynchronous iterator over the elements of all nested iterables
     """
 
     return _async_flatten_310(async_iter_of_iters)
@@ -205,12 +218,17 @@ def arun(coroutine: Coroutine[Any, Any, T]) -> T:
     Runs a coroutine and returns the result once ready.
 
     If there is no event loop running, creates a new event loop in the current thread.
-    If there is an event loop running, creates a new event loop in a new thread.
+    If there is an event loop running, creates a new event loop in a new thread, and
+    blocks the current thread, including the running event loop, until the coroutine
+    has completed.
 
     :param coroutine: the coroutine to run
-    :return: the result of the Awaitable once it has completed
-    :raises Exception: if the coroutine raises a single exception
-    :raises ExceptionGroup: if the coroutine raises multiple exceptions
+    :return: the result of the coroutine once it has completed
+    :raises Exception: any exception raised by the coroutine; if the coroutine raises
+        an :class:`ExceptionGroup` containing exactly one exception (possibly in
+        nested groups), that exception is raised instead of the group
+    :raises ExceptionGroup: if the coroutine raises an exception group with more than
+        one exception
     """
 
     # for logging only; not all coroutine-like objects define __qualname__

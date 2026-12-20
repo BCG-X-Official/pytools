@@ -1,7 +1,9 @@
+import re
+
 import matplotlib as mpl
 import pytest
 
-from pytools.viz.color import MatplotColorScheme, RgbColor, RgbaColor
+from pytools.viz.color import ColorScheme, MatplotColorScheme, RgbColor, RgbaColor
 
 
 def test_rgb() -> None:
@@ -178,3 +180,52 @@ def test_matplot_color_scheme_colormap() -> None:
             background=white,
             colormap=0,
         )
+
+
+def test_color_scheme_args() -> None:
+    """
+    Test that the color scheme names its arguments correctly in error messages, and
+    documents only the additional colors as supported keyword arguments.
+    """
+    white = RgbColor("white")
+
+    with pytest.raises(TypeError, match="^arg foreground requires an instance of"):
+        ColorScheme(foreground="black", background=white)  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="unsupported color arguments"):
+        ColorScheme(foreground=white, background=white, no_such_color=white)
+
+    # foreground and background are explicit parameters, not additional colors
+    assert "foreground" not in ColorScheme._SUPPORTED_COLORS
+    assert "background" not in ColorScheme._SUPPORTED_COLORS
+    assert "fill_1" in ColorScheme._SUPPORTED_COLORS
+
+    for init in (ColorScheme.__init__, MatplotColorScheme.__init__):
+        doc = init.__doc__
+        assert doc is not None
+        colors_doc = next(line for line in doc.split("\n") if ":param colors:" in line)
+        assert "``fill_1``" in colors_doc
+        assert "``foreground``" not in colors_doc
+        assert "``background``" not in colors_doc
+        assert ":param foreground: the foreground color" in doc
+
+    # the colormap parameter is documented before the colors parameter, and the
+    # exceptions after all parameters
+    doc_lines = [
+        line.strip() for line in str(MatplotColorScheme.__init__.__doc__).split("\n")
+    ]
+    param_names = [
+        match.group(1)
+        for match in map(re.compile(r"^:((?:param|raises) \w+):").match, doc_lines)
+        if match
+    ]
+    assert param_names == [
+        "param foreground",
+        "param background",
+        "param colormap",
+        "param colors",
+        "raises TypeError",
+        "raises ValueError",
+        "raises KeyError",
+        "raises ValueError",
+    ]

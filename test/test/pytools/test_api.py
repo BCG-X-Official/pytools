@@ -13,6 +13,8 @@ from pytools.api import (
     as_set,
     as_tuple,
     deprecated,
+    inheritdoc,
+    public_module_prefix,
     subsdoc,
     validate_element_types,
     validate_type,
@@ -292,3 +294,27 @@ def test_all_tracker() -> None:
         )
     )
     tracker.validate()
+
+
+def test_public_module_prefix() -> None:
+    # the examples in the docstring of public_module_prefix
+    assert public_module_prefix("a.b._c.d._e") == "a.b"
+    assert public_module_prefix("a.b") == "a.b"
+    assert public_module_prefix("a") == "a"
+    assert public_module_prefix("pytools.api._api") == "pytools.api"
+    with pytest.raises(ValueError):
+        public_module_prefix("_a.b.c")
+
+
+def test_inheritdoc_requires_class() -> None:
+    with pytest.raises(TypeError, match="can only decorate classes"):
+        inheritdoc(match="[see superclass]")(lambda: None)  # type: ignore[type-var]
+
+
+def test_collection_conversion_docs() -> None:
+    # arg element_type accepts a tuple of alternative types, not a list or set
+    for f in (as_list, as_set, as_collection):
+        assert f.__doc__ is not None
+        assert "or a tuple of alternative types" in f.__doc__, f.__name__
+    assert "Return the given values as a list" in str(as_list.__doc__)
+    assert "Return the given values as a set" in str(as_set.__doc__)

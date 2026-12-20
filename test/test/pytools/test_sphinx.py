@@ -146,3 +146,45 @@ def test_resolve_type_variables_without_defining_class() -> None:
     # has no type variables of a class to bind
     sphinx = type("Sphinx", (object,), {})()
     ResolveTypeVariables().process(app=sphinx, obj=D.member, bound_method=False)
+
+
+def test_before_process_signature_callback() -> None:
+    import pytest
+
+    from pytools.sphinx import AutodocBeforeProcessSignature
+
+    calls: list[tuple[object, bool]] = []
+
+    class _Callback(AutodocBeforeProcessSignature):
+        def process(self, app: Any, obj: Any, bound_method: bool) -> None:
+            calls.append((obj, bound_method))
+
+    class _App:
+        def connect(self, event: str, callback: object) -> int:
+            assert event == "autodoc-before-process-signature"
+            return 42
+
+        def disconnect(self, listener_id: int) -> None:
+            assert listener_id == 42
+
+    callback = _Callback()
+    app = _App()
+
+    # the callback forwards to process() and returns None, as Sphinx ignores the
+    # return value for this event
+    assert callback(app, D, False) is None  # type: ignore[func-returns-value]
+    assert calls == [(D, False)]
+
+    with pytest.raises(RuntimeError, match="^not connected"):
+        callback.disconnect()
+
+    assert callback.connect(app) == 42
+    assert callback.app is app
+    assert callback.listener_id == 42
+
+    with pytest.raises(RuntimeError, match="^already connected"):
+        callback.connect(app)
+
+    callback.disconnect()
+    assert callback.app is None
+    assert callback.listener_id is None

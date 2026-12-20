@@ -63,11 +63,12 @@ class CharacterMatrix:
         """
         :param n_rows: the matrix height
         :param n_columns: the matrix width
+        :raises ValueError: if the number of rows or columns is not positive
         """
         if n_columns <= 0:
-            raise ValueError(f"arg width must be positive but is {n_columns}")
+            raise ValueError(f"arg n_columns must be positive but is {n_columns}")
         if n_rows <= 0:
-            raise ValueError(f"arg height must be positive but is {n_rows}")
+            raise ValueError(f"arg n_rows must be positive but is {n_rows}")
         self._n_columns = n_columns
         self._matrix = [[" " for _ in range(n_columns)] for _ in range(n_rows)]
 
@@ -149,15 +150,17 @@ def format_table(
     alignment: Sequence[str | None] | None = None,
 ) -> str:
     """
-    Print a formatted text table.
+    Format data as a text table.
 
     :param headings: the table headings
     :param data: the table data, as an array-like with shape `[n_rows, n_columns]`
-    :param formats: formatting strings for data in each row (optional);
+    :param formats: formatting strings for data in each column (optional);
         uses ``str()`` conversion for any formatting strings stated as ``None``
     :param alignment: text alignment for each column (optional); use ``"<"`` to align
-        left, ``"="`` to center, ``">"`` to align right (defaults to left alignment)
-    :return: the formatted table as a multi-line string
+        left, ``"^"`` to center, ``">"`` to align right (defaults to left alignment)
+    :return: the formatted table as a multi-line string, ending with a line break
+    :raises ValueError: if the number of formats, alignments, or values in a data row
+        does not match the number of headings, or if an alignment is invalid
     """
     n_columns = len(headings)
 

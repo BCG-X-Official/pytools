@@ -42,22 +42,25 @@ class PercentageFormatter(
     metaclass=SingletonMeta,
 ):
     """
-    Formats floats as a percentages with 3 digits precision, omitting trailing zeros.
+    Formats floats as percentages.
 
-    For percentages above 100%, formats percentages as the nearest whole number.
+    Values below ``1.0`` (i.e., below 100%) are formatted with 3 significant digits,
+    omitting trailing zeros.
+    Values of ``1.0`` and above are rounded to the nearest whole percentage, using
+    up to 5 significant digits, i.e., scientific notation from 100,000% upwards.
 
     Formatting examples:
 
-    - ``0.00005`` is formatted as ``0.01%``
+    - ``0.00005`` is formatted as ``0.005%``
     - ``0.0005`` is formatted as ``0.05%``
     - ``0.0`` is formatted as ``0%``
     - ``0.1`` is formatted as ``10%``
     - ``1.0`` is formatted as ``100%``
-    - ``0.01555`` is formatted as ``1.56%``
+    - ``0.01556`` is formatted as ``1.56%``
     - ``0.1555`` is formatted as ``15.6%``
     - ``1.555`` is formatted as ``156%``
-    - ``15.55`` is formatted as ``1556%``
-    - ``1555`` is formatted as ``1.6e+05%``
+    - ``15.55`` is formatted as ``1555%``
+    - ``1555`` is formatted as ``1.555e+05%``
     """
 
     def __call__(self, x: float, pos: int | None = None) -> str:

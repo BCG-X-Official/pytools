@@ -98,7 +98,7 @@ class AllTracker:
     ) -> None:
         """
         :param globals_: the dictionary of global variables obtained by calling
-            :meth:`.globals` in the current module scope
+            :func:`globals` in the current module scope
         :param public_module: full name of the public module that will export the items
             managed by this tracker
         :param update_forward_references: if ``True``, automatically replace all forward
@@ -112,6 +112,8 @@ class AllTracker:
         :param allow_imported_definitions: if ``True``, allow exporting definitions in
             ``__all__`` even if they have been imported from another module
             (default: ``False``)
+        :raises ValueError: if arg ``globals_`` does not define the module name in
+            ``__name__``
         """
         self._globals = globals_
         self._imported = set(globals_.keys())
@@ -140,7 +142,7 @@ class AllTracker:
         tracker are listed in the ``__all__`` variable.
 
         :raise AssertionError: if ``__all__`` is not as expected, or if one or more
-            definitions do not meet the required criteria to be exported (
+            definitions do not meet the required criteria to be exported
         """
         all_expected = self.get_tracked()
 
@@ -291,7 +293,13 @@ class AllTracker:
         )
 
     def __getitem__(self, name: str) -> Any:
-        # get a tracked item by name
+        """
+        Get a tracked item by name.
+
+        :param name: the name of the item
+        :return: the item
+        :raises KeyError: if no item is tracked under the given name
+        """
 
         item = self._globals[name]
         if self._is_eligible(name=name):
@@ -307,7 +315,7 @@ __RE_PUBLIC_MODULE = re.compile(
     # start of match group for the public part of the module path
     r"("
     # first module component must not start with '_')
-    r"(?:[a-zA-Z]\w+)"
+    r"(?:[a-zA-Z]\w*)"
     # then as many path components as can be matched non-greedily …)
     r"(?:\.\w+)*?"
     # but when we hit the first private path component, we stop matching the

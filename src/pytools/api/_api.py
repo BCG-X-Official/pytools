@@ -39,6 +39,10 @@ T_Iterable = TypeVar("T_Iterable", bound=Iterable[Any])
 T_Type = TypeVar("T_Type", bound=type[Any])
 T_Callable = TypeVar("T_Callable", bound=Callable[..., Any])
 
+# pattern for substituting "tuple" in the docstring of as_tuple, except where it
+# refers to a tuple of alternative types for arg element_type
+_PATTERN_TUPLE = r"\btuple\b(?! of alternative types)"
+
 #
 # Ensure all symbols introduced below are included in __all__
 #
@@ -55,9 +59,9 @@ def is_list_like(obj: Any) -> bool:
     """
     Check if the object is list-like.
 
-    Objects that are considered list-like when they implement methods ``len`` and
-    ``__getitem__``. These include, for example, lists, tuples, sets, NumPy arrays, and
-    Pandas series and indices.
+    Objects are considered list-like if they implement methods ``__len__`` and
+    ``__getitem__``. These include, for example, lists, tuples, NumPy arrays, and
+    Pandas series and indices, but not sets.
 
     As an exception, the following types are not considered list-like:
 
@@ -167,7 +171,7 @@ def as_list(
     pass
 
 
-@subsdoc(pattern="tuple", replacement="list", using=as_tuple)
+@subsdoc(pattern=_PATTERN_TUPLE, replacement="list", using=as_tuple)
 def as_list(
     values: Iterable[T] | T | None,
     *,
@@ -211,7 +215,7 @@ def as_set(
     pass
 
 
-@subsdoc(pattern="tuple", replacement="set", using=as_tuple)
+@subsdoc(pattern=_PATTERN_TUPLE, replacement="set", using=as_tuple)
 def as_set(
     values: Iterable[T] | T | None,
     *,
@@ -261,7 +265,7 @@ def as_collection(
     pattern=r"(given values as a collection)",
     replacement=r"\1, i.e., an iterable container",
 )
-@subsdoc(pattern="tuple", replacement="collection", using=as_tuple)
+@subsdoc(pattern=_PATTERN_TUPLE, replacement="collection", using=as_tuple)
 def as_collection(
     values: Iterable[T] | T | None,
     *,
@@ -338,7 +342,7 @@ def validate_type(
         was passed; use ``"arg …"`` for arguments, or the name of a callable if
         verifying positional arguments
     :return: the value passed as arg `value`
-    :raise TypeError: one or more values did not match the expected type(s)
+    :raises TypeError: if the value did not match the expected type(s)
     """
     if expected_type is object:
         return value
@@ -370,14 +374,15 @@ def validate_element_types(
     Validate that all elements in the given iterable implement the expected type.
 
     :param iterable: an iterable
-    :param expected_type: the type to check for
+    :param expected_type: the expected type, or a tuple of alternative types of which
+        each element must match at least one
     :param optional: if ``True``, accept ``None`` as valid elements (default: ``False``)
     :param name: optional name of the argument or callable with/to which the elements
         were passed; use ``"arg …"`` for arguments, or the name of a callable if
         verifying positional arguments
     :return: the iterable passed as arg `iterable`
-    :raise TypeException: one or more elements of the iterable did not match the
-        expected type
+    :raises TypeError: if one or more elements of the iterable did not match the
+        expected type, or if the iterable is a string or bytes instance
     """
     if isinstance(iterable, (str, bytes)):
         raise TypeError(
@@ -462,7 +467,7 @@ def deprecated(
     """
     Decorator to mark a function as deprecated.
 
-    Issues a warning when the decorated function is called.
+    Issues a :class:`FutureWarning` when the decorated function is called.
 
     Usage:
 
@@ -477,10 +482,12 @@ def deprecated(
     class itself.
 
     :param function: the function to be decorated (optional)
-    :param message: custom message to include when logging the warning (optional)
+    :param message: custom message to include in the warning (optional)
     :return: the decorated function if arg function was provided; else a decorator
         function that will accept a function as its parameter, and will return the
         decorated function
+    :raises ValueError: if the object to be decorated is not callable, or if the
+        message is passed as a positional argument
     """
 
     def _validate_function(func: T_Callable) -> None:
@@ -522,11 +529,12 @@ def deprecated(
 
 def deprecation_warning(message: str, stacklevel: int = 1) -> None:
     """
-    Issue a deprecation warning.
+    Issue a deprecation warning, as a :class:`FutureWarning`.
 
     :param message: the warning message
     :param stacklevel: stack level relative to caller for emitting the context of the
         warning (default: 1)
+    :raises ValueError: if arg ``stacklevel`` is less than 1
     """
     if stacklevel < 1:
         raise ValueError(f"arg stacklevel={stacklevel} must be a positive integer")

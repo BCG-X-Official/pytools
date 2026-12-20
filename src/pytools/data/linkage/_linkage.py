@@ -109,6 +109,8 @@ class LinkageNode(Node):
     def weight(self) -> float:
         """
         Undefined for inner nodes; raises :class:`TypeError`.
+
+        :raises TypeError: always, since inner nodes have no weight or name
         """
         raise self._type_error("weight")
 
@@ -116,6 +118,8 @@ class LinkageNode(Node):
     def name(self) -> str:
         """
         Undefined for inner nodes; raises :class:`TypeError`.
+
+        :raises TypeError: always, since inner nodes have no weight or name
         """
         raise self._type_error("name")
 
@@ -150,6 +154,8 @@ class LeafNode(Node):
     def children_distance(self) -> float:
         """
         Undefined for leaf nodes; raises :class:`TypeError`.
+
+        :raises TypeError: always, since leaf nodes have no children
         """
         raise self._type_error("children_distance")
 

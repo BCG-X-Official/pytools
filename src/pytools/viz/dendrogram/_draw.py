@@ -47,7 +47,7 @@ class DendrogramDrawer(Drawer[LinkageTree, DendrogramStyle]):
     Draws dendrogram representations of :class:`.LinkageTree` objects.
     """
 
-    # defined in superclass, repeated here for Sphinx
+    #: The :class:`.DendrogramStyle` used by this drawer.
     style: DendrogramStyle
 
     def __init__(self, style: DendrogramStyle | str | None = None) -> None:
