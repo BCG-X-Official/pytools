@@ -160,6 +160,8 @@ def _validate_format_string(
         allowed
     :return: all formatting keys in the format string
     :raises TypeError: if the given format string is not a string
+    :raises ValueError: if the format string is missing required keys, or contains
+        unexpected keys while additional keys are not allowed
     """
     if not isinstance(format_string, str):
         msg = f"Format string must be a string, but got: {format_string!r}"

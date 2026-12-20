@@ -43,7 +43,7 @@ class CharacterMatrix:
 
     - ``matrix[r, c] = chr`` assigns character `chr` at position `(r, c)`
     - ``matrix[r, c1:c2] = str`` writes string `str` at positions
-      `(r, c1) … (r, c2 - 1)`; excess characters in `str` are clipped if ``len(s)`` is
+      `(r, c1) … (r, c2 - 1)`; excess characters in `str` are clipped if ``len(str)`` is
       greater than `c2 - c1`
     - ``matrix[r, c1:c2] = chr`` (where `chr` is a single character) repeats `chr` at
       every position `(r, c1) … (r, c2 - 1)`

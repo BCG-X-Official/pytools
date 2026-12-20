@@ -18,7 +18,8 @@ match the versions in
 - the metadata of the built distributions (``--dist``), and
 - the name of the release tag (``--tag``), which is the version itself.
 
-It exits with a non-zero status and an error message if any check fails.
+It exits with a non-zero status and an error message if any check fails. With
+``--print``, it prints only the version if all checks pass, for use in scripts.
 """
 
 import argparse
@@ -113,7 +114,8 @@ def distribution_versions(dist_dir: Path) -> dict[str, str]:
 
     :param dist_dir: the directory containing the built distributions
     :return: the metadata versions, keyed by file name
-    :raises ValueError: if the directory does not contain any distributions
+    :raises ValueError: if the directory does not contain any distributions, or if
+        the metadata of an sdist cannot be read
     """
 
     def _version(metadata: bytes) -> str:
@@ -164,7 +166,10 @@ def tag_version(tag: str) -> str:
 
 def _same(a: str, b: str) -> bool:
     """
-    Check if two version strings denote the same version, ignoring normalization.
+    Check if two version strings denote the same version after normalization.
+
+    For example, ``3.1rc0`` and ``3.1.0rc0`` are the same version. Strings that are
+    not valid versions are compared as they are.
     """
     try:
         return Version(a) == Version(b)

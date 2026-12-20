@@ -66,7 +66,8 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         following rules, in this order:
 
         - If the value is a string, int, float, bool or ``None``, leave it as is
-        - If the value is a bytes-like object, raise a :class:`TypeError`
+        - If the value is a :class:`bytes` or :class:`bytearray` object, raise a
+          :class:`TypeError`
         - If the value is a mapping, recursively convert its values, keeping its
           keys, which must be strings; collate the result into a dictionary and wrap
           it in a dictionary with a single key ``{KEY_DICT}`` to distinguish it from
@@ -78,7 +79,8 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         - Otherwise, raise a :class:`TypeError`
 
         :return: the dictionary representation of the object
-        :raises TypeError: if a parameter value is a bytes-like object, a mapping
+        :raises TypeError: if a parameter value is a :class:`bytes` or
+            :class:`bytearray` object, a mapping
             with keys that are not strings, or an object that does not implement
             :class:`.HasDictRepr`
         """
@@ -113,8 +115,9 @@ class HasDictRepr(HasExpressionRepr, metaclass=ABCMeta):
         :return: the new object
         :raises TypeError: if the class of the object in the dictionary representation
             is not a subclass of this class
-        :raises ValueError: if the dictionary representation does not have exactly the
-            expected keys
+        :raises ValueError: if the dictionary representation, or the representation of
+            a parameter value, is invalid, e.g., does not have exactly the expected
+            keys, contains bytes, or has a mapping with keys that are not strings
         """
         # the dict should only have the keys we expect
         unexpected_keys: set[str] = data.keys() - [KEY_CLASS, KEY_PARAMS]
@@ -213,7 +216,8 @@ def _from_json_like(obj: object, **kwargs: Any) -> object:
     if isinstance(obj, Mapping):
         if len(obj) == 1:
             return _from_json_dict(obj)
-        # a two-element list is the representation of an object: (class name, dict)
+        # a mapping with two entries is the representation of an object, with keys
+        # KEY_CLASS and KEY_PARAMS
         if len(obj) == 2:  # noqa: PLR2004
             return HasDictRepr.from_dict(obj, **kwargs)
         msg = f"Invalid object representation: {obj}"

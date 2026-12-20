@@ -387,6 +387,12 @@ now Python |nbsp| 3.12.
   that public functions and methods raise, and documented public attributes that had
   no description; :class:`.ColorScheme` no longer lists ``foreground`` and
   ``background`` among the additional colors it accepts
+- DOC: documented the exceptions added in 3.1: :func:`.get_generic_instance`,
+  :func:`.get_type_arguments`, :func:`.issubclass_generic`,
+  :func:`.isinstance_generic` and :func:`.get_common_generic_base` raise a
+  :class:`TypeError` for an unbound type parameter whose type argument cannot be
+  inferred, e.g., a :class:`~typing.ParamSpec`, and :meth:`.HasDictRepr.from_dict`
+  raises a :class:`ValueError` for an invalid representation of a parameter value
 - BUILD: new unit tests build the docstrings of all public modules with Sphinx in
   nitpicky mode, so that every cross-reference must resolve, and check that all
   exceptions raised explicitly by public functions and methods are documented;

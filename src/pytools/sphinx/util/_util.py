@@ -121,7 +121,7 @@ __all__ = [
 ]
 
 #
-# Type variables
+# Types of built-in callables
 #
 
 method_descriptor: type[Any] = type(str.startswith)
@@ -585,7 +585,8 @@ class Replace3rdPartyDoc(AutodocProcessDocstring, metaclass=SingletonABCMeta):
 
 
 def _get_bases(subclass: type, *, include_subclass: bool) -> Generator[type]:
-    # get the names of the immediate base classes of arg _subclass
+    # get the base classes to document, replacing private base classes by their own
+    # bases
 
     visited_classes: set[type] = set()
 
@@ -854,8 +855,8 @@ def _class_attr(cls: object, attr: list[str]) -> object:
         cls_origin = typing.get_origin(_cls)
         if cls_origin is not None and cls_origin != _cls:
             return _get_attr(cls_origin)
-        # as a last resort, we create the default value
-        msg = f"none of the attributes not found in class {cls}: {', '.join(attr)}"
+        # none of the attributes exist: raise an error
+        msg = f"none of the attributes found in class {cls}: {', '.join(attr)}"
         raise AttributeError(msg)
 
     return _get_attr(_cls=typing.get_origin(cls) or cls)
@@ -966,6 +967,14 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         class B(A[int]):
             pass
 
+    Annotations are resolved with :func:`typing.get_type_hints`. If the annotations
+    of a module of a package for which the type-checking hook
+    (``pytools._type_checking.install_type_checking_hook``) is installed cannot be
+    resolved, the original error is raised. For pytools and the package of the
+    documented class, if the hook is installed but not for that package, a
+    :class:`TypeError` naming the hook is raised; if no hook is installed at all, a
+    warning is logged once per package and the annotations are left as they are.
+    Unresolvable annotations of other packages are left as they are.
     """
 
     #: Cache of the original (unresolved) type hints of each processed function,
@@ -1300,9 +1309,12 @@ class ResolveTypeVariables(AutodocBeforeProcessSignature, metaclass=SingletonABC
         :param obj: the object itself
         :param bound_method: indicates an object is bound method or not
         :raises TypeError: if arg ``obj`` is a method bound to an instance rather than
-            to a class
-        :raises RuntimeError: if arg ``obj`` is a class method of a class other than
-            the class currently being processed
+            to a class, or if the annotations of a function of pytools or of the
+            package of the documented class cannot be resolved while the type-checking
+            hook is installed for other packages only
+        :raises RuntimeError: if no class is currently being processed, or if arg
+            ``obj`` is a method of a class other than the class currently being
+            processed or one of its base classes
         """
         current_class = self._track_current_class.current_class
         if current_class is not None:

@@ -259,7 +259,7 @@ def _named_color_from_args(
     args: tuple[Any, ...], *, c: str | None, alpha: float | None
 ) -> tuple[Any, float | None]:
     # get the named color and alpha value from positional arguments, if they have the
-    # form (name,) or (name, alpha); otherwise, return the arguments unchanged
+    # form (name,) or (name, alpha); otherwise, return the keyword arguments unchanged
     if args and isinstance(args[0], str):
         if len(args) == 1:
             return args[0], alpha
@@ -288,9 +288,6 @@ def _channels_from_args(
 
     msg = f"need 3 RGB values or 4 RGBA values but got: {args}"
     raise ValueError(msg)
-
-
-# check consistency of __all__
 
 
 #

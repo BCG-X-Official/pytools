@@ -93,6 +93,7 @@ class CommandMeta(ABCMeta):
         Return the existing command instance, or create a new one if none exists yet.
 
         :return: the command instance
+        :raises ValueError: if any arguments are given
         """
         if args or kwargs:
             msg = "command classes may not take any arguments"
@@ -137,9 +138,10 @@ class Command(metaclass=CommandMeta):
 
     def get_prerequisites(self) -> Iterable[Command]:
         """
-        Get all commands that must run before this command, in order of execution.
+        Get the commands that must run before this command, in order of execution.
 
-        Each direct dependency is preceded by its own dependencies.
+        Each direct dependency is preceded by its own direct dependencies; dependencies
+        are resolved two levels deep.
 
         :return: the commands to run before this command
         :raise ValueError: if a direct dependency depends on this command
@@ -427,8 +429,7 @@ class PrepareDocsDeployment(Command):
         )
 
         for d in DIR_DOCS_VERSION.iterdir():
-            # skip files and hidden entries such as .DS_Store, which glob.glob()
-            # used to skip and Path.glob() does not
+            # skip files and hidden entries such as .DS_Store, which iterdir() includes
             if not d.is_dir() or d.name.startswith("."):
                 continue
             old_versions_js = d / FILE_JS_VERSIONS_RELATIVE
@@ -659,6 +660,8 @@ def log(message: object) -> None:
 def is_ci_build() -> bool:
     """
     Check if this is a GitHub Actions or Azure DevOps pipelines build.
+
+    :return: ``True`` if running in GitHub Actions or Azure Pipelines, else ``False``
     """
     if os.environ.get("GITHUB_ACTIONS") == "true":
         log("GitHub Actions build detected")
@@ -671,9 +674,12 @@ def is_ci_build() -> bool:
 
 def version_string_to_url(version: pkg_version.Version) -> str:
     """
-    Make a Python package version string safe for URLs/folders.
+    Get the name of the documentation folder for the given version.
 
-    Our convention is to only replace all dots with dashes.
+    The name is ``<major>-<minor>``, e.g., ``3-1`` for version 3.1.2.
+
+    :param version: the package version
+    :return: the folder name
     """
     return f"{version.major}-{version.minor}"
 

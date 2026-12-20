@@ -70,8 +70,9 @@ class FittedText(
     """
     Handle storing and drawing of text in window or data coordinates.
 
-    Only renders text that does not exceed the given width and height in data
-    coordinates.
+    Text in an :class:`~matplotlib.axes.Axes` is only rendered if it does not exceed
+    the given width and height in data coordinates; text outside an axes is always
+    rendered.
     """
 
     def __init__(
@@ -137,6 +138,9 @@ class FittedText(
         """
         Draw the text if it is visible and does not exceed the maximum size.
 
+        The maximum size is in data coordinates, so it only applies to text in an
+        :class:`~matplotlib.axes.Axes`; other text is always drawn.
+
         See also :meth:`~matplotlib.artist.Artist.draw`.
 
         :param renderer: the renderer used for drawing
@@ -171,6 +175,3 @@ class FittedText(
         if "height" in kwargs:
             self.set_height(kwargs.pop("height"))
         return super().set(**kwargs)
-
-
-# check consistency of __all__

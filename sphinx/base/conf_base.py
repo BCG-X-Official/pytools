@@ -44,7 +44,22 @@ def set_config(
     intersphinx_mapping: dict[str, tuple[str, str | None]] | None = None,
 ) -> None:
     """
-    Add required modules to the python path, and set custom configuration options.
+    Set the project-specific configuration options.
+
+    Sets ``project``, ``version`` and the logos, and extends the intersphinx mapping.
+    Then prepares the import of the documented packages: adds the ``src`` folder of
+    the project to the python path, checks that pytools is version 3.1 or later, and
+    installs the type-checking import hook for pytools and the project. Finally
+    copies all public options of this module into ``globals_``, without overwriting
+    existing ones.
+
+    :param globals_: the global namespace of the project's ``conf.py``
+    :param project: the name of the project, which is also the name of its package in
+        folder ``src``
+    :param html_logo: the path to the logo for the HTML and LaTeX output, if any
+    :param intersphinx_mapping: additional intersphinx mappings, if any
+    :raises RuntimeError: if the installed pytools is older than 3.1, or if the
+        ``__version__`` of the package cannot be determined
     """
     globals_["project"] = project
     globals_["version"] = str(get_package_version(package_path=_dir_src / project))
@@ -99,7 +114,9 @@ def _resolve_type_checking_imports(project: str) -> None:
     # happen before the first module of these packages is imported, and takes
     # precedence over any TYPE_CHECKING handling of sphinx_autodoc_typehints, which
     # would only take effect at the start of the build, after the configuration has
-    # already imported some of these modules.
+    # already imported some of these modules. The package pytools itself is imported
+    # before, by the version check and by the import of the hook, so its __init__
+    # must not contain "if TYPE_CHECKING:" blocks.
     from pytools._type_checking import install_type_checking_hook  # noqa: PLC0415
 
     install_type_checking_hook("pytools", project)
