@@ -198,5 +198,5 @@ def test_matplot_color_scheme_colormap() -> None:
         MatplotColorScheme(
             foreground=black,
             background=white,
-            colormap=0,
+            colormap=0,  # type: ignore[arg-type]
         )

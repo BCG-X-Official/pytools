@@ -255,7 +255,7 @@ def _linear_predictor(
     if two_way_coef is None:
         two_way_coef = (4.0, 4.0, 2.0)
 
-    lp = (
+    lp: pd.Series = (
         intercept
         - two_way_coef[0] * data.TwoFactor1
         + two_way_coef[1] * data.TwoFactor2

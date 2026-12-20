@@ -170,6 +170,14 @@ now Python |nbsp| 3.12.
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
+- FIX: :meth:`.FittedText.set` returns the values of the setters, like
+  :meth:`matplotlib.artist.Artist.set`, and :class:`.FittedText` draws text outside
+  of axes instead of failing, since its maximum size is in data coordinates
+- BUILD: |mypy| now checks *pytools* against the real types of its third-party
+  dependencies (:mod:`matplotlib`, :mod:`numpy`, :mod:`sphinx`, :mod:`IPython`, and
+  the stub packages of :mod:`pandas`, :mod:`scipy` and :mod:`docutils`), which the
+  pre-commit hook now installs; previously all of them except :mod:`numpy` were
+  treated as untyped
 - BUILD: replace *black*, *isort*, *flake8* and *pyupgrade* with *ruff* for linting,
   import sorting and formatting, and run all pre-commit hooks in the CI code quality
   stage

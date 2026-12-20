@@ -688,7 +688,7 @@ def check_sphinx_version() -> None:
     # docs, not for the other make commands
     import sphinx  # noqa: PLC0415
 
-    sphinx_version = pkg_version.parse(sphinx.__version__)  # type: ignore[attr-defined]
+    sphinx_version = pkg_version.parse(sphinx.__version__)
     if sphinx_version < pkg_version.parse("9.1"):
         msg = "please upgrade sphinx to version 9.1 or newer"
         raise RuntimeError(msg)
