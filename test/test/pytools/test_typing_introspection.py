@@ -9,6 +9,7 @@ Compares the results with those of the previous implementation, which used
 
 from __future__ import annotations
 
+import sys
 import typing
 from collections.abc import (
     Callable,
@@ -30,9 +31,12 @@ from typing import (
 )
 
 import pytest
+import typing_inspect as ti
 
 import pytools.typing
 from . import _typing_reference
+from pytools.typing._introspection import _is_generic_type, _type_parameters
+from pytools.typing._typing import _generic_type, _infer_type_var
 
 #
 # Type variables and classes
@@ -44,6 +48,9 @@ T_contra = TypeVar("T_contra", contravariant=True)
 T_bound = TypeVar("T_bound", bound=int)
 T_constr = TypeVar("T_constr", int, str)
 T_lazy = TypeVar("T_lazy", bound="Later")
+
+# type variable used in runtime type expressions outside of generic definitions
+_T: Any = T
 
 
 class Plain:
@@ -277,6 +284,27 @@ class Multi(Full, P1[int]):
     """
 
 
+class WithParamSpec[**P]:
+    """
+    Generic class with a parameter specification.
+    """
+
+
+class WithTypeVarTuple[*Ts]:
+    """
+    Generic class with a type variable tuple.
+    """
+
+
+_P: Any = WithParamSpec.__type_params__[0]
+
+
+class NestedParamSpec[X](P1[Callable[[X], int]], WithParamSpec[[X]]):
+    """
+    Subclass of a generic class with a parameter specification.
+    """
+
+
 #
 # Cases
 #
@@ -328,6 +356,8 @@ _get_generic_bases_cases: dict[str, object] = {
     "type_alias": ListAlias,
     "type_alias_int": ListAlias[int],
     "generic": Generic,
+    "param_spec": WithParamSpec,
+    "nested_param_spec": NestedParamSpec,
 }
 
 _get_generic_instance_cases: dict[str, tuple[object, object]] = {
@@ -384,6 +414,11 @@ _get_generic_instance_cases: dict[str, tuple[object, object]] = {
     "type_alias": (ListAlias[int], list),
     "annotated": (Annotated[P1[int], "x"], P1),
     "literal": (Literal[1], int),
+    "param_spec": (WithParamSpec, WithParamSpec),
+    "param_spec_int": (WithParamSpec[[int]], WithParamSpec),
+    "type_var_tuple": (WithTypeVarTuple, WithTypeVarTuple),
+    "type_var_tuple_int": (WithTypeVarTuple[int, str], WithTypeVarTuple),
+    "nested_param_spec": (NestedParamSpec[int], WithParamSpec),
 }
 
 _issubclass_generic_cases: dict[str, tuple[object, object]] = {
@@ -454,6 +489,14 @@ _issubclass_generic_cases: dict[str, tuple[object, object]] = {
     "callable": (Callable[[int], str], Callable[[int], str]),
     "type_int": (type[bool], type[int]),
     "generic": (P1[int], Generic),
+    "param_spec": (WithParamSpec[[int]], WithParamSpec[[int]]),
+    "type_var_tuple": (WithTypeVarTuple[int], WithTypeVarTuple[int]),
+    "sequence_typevar": (list[int], Sequence[_T]),
+    "tuple_typevar": (tuple[int, int], tuple[_T, int]),
+    "sequence_union": (list[int], Sequence[int | str]),
+    "sequence_literal": (list[Literal[1]], Sequence[Literal[1]]),
+    "sequence_alias": (list[ListAlias[int]], Sequence[ListAlias[int]]),
+    "sequence_annotated": (list[int], Sequence[Annotated[int, "x"]]),
 }
 
 _isinstance_generic_cases: dict[str, tuple[object, object]] = {
@@ -607,3 +650,83 @@ def test_get_common_generic_subclass_parity(classes: list[type]) -> None:
     Test get_common_generic_subclass against the previous implementation.
     """
     _assert_parity("get_common_generic_subclass", classes)
+
+
+#
+# Comparison of the private helpers with the typing_inspect functions they replace
+#
+
+_TYPE_EXPRESSIONS: dict[str, object] = {
+    **_get_generic_bases_cases,
+    **{f"tv_{name}": tv for name, tv in globals().items() if name.startswith("T")},
+    "pep695_param": P1.__type_params__[0],
+    "pep695_bound_param": PBound.__type_params__[0],
+    "pep695_constr_param": PConstr.__type_params__[0],
+    "pep695_lazy_param": PLazy.__type_params__[0],
+    "param_spec_param": WithParamSpec.__type_params__[0],
+    "param_spec_args": _P.args,
+    "type_var_tuple_param": WithTypeVarTuple.__type_params__[0],
+    "p1_t": P1[_T],
+    "p2_t_int": P2[_T, int],
+    "list_t": list[_T],
+    "tuple_t": tuple[_T, int],
+    "union_t": _T | None,
+    "typing_union_t": typing.Union[_T, None],  # noqa: UP007
+    "callable_t": Callable[[_T], int],
+    "typing_callable_t": typing.Callable[[_T], int],
+    "annotated_t": Annotated[list[_T], "x"],
+    "annotated_tuple_t": Annotated[tuple[_T, int], "x"],
+    "annotated_bare_tuple": Annotated[tuple, "x"],
+    "annotated_bare_callable": Annotated[Callable, "x"],
+    "type_alias_t": ListAlias[_T],
+    "generic_t": Generic[_T],  # type: ignore[index]
+    "class_var": typing.ClassVar[int],
+    "final": typing.Final[int],
+    "typing_list": typing.List,  # noqa: UP006
+    "typing_tuple": typing.Tuple,  # noqa: UP006
+    "typing_callable": typing.Callable,
+    "protocol": Protocol,
+    "any": Any,
+    "none": None,
+    "ellipsis": ...,
+    "str_obj": "x",
+}
+
+
+# annotations of a bare tuple or Callable class: typing_inspect does not count them as
+# generic types, because it compares the annotated object with the origins of the
+# excluded special forms; _is_generic_type treats all annotated types alike
+_NOT_GENERIC_TYPING_INSPECT = [
+    _TYPE_EXPRESSIONS["annotated_bare_tuple"],
+    _TYPE_EXPRESSIONS["annotated_bare_callable"],
+]
+
+# unions with type variables: from Python 3.14, typing.Union[...] creates a
+# types.UnionType, which typing_inspect.get_parameters does not recognise; the type
+# variables of a union are found on every Python version
+_UNIONS = [_TYPE_EXPRESSIONS["union_t"], _TYPE_EXPRESSIONS["typing_union_t"]]
+
+
+@pytest.mark.parametrize(
+    "tp", list(_TYPE_EXPRESSIONS.values()), ids=list(_TYPE_EXPRESSIONS)
+)
+def test_helpers_typing_inspect(tp: object) -> None:
+    """
+    Test the private helpers against the typing_inspect functions they replace.
+    """
+    if tp in _NOT_GENERIC_TYPING_INSPECT:
+        # deliberate difference, see _NOT_GENERIC_TYPING_INSPECT
+        assert _is_generic_type(tp)
+        assert not ti.is_generic_type(tp)
+    else:
+        assert _is_generic_type(tp) == ti.is_generic_type(tp)
+    if sys.version_info >= (3, 14) and tp in _UNIONS:
+        # deliberate difference, see _UNIONS
+        assert _type_parameters(tp) == (T,)
+        assert ti.get_parameters(tp) == ()
+    else:
+        assert _type_parameters(tp) == ti.get_parameters(tp)
+    assert _generic_type(tp) == ti.get_generic_type(tp)
+    assert _outcome(lambda: _infer_type_var(tp)) == _outcome(  # type: ignore[arg-type]
+        lambda: _typing_reference._infer_type_var(tp)  # type: ignore[arg-type]  # noqa: SLF001
+    )

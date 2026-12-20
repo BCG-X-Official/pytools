@@ -27,7 +27,6 @@ from pytools.sphinx.util import (
     TrackCurrentClass,
 )
 from pytools.sphinx.util._util import (
-    _class_type_parameters,
     _copy_generic_type_with_arguments,
     _format_alias_definition,
     _format_type_parameters,
@@ -35,6 +34,7 @@ from pytools.sphinx.util._util import (
     _get_generic_bases,
     _substitute_generic_type_arguments,
 )
+from pytools.typing._introspection import _class_type_parameters
 from pytools.viz import Drawer
 from pytools.viz.distribution import ECDFDrawer
 from pytools.viz.distribution.base import ECDFStyle
