@@ -157,9 +157,6 @@ now Python |nbsp| 3.12.
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
-- FIX: :class:`.MatplotColorScheme` accepts a colormap name again with :mod:`matplotlib`
-  |nbsp| 3.9 or later, which removed ``matplotlib.cm.get_cmap``; the name is now looked
-  up in :data:`matplotlib.colormaps`
 - FIX: :meth:`.FittedText.set` returns the values of the setters, like
   :meth:`matplotlib.artist.Artist.set`, and :class:`.FittedText` draws text outside
   of axes instead of failing, since its maximum size is in data coordinates
@@ -343,6 +340,9 @@ Python 3.10, and drops support for Python versions.
 - FIX: ``MatrixMatplotStyle`` no longer raises a numerical overflow warning when a
   matrix contains infinite values, including in float32 data; they are now drawn with
   the colors at the ends of the color range
+- FIX: :class:`.MatplotColorScheme` accepts a colormap name again with :mod:`matplotlib`
+  |nbsp| 3.9 or later, which removed ``matplotlib.cm.get_cmap``; the name is now looked
+  up in :data:`matplotlib.colormaps`
 
 *pytools* 3.0.3
 ~~~~~~~~~~~~~~~
