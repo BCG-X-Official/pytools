@@ -373,7 +373,9 @@ now Python |nbsp| 3.12.
 - FIX: error messages of :class:`.LinkageTree`, :class:`.Category`,
   :class:`.CharacterMatrix`, :class:`.TextTemplate`, :class:`.BinaryOperation`,
   :class:`.Attr`, :class:`.Matrix` and :func:`.issubclass_generic` now name the
-  arguments and types they refer to correctly
+  arguments and types they refer to correctly; errors for an invalid base class name
+  the function that was called, :func:`.issubclass_generic` or
+  :func:`.isinstance_generic`
 - DOC: corrected the API documentation throughout where it did not match the actual
   behaviour, fixed cross-references that did not resolve, documented the exceptions
   that public functions and methods raise, and documented public attributes that had

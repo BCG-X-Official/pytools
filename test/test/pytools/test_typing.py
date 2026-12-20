@@ -583,10 +583,22 @@ def test_docstring_examples() -> None:
 
 def test_isinstance_generic_error_message() -> None:
     """
-    Test that isinstance_generic reports invalid base classes like issubclass_generic.
+    Test that isinstance_generic names itself when reporting an invalid base class.
     """
     with pytest.raises(
         TypeError,
-        match=r"^issubclass_generic\(\) arg 2 must be a type, type-like, or tuple of ",
+        match=(
+            r"^isinstance_generic\(\) arg 2 must be a type, type-like, or tuple of "
+            r"types or type-likes, but got 3$"
+        ),
     ):
         isinstance_generic(1, 3)  # type: ignore[arg-type]
+
+    with pytest.raises(
+        TypeError,
+        match=(
+            r"^isinstance_generic\(\) arg 2 must be a type, type-like, or tuple of "
+            r"types or type-likes, but got \(3, <class 'int'>\)$"
+        ),
+    ):
+        isinstance_generic(1, (3, int))  # type: ignore[arg-type]

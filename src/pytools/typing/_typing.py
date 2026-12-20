@@ -451,11 +451,17 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         ``base`` is not a type, type-like, or tuple of types or type-likes, or if a
         type construct is not supported
     """
+    return _issubclass_generic(subclass, base, caller="issubclass_generic")
+
+
+def _issubclass_generic(subclass: object, base: object, *, caller: str) -> bool:
+    # Implementation of issubclass_generic; arg caller is the name of the public
+    # function that was called, for use in error messages
     special_case = _issubclass_any_or_never(subclass, base)
     if special_case is not None:
         return special_case
 
-    special_case = _issubclass_union_or_tuple(subclass, base)
+    special_case = _issubclass_union_or_tuple(subclass, base, caller=caller)
     if special_case is not None:
         return special_case
 
@@ -469,12 +475,13 @@ def issubclass_generic(subclass: object, base: object) -> bool:
     base_type, base_origin = _resolve_type_like(
         base,
         expected="arg 2 must be a type, type-like, or tuple of types or type-likes",
+        caller=caller,
     )
 
     # If the non-generic origin of the subclass is not a subclass of the non-generic
     # origin of the base class, the subclass cannot be a subclass of the base class
     subclass_type, subclass_origin = _resolve_type_like(
-        subclass, expected="arg 1 must be a type or type-like"
+        subclass, expected="arg 1 must be a type or type-like", caller=caller
     )
     if not issubclass(subclass_origin, base_origin):
         return False
@@ -490,6 +497,7 @@ def issubclass_generic(subclass: object, base: object) -> bool:
         _infer_generic_types(subclass_type),
         _infer_generic_types(base_type),
         base_origin=base_origin,
+        caller=caller,
     )
 
 
@@ -512,28 +520,36 @@ def _issubclass_any_or_never(subclass: object, base: object) -> bool | None:
     return None
 
 
-def _issubclass_union_or_tuple(subclass: object, base: object) -> bool | None:
+def _issubclass_union_or_tuple(
+    subclass: object, base: object, *, caller: str
+) -> bool | None:
     # Handle the special cases of union types and tuples of base classes; return None
     # if neither applies
 
     # Special case: if the subclass is a union type, check if all types in the union are
     # subclasses of the base class
     if get_origin(subclass) in (typing.Union, UnionType):
-        return all(issubclass_generic(arg, base) for arg in get_args(subclass))
+        return all(
+            _issubclass_generic(arg, base, caller=caller) for arg in get_args(subclass)
+        )
 
     # Special case: if the base class is a union type, check if the subclass is a
     # subclass of at least one of the types in the union
     if get_origin(base) in (typing.Union, UnionType):
-        return any(issubclass_generic(subclass, arg) for arg in get_args(base))
+        return any(
+            _issubclass_generic(subclass, arg, caller=caller) for arg in get_args(base)
+        )
 
     # Special case: if the base class is a tuple, check if the subclass is a subclass of
     # at least one type in the tuple
     if isinstance(base, tuple):
         try:
-            return any(issubclass_generic(subclass, arg) for arg in base)
+            return any(
+                _issubclass_generic(subclass, arg, caller=caller) for arg in base
+            )
         except TypeError as e:
             msg = (
-                f"issubclass_generic() arg 2 must be a type, type-like, or tuple of "
+                f"{caller}() arg 2 must be a type, type-like, or tuple of "
                 f"types or type-likes, but got {base!r}"
             )
             raise TypeError(msg) from e
@@ -549,19 +565,19 @@ def _normalize_type(tp: object) -> object:
     return _replace_deprecated_type(tp)
 
 
-def _resolve_type_like(tp: object, *, expected: str) -> tuple[type, type]:
+def _resolve_type_like(tp: object, *, expected: str, caller: str) -> tuple[type, type]:
     # Verify that tp is a type or a type-like, i.e., a generic alias of a type such as
     # list[int], and raise a TypeError otherwise. Return tp, annotated as a type as
     # is the convention of this module for type-likes, and its non-generic origin.
     origin = get_origin(tp) or tp
     if not isinstance(origin, type):
-        msg = f"issubclass_generic() {expected}, but got {tp!r}"
+        msg = f"{caller}() {expected}, but got {tp!r}"
         raise TypeError(msg)
     return cast("type", tp), origin
 
 
 def _type_arguments_compatible(
-    subclass: type, base: type, *, base_origin: type
+    subclass: type, base: type, *, base_origin: type, caller: str
 ) -> bool:
     # Check the type arguments at the level of the base class
 
@@ -590,13 +606,20 @@ def _type_arguments_compatible(
         for arg, base_param, base_arg in zip(
             args, base_params, base_args, strict=False
         ):
-            if not _type_argument_compatible(arg, base_param, base_arg, base=base):
+            if not _type_argument_compatible(
+                arg, base_param, base_arg, base=base, caller=caller
+            ):
                 return False
     return True
 
 
 def _type_argument_compatible(
-    arg: type, base_param: TypeVar | EllipsisType, base_arg: type, *, base: object
+    arg: type,
+    base_param: TypeVar | EllipsisType,
+    base_arg: type,
+    *,
+    base: object,
+    caller: str,
 ) -> bool:
     # Check a single type argument against the corresponding type argument of the base
     # class, depending on the variance of the type parameter
@@ -604,9 +627,9 @@ def _type_argument_compatible(
         msg = f"Unexpected Ellipsis type parameter in base class: {base}"
         raise TypeError(msg)
     if base_param.__covariant__:
-        return issubclass_generic(arg, base_arg)
+        return _issubclass_generic(arg, base_arg, caller=caller)
     if base_param.__contravariant__:
-        return issubclass_generic(base_arg, arg)
+        return _issubclass_generic(base_arg, arg, caller=caller)
     return bool(arg == base_arg)
 
 
@@ -628,7 +651,9 @@ def isinstance_generic(obj: object, base: type) -> bool:
     :raises TypeError: if arg ``base`` is not a type, type-like, or tuple of types or
         type-likes, or if a type construct is not supported
     """
-    return issubclass_generic(ti.get_generic_type(obj), base)
+    return _issubclass_generic(
+        ti.get_generic_type(obj), base, caller="isinstance_generic"
+    )
 
 
 #
