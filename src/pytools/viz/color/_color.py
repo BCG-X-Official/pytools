@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, cast
 
-from matplotlib import cm
+import matplotlib as mpl
 from matplotlib.colors import Colormap, LinearSegmentedColormap
 
 from ._rgb import _RGBA_CHANNELS, _RGB_CHANNELS, RgbColor, RgbaColor
@@ -357,7 +357,7 @@ class MatplotColorScheme(ColorScheme):
         if isinstance(colormap, Colormap):
             self._colormap = colormap
         elif isinstance(colormap, str):
-            self._colormap = cm.get_cmap(name=colormap)
+            self._colormap = mpl.colormaps[colormap]
         else:
             msg = "arg colormap must be a Colormap or a string"
             raise TypeError(msg)
