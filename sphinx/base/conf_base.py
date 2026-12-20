@@ -7,6 +7,7 @@ For a full list of options see the documentation:
 https://www.sphinx-doc.org/en/master/usage/configuration.html
 """
 
+import importlib
 import logging
 import re
 import shutil
@@ -14,9 +15,12 @@ import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from docutils.nodes import Element, TextElement
 from make_util import get_package_version
 from packaging import version as pkg_version
+from sphinx.addnodes import pending_xref
 from sphinx.application import Sphinx
+from sphinx.environment import BuildEnvironment
 
 logging.basicConfig(level=logging.INFO)
 _log = logging.getLogger(name=__name__)
@@ -122,6 +126,22 @@ extensions = [
     "sphinx.ext.intersphinx",
     "sphinx.ext.viewcode",
     "sphinx_autodoc_typehints",
+]
+
+# warn about every cross-reference that does not resolve; together with the -W option
+# of the docs build (see make_base.py), unresolved references fail the build
+nitpicky = True
+
+# references that cannot be resolved because the referenced objects are missing from
+# the inventories of their packages; keep this list short, and prefer fixing the
+# reference
+nitpick_ignore = [
+    # the type of multiprocessing locks; the Python docs only document the factory
+    # function multiprocessing.Lock
+    ("py:class", "multiprocessing.synchronize.Lock"),
+    # added by sphinx-autodoc-typehints for metaclass methods that override
+    # type.__call__ (marked with @override), which the Python docs do not document
+    ("py:meth", "builtins.type.__call__"),
 ]
 
 # -- Options for autodoc / autosummary -------------------------------------------------
@@ -232,9 +252,97 @@ def setup(app: Sphinx) -> None:
     """
     _connect_callbacks(app=app)
 
+    _connect_reference_resolvers(app=app)
+
     _ignore_3rd_party_forward_references()
 
     _add_custom_css_and_js(app=app)
+
+
+def _connect_reference_resolvers(app: Sphinx) -> None:
+    # resolve references that the Python domain and intersphinx leave unresolved;
+    # these handlers run after intersphinx (priority 500)
+    app.connect("missing-reference", _resolve_type_parameter, priority=900)
+    app.connect("missing-reference", _resolve_class_with_other_role, priority=900)
+    app.connect("autodoc-process-signature", _drop_invalid_return_annotation)
+
+
+def _resolve_type_parameter(
+    app: Sphinx,  # noqa: ARG001
+    env: BuildEnvironment,  # noqa: ARG001
+    node: pending_xref,
+    contnode: TextElement,
+) -> TextElement | None:
+    # A type parameter of a generic class, e.g., T in the type of an attribute of
+    # class A[T], is rendered as a reference to a class named after the parameter.
+    # Render it as plain text instead, if the class in whose context it appears, or
+    # one of its base classes, declares a type parameter of that name.
+    if node.get("refdomain") != "py" or node.get("reftype") not in ("class", "obj"):
+        return None
+    target = node.get("reftarget", "")
+    if not target.isidentifier():
+        return None
+    context_class = _get_context_class(node.get("py:module"), node.get("py:class"))
+    for cls in getattr(context_class, "__mro__", ()):
+        for attribute in ("__type_params__", "__parameters__"):
+            # classes declare their type parameters in a tuple; class type defines
+            # descriptors of these names
+            type_params = cls.__dict__.get(attribute, ())
+            if isinstance(type_params, tuple) and any(
+                getattr(param, "__name__", None) == target for param in type_params
+            ):
+                return contnode
+    return None
+
+
+def _get_context_class(module_name: str | None, class_name: str | None) -> type | None:
+    # get the class with the given qualified name in the given module, or None
+    if not (module_name and class_name):
+        return None
+    try:
+        obj: object = importlib.import_module(module_name)
+    except ImportError:
+        return None
+    for name in class_name.split("."):
+        obj = getattr(obj, name, None)
+    return obj if isinstance(obj, type) else None
+
+
+def _resolve_class_with_other_role(
+    app: Sphinx, env: BuildEnvironment, node: pending_xref, contnode: TextElement
+) -> Element | None:
+    # Some packages document classes with other roles, e.g., numpy documents its
+    # scalar types such as numpy.float64 as attributes. Retry an unresolved class
+    # reference in the intersphinx inventories with any role of the Python domain.
+    if node.get("refdomain") != "py" or node.get("reftype") != "class":
+        return None
+    from sphinx.ext import intersphinx  # noqa: PLC0415
+
+    retry_node = node.deepcopy()
+    retry_node["reftype"] = "obj"
+    return intersphinx.missing_reference(app, env, retry_node, contnode)
+
+
+def _drop_invalid_return_annotation(  # noqa: PLR0917 (arguments of the Sphinx event)
+    app: Sphinx,  # noqa: ARG001
+    what: str,  # noqa: ARG001
+    name: str,  # noqa: ARG001
+    obj: object,  # noqa: ARG001
+    options: object,  # noqa: ARG001
+    signature: str | None,
+    return_annotation: str | None,
+) -> tuple[str | None, str | None] | None:
+    # Autodoc reads the signatures of some built-in methods from the first line of
+    # their docstrings, e.g., "D.pop(k[,d]) -> v, remove specified key and return the
+    # corresponding value." for dict.pop, so that the return annotation is prose.
+    # Drop return annotations that are not Python expressions.
+    if not return_annotation:
+        return None
+    try:
+        compile(return_annotation, "<return annotation>", "eval")
+    except SyntaxError:
+        return signature, None
+    return None
 
 
 def _ignore_3rd_party_forward_references() -> None:
@@ -265,6 +373,7 @@ def _connect_callbacks(app: Sphinx) -> None:
         AddInheritance,
         CollapseModulePathsInDocstring,
         DocumentTypeAliases,
+        IncludeUndocumented3rdPartyMembers,
         RenamePrivateArguments,
         Replace3rdPartyDoc,
         ResolveTypeVariables,
@@ -284,6 +393,8 @@ def _connect_callbacks(app: Sphinx) -> None:
     TrackCurrentClass().connect(app=app)
 
     ResolveTypeVariables().connect(app=app)
+
+    IncludeUndocumented3rdPartyMembers().connect(app=app)
 
     RenamePrivateArguments().connect(app=app)
 

@@ -65,6 +65,8 @@ class ExpressionFormatter(metaclass=ABCMeta):
 
         :param expression: the expression to represent as text
         :return: a text representation of the expression
+        :raises TypeError: if the expression is of a type that this formatter does not
+            support
         """
 
     @staticmethod
@@ -315,7 +317,7 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
             return NotImplemented
         from .composite import BinaryOperation
 
-        return BinaryOperation(BinaryOperator.POW, (power, self))
+        return BinaryOperation(BinaryOperator.POW, power, self)
 
     def __rlshift__(self, other: object) -> Expression:
         from .composite import BinaryOperation
@@ -393,7 +395,9 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         """
         Generate a :class:`.Call` expression.
 
-        :return: the resulting expression
+        :param args: the positional arguments of the call
+        :param kwargs: the keyword arguments of the call
+        :return: a :class:`.Call` expression with this expression as the callee
         """
         from .composite import Call
 
@@ -405,14 +409,34 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return Index(self, key)
 
     def __setitem__(self, key: object, value: object) -> None:
+        """
+        Do not support item assignment, as expressions are immutable.
+
+        :param key: the index key
+        :param value: the value to set
+        :raises TypeError: always
+        """
         msg = f"cannot set indexed item of Expression: {as_list(key)}"
         raise TypeError(msg)
 
     def __delitem__(self, key: object) -> None:
+        """
+        Do not support item deletion, as expressions are immutable.
+
+        :param key: the index key
+        :raises TypeError: always
+        """
         msg = f"cannot delete indexed item of Expression: {as_list(key)}"
         raise TypeError(msg)
 
     def __getattr__(self, key: str) -> Expression:
+        """
+        Generate an :class:`.Attr` expression for accessing the given attribute.
+
+        :param key: the name of the attribute
+        :return: an :class:`.Attr` expression with this expression as the object
+        :raises AttributeError: if the name starts or ends with an underscore
+        """
         if key.startswith("_") or key.endswith("_"):
             raise AttributeError(key)
         from .composite import Attr
@@ -420,6 +444,13 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
         return Attr(obj=self, attribute=key)
 
     def __setattr__(self, key: str, value: object) -> None:
+        """
+        Set a private attribute, or an attribute whose name ends with an underscore.
+
+        :param key: the name of the attribute
+        :param value: the value to set
+        :raises TypeError: if the name neither starts nor ends with an underscore
+        """
         if key.startswith("_") or key.endswith("_"):
             super().__setattr__(key, value)
         else:
@@ -427,12 +458,22 @@ class Expression(HasExpressionRepr, metaclass=ABCMeta):
             raise TypeError(msg)
 
     def __iter__(self) -> None:
+        """
+        Do not support iteration, as expressions are not iterable.
+
+        :raises TypeError: always
+        """
         # we need to rule iteration out explicitly, otherwise we'd get infinite 'for'
         # loops through iterating via __getitem__
         msg = f"'{type(self).__name__}' object is not iterable: {self!r}"
         raise TypeError(msg)
 
     def __bool__(self) -> bool:
+        """
+        Do not support conversion to a boolean value.
+
+        :raises TypeError: always
+        """
         msg = f"{Expression.__name__} does not permit casting to bool type"
         raise TypeError(msg)
 
@@ -453,8 +494,10 @@ class FrozenExpression(HasExpressionRepr):
     """
     A frozen expression.
 
-    Frozen expressions cannot be used as subexpressions in other expressions,
-    but instead support Python's native semantics for equality and hashing.
+    Frozen expressions do not support operators for creating new expressions, but
+    instead support Python's native semantics for equality (``==``) and hashing.
+    When a frozen expression is used as part of another expression, it is converted
+    back to the underlying un-frozen expression.
     """
 
     def __init__(self, expression: Expression) -> None:
@@ -489,24 +532,27 @@ def make_expression(value: object, *, strict: bool = False) -> Expression:
 
     Expressions are generated as follows:
 
-    - Instances of :class:`HasExpressionRepr` are converted by calling method
+    - Instances of :class:`.HasExpressionRepr` are converted by calling method
       :meth:`~.HasExpressionRepr.to_expression`
     - Python literals (:class:`bool`, :class:`int`, :class:`float`, :class:`complex`,
-      :class:`str`, :class:`bytes`) are converted to :class:`Lit` expressions; numpy
+      :class:`str`, :class:`bytes`) are converted to :class:`.Lit` expressions; numpy
       scalars are first converted to the equivalent Python literals
-    - ``None`` and ``...`` are converted to :class:`Id` expressions
+    - ``None`` and ``...`` are converted to :class:`.Id` expressions
     - Python tuples, lists, sets, and dictionaries are converted to equivalent
-      expressions, and all elements are converted to expressions recursively
+      expressions, and all elements are converted to expressions recursively;
+      empty sets are converted to ``set()``
+    - Frozen sets are converted to ``frozenset(…)`` expressions
+    - Slices are converted to slice expressions, e.g., ``1:5`` or ``::2``
     - Numpy arrays are converted to ``array(…)`` expressions, and all elements
       are converted to expressions recursively
     - Other objects implementing the ``__name__`` attribute are converted to an
-      :class:`Id` expression with the same name
-    - All other values are converted to a :class:`Lit` expression, which is rendered
+      :class:`.Id` expression with the same name
+    - All other values are converted to a :class:`.Lit` expression, which is rendered
       using :func:`repr`, unless ``strict`` is ``True``
 
     :param value: value to convert to an expression
     :param strict: if ``True``, raise a :class:`TypeError` for values that have no
-        expression representation, instead of converting them to a :class:`Lit`
+        expression representation, instead of converting them to a :class:`.Lit`
         expression; this applies to all values that are converted recursively,
         i.e., the elements of containers (default: ``False``)
     :return: the resulting expression

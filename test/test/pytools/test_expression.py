@@ -591,6 +591,28 @@ def test_expression_operators() -> None:
     assert freeze(~a) == freeze(UnaryOperation(UnaryOperator.INVERT, operand=a))
 
 
+def test_reflected_operators() -> None:
+    """
+    Test that reflected operators put the non-expression operand first.
+    """
+    a = Id.a
+    assert freeze(2**a) == freeze(BinaryOperation(BinaryOperator.POW, 2, a))
+    assert str(2**a) == "2 ** a"
+    assert freeze(2 + a) == freeze(BinaryOperation(BinaryOperator.ADD, 2, a))
+
+
+def test_unary_operation_operands() -> None:
+    """
+    Test that a unary operation has its operand as its only operand.
+    """
+    a = Id.a
+    for expression in (-a, +a, ~a, a.not_()):
+        assert isinstance(expression, UnaryOperation)
+        operands = expression.operands_
+        assert len(operands) == 1
+        assert operands[0].eq_(a)
+
+
 def test_operator_precedence() -> None:
     """
     Test that parentheses are inserted only where they are needed.

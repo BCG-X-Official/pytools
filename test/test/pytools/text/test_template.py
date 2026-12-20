@@ -134,3 +134,14 @@ def test_text_template_relaxed() -> None:
             format_string="Hello, {name}!", ignore_unmatched_attributes=True
         )
     )
+
+
+def test_text_template_required_keys_arg_name() -> None:
+    """
+    Test that a type error for the required keys names arg ``required_keys``.
+    """
+    with pytest.raises(TypeError, match="arg required_keys"):
+        TextTemplate(
+            format_string="Hello, {name}!",
+            required_keys=["name", 1],  # type: ignore[list-item]
+        )

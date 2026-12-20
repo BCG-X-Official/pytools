@@ -14,15 +14,21 @@ from collections.abc import Iterable
 from types import FunctionType, MethodType, ModuleType
 from typing import Any, ForwardRef, Protocol, TypeVar, cast
 
+import numpy.typing as npt
 import pytest
 import typing_inspect
 
 from .all_fixtures.valid import Pair
+from pytools.api import is_type_alias_type
 from pytools.repr import JsonLike
+from pytools.sphinx import AutodocBeforeProcessSignature
 from pytools.sphinx.util import (
     AddInheritance,
+    CollapseModulePathsInDocstring,
     DocumentTypeAliases,
+    IncludeUndocumented3rdPartyMembers,
     RenamePrivateArguments,
+    Replace3rdPartyDoc,
     ResolveTypeVariables,
     TrackCurrentClass,
 )
@@ -735,7 +741,21 @@ def _class_name_with_generics(
         (int, ":class:`int`"),
         (list[int], ":class:`list`"),
         (None, ":class:`None`"),
-        (type(None), ":class:`NoneType`"),
+        # NoneType is rendered as None, as in unions
+        (type(None), ":obj:`None`"),
+        # built-in classes that are only accessible from module types are rendered
+        # with their names in module types
+        (FunctionType, ":obj:`~types.FunctionType`"),
+        # objects are referenced in the public module that exports them, e.g.,
+        # numpy.typing.ArrayLike, which is defined in a private module of numpy
+        pytest.param(
+            npt.ArrayLike,
+            ":obj:`~numpy.typing.ArrayLike`",
+            marks=pytest.mark.skipif(
+                not is_type_alias_type(npt.ArrayLike),
+                reason="ArrayLike is a plain union in older numpy versions",
+            ),
+        ),
         # objects without a module are rendered as is
         (1, ":class:`1`"),
         # classes are rendered as short references including the module
@@ -1441,3 +1461,214 @@ def test_get_generic_bases_typing_inspect(cls: type) -> None:
         () if bases is typing_inspect.get_generic_bases(super(cls, cls)) else bases
     )
     assert _get_generic_bases(cls) == previous
+
+
+def test_before_process_signature_callback() -> None:
+    """
+    Test calling, connecting and disconnecting a Sphinx callback.
+    """
+    calls: list[tuple[object, bool]] = []
+
+    class _Callback(AutodocBeforeProcessSignature):
+        def process(
+            self,
+            app: object,  # noqa: ARG002
+            obj: object,
+            bound_method: bool,  # noqa: FBT001
+        ) -> None:
+            calls.append((obj, bound_method))
+
+    class _App:
+        def connect(self, event: str, callback: object) -> int:
+            assert event == "autodoc-before-process-signature"
+            assert callback is not None
+            return 42
+
+        def disconnect(self, listener_id: int) -> None:
+            assert listener_id == 42
+
+    callback = _Callback()
+    app = _App()
+
+    # the callback forwards to process() and returns None, as Sphinx ignores the
+    # return value for this event
+    assert callback(app, ClassScope, bound_method=False) is None  # type: ignore[func-returns-value]
+    assert calls == [(ClassScope, False)]
+
+    with pytest.raises(RuntimeError, match=r"^not connected"):
+        callback.disconnect()
+
+    assert callback.connect(app) == 42
+    assert callback.app is app
+    assert callback.listener_id == 42
+
+    with pytest.raises(RuntimeError, match=r"^already connected"):
+        callback.connect(app)
+
+    callback.disconnect()
+    assert callback.app is None
+    assert callback.listener_id is None
+
+
+def test_resolve_type_variables_errors() -> None:
+    """
+    Test the errors raised by ResolveTypeVariables.
+    """
+
+    class _Other:
+        def method(self) -> None:
+            pass
+
+    sphinx = type("Sphinx", (object,), {})()
+
+    with pytest.raises(RuntimeError, match=r"^connect TrackCurrentClass"):
+        ResolveTypeVariables().connect(app=sphinx)
+
+    # a method bound to an instance rather than a class
+    with pytest.raises(TypeError, match=r"^expected a class method"):
+        ResolveTypeVariables().process(
+            app=sphinx, obj=_Other().method, bound_method=True
+        )
+
+
+def test_collapse_private_module_paths_of_members() -> None:
+    """
+    Test that private module paths are collapsed in references to class members.
+    """
+    collapse = CollapseModulePathsInDocstring(collapsible_submodules={})
+    assert collapse.collapse_module_paths(
+        ":meth:`DrawingStyle.finalize_drawing "
+        "<pytools.viz._viz.DrawingStyle.finalize_drawing>`"
+    ) == (
+        ":meth:`DrawingStyle.finalize_drawing "
+        "<pytools.viz.DrawingStyle.finalize_drawing>`"
+    )
+    assert collapse.collapse_module_paths(
+        ":class:`pytools.expression._expression.Expression`"
+    ) == (":class:`pytools.expression.Expression`")
+    # a name that is not defined in the private module may refer to a submodule,
+    # so it is left unchanged if it is followed by member names
+    assert (
+        collapse.collapse_module_paths("pytools._x.y._z.Foo.bar")
+        == "pytools._x.y._z.Foo.bar"
+    )
+
+
+def test_replace_3rd_party_doc() -> None:
+    """
+    Test that docstrings of members inherited from 3rd party classes are replaced.
+    """
+    from pytools.viz.util import FittedText, PercentageFormatter  # noqa: PLC0415
+
+    replace = Replace3rdPartyDoc()
+    sphinx = type("Sphinx", (object,), {})()
+
+    def _replaced(what: str, name: str, obj: object) -> list[str]:
+        lines = ["original docstring"]
+        replace.process(
+            app=sphinx, what=what, name=name, obj=obj, options=None, lines=lines
+        )
+        return lines
+
+    # an attribute, referenced in the class that defines it
+    assert _replaced("attribute", "pytools.viz.util.FittedText.zorder", 3) == [
+        "See :attr:`matplotlib.text.Text.zorder`"
+    ]
+    # a property whose getter is a lambda
+    assert _replaced(
+        "property",
+        "pytools.viz.util.PercentageFormatter.locs",
+        inspect.getattr_static(PercentageFormatter, "locs"),
+    ) == ["See :attr:`matplotlib.ticker.Formatter.locs`"]
+    # a method
+    assert _replaced(
+        "method",
+        "pytools.viz.util.FittedText.get_path_effects",
+        FittedText.get_path_effects,
+    ) == ["See :meth:`matplotlib.artist.Artist.get_path_effects`"]
+    # members defined in the documented package keep their docstrings
+    assert _replaced("attribute", "pytools.viz.util.FittedText.__init__", None) == [
+        "original docstring"
+    ]
+
+
+def test_include_undocumented_3rd_party_members() -> None:
+    """
+    Test that only undocumented members inherited from 3rd party classes are included.
+    """
+    from pytools.viz.util import FittedText  # noqa: PLC0415
+
+    sphinx = type("Sphinx", (object,), {})()
+    track_current_class = TrackCurrentClass()
+    include = IncludeUndocumented3rdPartyMembers()
+
+    def _set_current_class(cls: type[Any] | None) -> None:
+        # simulate autodoc starting to document the given class
+        track_current_class.current_class = cls
+
+    def _decision(name: str, *, skip: bool = True) -> bool | None:
+        return include.process(
+            app=sphinx,
+            what="class",
+            name=name,
+            obj=getattr(FittedText, name, None),
+            skip=skip,
+            options={},
+        )
+
+    class _OwnClass:
+        # an undocumented method of the documented package
+        def undocumented(self) -> None:
+            pass
+
+        def documented(self) -> None:
+            """Documented."""
+
+    try:
+        _set_current_class(FittedText)
+        # undocumented members inherited from matplotlib are included
+        assert _decision("zorder") is False
+        assert _decision("get_path_effects") is False
+        # documented 3rd party members, and members autodoc does not skip, are left
+        # to autodoc
+        assert _decision("get_text") is None
+        assert _decision("zorder", skip=False) is None
+        # private members are left to autodoc
+        assert _decision("_get_wrap_line_width") is None
+
+        _set_current_class(_OwnClass)
+        # undocumented members of the documented package remain skipped
+        assert (
+            include.process(
+                app=sphinx,
+                what="class",
+                name="undocumented",
+                obj=_OwnClass.undocumented,
+                skip=True,
+                options={},
+            )
+            is None
+        )
+
+        # documented members are left to autodoc
+        assert (
+            include.process(
+                app=sphinx,
+                what="class",
+                name="documented",
+                obj=_OwnClass.documented,
+                skip=True,
+                options={},
+            )
+            is None
+        )
+
+        # without a current class, the decision is left to autodoc
+        _set_current_class(None)
+        assert _decision("zorder") is None
+    finally:
+        _set_current_class(None)
+
+    # the callback requires TrackCurrentClass to be connected to the same app
+    with pytest.raises(RuntimeError, match=r"^connect TrackCurrentClass"):
+        include.connect(app=sphinx)

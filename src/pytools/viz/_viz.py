@@ -81,9 +81,12 @@ class DrawingStyle(metaclass=ABCMeta):
     @classmethod
     def get_named_styles(cls) -> dict[str, Callable[..., Self]]:
         """
-        Get a mapping of names to default instances of this style class.
+        Get a mapping of names to factories for the named styles of this style class.
 
-        :return: a dictionary mapping of names to default instances of this style class
+        A factory is a class or function with no mandatory parameters, returning a
+        new style instance.
+
+        :return: a dictionary mapping style names to style factories
         """
         return {cls.get_default_style_name(): cls}
 
@@ -107,7 +110,7 @@ class DrawingStyle(metaclass=ABCMeta):
         Prepare a new chart for drawing, using the given title.
 
         Any additional drawer-specific arguments, obtained from
-        method :meth:`Drawer.get_style_kwargs`, will be passed
+        method :meth:`.Drawer.get_style_kwargs`, will be passed
         as keyword arguments.
 
         Subclasses overriding this method must call ``super().start_drawing()``
@@ -115,7 +118,6 @@ class DrawingStyle(metaclass=ABCMeta):
 
         :param title: the title of the chart
         :param kwargs: additional drawer-specific arguments
-        :raise ValueError: additional keyword arguments were specified
         """
         self._status = DrawingStyle._STATUS_STARTED
 
@@ -215,6 +217,10 @@ class Drawer[T_Model, T_Style: DrawingStyle](metaclass=ABCMeta):
             :class:`.DrawingStyle` instance, or as the name of a named style supported
             by this drawer type; if not specified, the default style will be used
             as returned by :meth:`get_default_style`
+        :raises TypeError: if arg style is neither a string nor a
+            :class:`.DrawingStyle` instance
+        :raises KeyError: if arg style is a string that is not the name of a named
+            style supported by this drawer type
         """  # noqa: D205
         if style is None:
             self.style = self.get_default_style()
@@ -294,7 +300,8 @@ class Drawer[T_Model, T_Style: DrawingStyle](metaclass=ABCMeta):
         """
         Render the data using the style associated with this drawer.
 
-        Creates a thread-safe lock on this drawer, then calls the following methods in
+        Acquires the lock of this drawer's style object, so that the style is not
+        used by two drawings at the same time, then calls the following methods in
         sequence:
 
         1. Method :meth:`~.DrawingStyle.start_drawing` of this drawer's :attr:`~style`
@@ -349,7 +356,7 @@ class Drawer[T_Model, T_Style: DrawingStyle](metaclass=ABCMeta):
     @abstractmethod
     def _draw(self, data: T_Model) -> None:
         """
-        Core drawing method invoked my method :meth:`.draw`.
+        Core drawing method invoked by method :meth:`.Drawer.draw`.
 
         Must be implemented by subclasses of :class:`.Drawer`.
 

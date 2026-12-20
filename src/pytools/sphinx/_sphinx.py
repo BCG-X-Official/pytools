@@ -64,7 +64,8 @@ class SphinxCallback(metaclass=ABCMeta):
         """
         The event processed by this callback.
 
-        Used to connect this callback to sphinx in method :meth:`.connect`.
+        Used to connect this callback to sphinx in method
+        :meth:`.SphinxCallback.connect`.
 
         :return: name of the event
         """
@@ -89,7 +90,9 @@ class SphinxCallback(metaclass=ABCMeta):
 
     def connect(self, app: Sphinx, priority: int | None = None) -> int:
         """
-        Register this callback to be called when :attr:`.event` is emitted.
+        Register this callback to be called when its event is emitted.
+
+        The event is given by property :attr:`.SphinxCallback.event`.
 
         Registered callbacks will be invoked on event in the order of priority and
         registration. The priority is ascending order.
@@ -98,6 +101,8 @@ class SphinxCallback(metaclass=ABCMeta):
         :param priority: the priority of this processor
         :return: a listener ID that can be used as an argument to
             :meth:`~sphinx.application.Sphinx.disconnect`.
+        :raises RuntimeError: if this callback is already connected to a Sphinx
+            application
         """
         if self._app is not None:
             msg = "already connected to a Sphinx application"
@@ -120,6 +125,9 @@ class SphinxCallback(metaclass=ABCMeta):
     def disconnect(self) -> None:
         """
         Disconnect this callback from its Sphinx application.
+
+        :raises RuntimeError: if this callback is not connected to a Sphinx
+            application
         """
         if self._app is None:
             msg = "not connected to a Sphinx application"
@@ -257,11 +265,9 @@ class AutodocBeforeProcessSignature(SphinxCallback, metaclass=ABCMeta):
         :param bound_method: indicates an object is bound method or not
         """
 
-    def __call__(
-        self, app: Sphinx, obj: object, bound_method: bool
-    ) -> tuple[str, str] | None:
+    def __call__(self, app: Sphinx, obj: object, bound_method: bool) -> None:
         try:
-            return self.process(app=app, obj=obj, bound_method=bound_method)
+            self.process(app=app, obj=obj, bound_method=bound_method)
         except Exception:
             # the traceback is logged along with the message
             log.exception("Sphinx callback %s failed", type(self).__name__)
@@ -416,7 +422,9 @@ class AutodocProcessBases(SphinxCallback, metaclass=ABCMeta):
         self, app: Sphinx, name: str, obj: object, options: object, bases: list[type]
     ) -> None:
         """
-        Decide whether a member should be included in the documentation.
+        Process the base classes of a class documented by autodoc.
+
+        Modify arg ``bases`` in place to change the base classes shown in the output.
 
         :param app: the Sphinx application object
         :param name: the fully qualified name of the object

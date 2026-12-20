@@ -97,3 +97,11 @@ def test_is_descendant() -> None:
     assert not taxonomy.is_descendant(
         parent=taxonomy["child1"], child=taxonomy["child1"]
     )
+
+
+def test_category_children_type() -> None:
+    """
+    Test that a subcategory of the wrong type raises an error naming arg ``children``.
+    """
+    with pytest.raises(TypeError, match=r"\barg children\b"):
+        TestCategory(name="root", children=["not a category"])  # type: ignore[list-item]

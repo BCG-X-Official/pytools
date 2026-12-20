@@ -41,7 +41,7 @@ being constructed, e.g.:
 .. code-block:: python
 
     x, y, z, f, g = Id.x, Id.y, Id.z, Id.f, Id.g
-    x + 3   # x is an Expression instance, hence 3 is converted to a Literal object
+    x + 3   # x is an Expression instance, hence 3 is converted to a Lit object
     3 + x   # this also works if only the second argument is an Expression object
     x == y
     f(3, 5, z)
@@ -79,7 +79,7 @@ expressions: ``a.eq(b)`` creates a new expression object, rather than comparing
 two expressions.
 
 Finally, :class:`.HasExpressionRepr` is a mix-in class that provides a simple way
-for any class to produce well-formatted :func:`.repr` string representations
+for any class to produce well-formatted :func:`repr` string representations
 by implementing method :meth:`~.HasExpressionRepr.to_expression` and generating
 an :class:`Expression` representation of themselves.
 

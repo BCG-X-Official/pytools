@@ -12,6 +12,8 @@ from pytools.api import (
     as_set,
     as_tuple,
     deprecated,
+    inheritdoc,
+    public_module_prefix,
     subsdoc,
     validate_element_types,
     validate_type,
@@ -222,3 +224,39 @@ def test_type_validation() -> None:
     ):
         # noinspection PyTypeChecker
         validate_type("3", expected_type=(int, float), optional=True, name="value")
+
+
+def test_public_module_prefix() -> None:
+    """
+    Test the examples in the docstring of ``public_module_prefix``.
+
+    Single-letter module names are valid identifiers and must be supported.
+    """
+    assert public_module_prefix("a.b._c.d._e") == "a.b"
+    assert public_module_prefix("a.b") == "a.b"
+    assert public_module_prefix("a") == "a"
+    assert public_module_prefix("pytools.api._api") == "pytools.api"
+    with pytest.raises(ValueError, match="cannot infer public module path"):
+        public_module_prefix("_a.b.c")
+
+
+def test_inheritdoc_requires_class() -> None:
+    """
+    Test that ``@inheritdoc`` rejects objects other than classes.
+    """
+    decorator = inheritdoc(match="See superclass.")
+    with pytest.raises(TypeError, match="can only decorate classes"):
+        decorator(lambda: None)  # type: ignore[type-var]
+
+
+def test_collection_conversion_docs() -> None:
+    """
+    Test the docstrings of the collection conversions derived from ``as_tuple``.
+
+    Arg ``element_type`` accepts a tuple of alternative types, not a list or a set, so
+    the substitution of "tuple" must not apply there.
+    """
+    for function in (as_list, as_set, as_collection):
+        assert "or a tuple of alternative types" in str(function.__doc__)
+    assert "Return the given values as a list" in str(as_list.__doc__)
+    assert "Return the given values as a set" in str(as_set.__doc__)

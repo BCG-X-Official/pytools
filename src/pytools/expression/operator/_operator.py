@@ -27,22 +27,24 @@ class Operator(metaclass=ABCMeta):
     Base class for operators used in expressions.
     """
 
-    #: the symbol representing this operator
+    #: The symbol representing this operator.
     symbol: str
 
     #: Minimal value for :attr:`.precedence` (lower than the precedence of any
     #: Python operator).
     MIN_PRECEDENCE: int = -1
 
-    #: Largest possible value of :attr:`.precedence` for default operators.
+    #: The precedence of atomic and bracketed expressions; higher than the
+    #: :attr:`.precedence` of any predefined operator.
     MAX_PRECEDENCE: int
 
     def __init__(self, symbol: str, precedence: int | None = None) -> None:
         """
         :param symbol: the symbol representing this operator
-        :param precedence: the precedence of this operator; defaults to Python's
-            standard precedence for symbols representing Python operators, and to
-            :attr:`MIN_PRECEDENCE` for all other operators
+        :param precedence: the precedence of this operator; if not specified, the
+            predefined operator constants (e.g., :attr:`.BinaryOperator.ADD`) use
+            Python's standard precedence, and all other operators use
+            :attr:`MIN_PRECEDENCE`
         """  # noqa: D205
         self.symbol = symbol
         self._precedence = precedence
@@ -121,6 +123,7 @@ class BinaryOperator(Operator):
     NONE: BinaryOperator  #: The empty operator.
 
     # defined in superclass, repeated here for Sphinx
+    #: The symbol representing this operator.
     symbol: str
 
     @property
@@ -148,7 +151,7 @@ class UnaryOperator(Operator):
     NOT: UnaryOperator  #: The ``not`` prefix operator.
     LAMBDA: UnaryOperator  #: The ``lambda`` prefix operator.
 
-    #: the symbol representing this operator
+    #: The symbol representing this operator.
     symbol: str
 
     @property

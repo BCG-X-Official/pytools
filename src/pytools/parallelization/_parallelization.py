@@ -48,14 +48,18 @@ class ParallelizableMixin:
     Mix-in class that supports parallelizing one or more operations using :mod:`joblib`.
     """
 
-    #: Number of jobs to use in parallel; if ``None``, use joblib default.
+    #: Number of jobs to use in parallel; ``-1`` uses all CPUs. If ``None``, use the
+    #: joblib default, i.e., 1 unless overridden by a joblib configuration context
+    #: such as :class:`joblib.parallel_config`.
     n_jobs: int | None
 
-    #: If ``True``, use threads in the parallel runs;
-    #: if ``False`` or ``None``, use multiprocessing.
+    #: If ``True``, require a shared-memory (thread-based) joblib backend;
+    #: if ``False`` or ``None``, use the joblib default backend (process-based
+    #: *loky* unless configured otherwise).
     shared_memory: bool | None
 
-    #: Number of batches to pre-dispatch; if ``None``, use joblib default.
+    #: Number of batches to pre-dispatch, or an expression such as ``"2*n_jobs"``;
+    #: if ``None``, use joblib default.
     pre_dispatch: str | int | None
 
     #: Verbosity level used in the parallel computation;
@@ -71,12 +75,15 @@ class ParallelizableMixin:
         verbose: int | None = None,
     ) -> None:
         """
-        :param n_jobs: number of jobs to use in parallel;
-            if ``None``, use joblib default (default: ``None``)
-        :param shared_memory: if ``True``, use threads in the parallel runs; if
-            ``False`` or ``None``, use multiprocessing (default: ``None``)
-        :param pre_dispatch: number of batches to pre-dispatch;
-            if ``None``, use joblib default (default: ``None``)
+        :param n_jobs: number of jobs to use in parallel; ``-1`` uses all CPUs;
+            if ``None``, use the joblib default, i.e., 1 unless overridden by a
+            joblib configuration context (default: ``None``)
+        :param shared_memory: if ``True``, require a shared-memory (thread-based)
+            joblib backend; if ``False`` or ``None``, use the joblib default backend
+            (process-based *loky* unless configured otherwise) (default: ``None``)
+        :param pre_dispatch: number of batches to pre-dispatch, or an expression
+            such as ``"2*n_jobs"``; if ``None``, use joblib default
+            (default: ``None``)
         :param verbose: verbosity level used in the parallel computation;
             if ``None``, use joblib default (default: ``None``)
         """  # noqa: D205
@@ -145,7 +152,7 @@ class JobQueue[T_Job_Result, T_Queue_Result](metaclass=ABCMeta):
     """
     A queue of jobs to be run in parallel, generating a collective result.
 
-    Supports :meth:`.len` to determine the number of jobs in this queue.
+    Supports :func:`len` to determine the number of jobs in this queue.
     """
 
     #: The lock used by class :class:`.JobRunner` to prevent parallel executions of the
@@ -196,15 +203,23 @@ class JobRunner(ParallelizableMixin):
     """
 
     # defined in superclass, repeated here for Sphinx
+
+    #: Number of jobs to use in parallel; ``-1`` uses all CPUs. If ``None``, use the
+    #: joblib default, i.e., 1 unless overridden by a joblib configuration context
+    #: such as :class:`joblib.parallel_config`.
     n_jobs: int | None
 
-    # defined in superclass, repeated here for Sphinx
+    #: If ``True``, require a shared-memory (thread-based) joblib backend;
+    #: if ``False`` or ``None``, use the joblib default backend (process-based
+    #: *loky* unless configured otherwise).
     shared_memory: bool | None
 
-    # defined in superclass, repeated here for Sphinx
+    #: Number of batches to pre-dispatch, or an expression such as ``"2*n_jobs"``;
+    #: if ``None``, use joblib default.
     pre_dispatch: str | int | None
 
-    # defined in superclass, repeated here for Sphinx
+    #: Verbosity level used in the parallel computation;
+    #: if ``None``, use joblib default.
     verbose: int | None
 
     @classmethod
@@ -246,6 +261,9 @@ class JobRunner(ParallelizableMixin):
         :param queue: the queue to run
         :return: the result of all jobs, aggregated using method
             :meth:`.JobQueue.aggregate`
+        :raises AssertionError: if the number of job results does not match the
+            length of the queue, indicating an incorrect implementation of method
+            ``__len__`` of the queue
         """
         with queue.lock:
             # notify the queue that we're about to run it
@@ -271,6 +289,9 @@ class JobRunner(ParallelizableMixin):
         :param queues: the queues to run in parallel
         :return: the result of all jobs in all queues, aggregated per queue using method
             :meth:`.JobQueue.aggregate`
+        :raises AssertionError: if the number of job results does not match the total
+            length of the queues, indicating an incorrect implementation of method
+            ``__len__`` of a queue
         """
         queues_seq: Sequence[JobQueue[T_Job_Result, T_Queue_Result]] = as_tuple(
             queues,
@@ -328,6 +349,9 @@ class SimpleQueue[T_Job_Result, T_Queue_Result](
     """
 
     # defined in superclass, repeated here for Sphinx
+
+    #: The lock used by class :class:`.JobRunner` to prevent parallel executions of the
+    #: same queue
     lock: LockType
 
     #: The jobs run by this queue.
@@ -357,6 +381,9 @@ class CompositeQueue[T_Job_Result](JobQueue[T_Job_Result, list[T_Job_Result]]):
     """
 
     # defined in superclass, repeated here for Sphinx
+
+    #: The lock used by class :class:`.JobRunner` to prevent parallel executions of the
+    #: same queue
     lock: LockType
 
     #: The queues run by this queue.

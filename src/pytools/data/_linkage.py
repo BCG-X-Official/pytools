@@ -5,8 +5,8 @@ Linkage Tree.
 
 :class:`LinkageTree` is the internal representation of dendrograms.
 
-:class:`LinkageNode` and :class:`LeafNode` are the building blocks of
-:class:`LinkageTree`. Both these classes inherit from :class:`BaseNode`.
+:class:`.LinkageNode` and :class:`.LeafNode` are the building blocks of
+:class:`LinkageTree`. Both these classes inherit from :class:`.Node`.
 """
 
 from __future__ import annotations
@@ -50,6 +50,10 @@ class LinkageTree(HasExpressionRepr):
     A traversable tree derived from a SciPy linkage matrix.
 
     Supports :func:`len`, numerical indexing, and node iteration.
+
+    Indexing and iteration access the nodes by their index, i.e., the leaf nodes
+    first, followed by the inner nodes; use :meth:`iter_nodes` to traverse the tree
+    depth-first.
     """
 
     __F_CHILD_LEFT = 0
@@ -62,9 +66,9 @@ class LinkageTree(HasExpressionRepr):
     #: `(<index of left child>,
     #: <index of right child>,
     #: <distance between children>,
-    #: <number of descendant nodes>)`,
-    #: where the descendant nodes include the nodes from the entire sub-tree,
-    #: from direct children down to leaf nodes.
+    #: <number of leaves in the cluster>)`,
+    #: where the cluster comprises all leaf nodes of the sub-tree formed by the new
+    #: node, i.e., the original observations it combines.
     scipy_linkage_matrix: LinkageMatrix
 
     #: The maximum possible distance in the linkage tree; this determines the height of
@@ -102,13 +106,17 @@ class LinkageTree(HasExpressionRepr):
             and `1.0`, and should add up to `1.0`
         :param max_distance: maximum theoretical distance value; this must be equal
             to, or greater than the maximum distance in arg `scipy_linkage_matrix`
-            (optional)
+            (optional; defaults to the maximum distance in the linkage matrix)
         :param distance_label: a label describing the type and/or unit of distances
             passed in arg `scipy_linkage_matrix` (optional)
         :param leaf_label: a label describing the type of names
             passed in arg `leaf_names` (optional)
         :param weight_label: a label describing the type and/or unit of weights
             passed in arg `leaf_weights` (optional)
+        :raises ValueError: if the number of leaf names or leaf weights does not match
+            the linkage matrix, if any leaf weight is outside the range from 0.0 to
+            1.0, or if arg ``max_distance`` is smaller than the maximum distance in the
+            linkage matrix
         """  # noqa: D205
         n_branches = len(scipy_linkage_matrix)
         n_leaves = n_branches + 1
@@ -123,7 +131,7 @@ class LinkageTree(HasExpressionRepr):
         leaf_names = [str(name) for name in leaf_names]
         leaf_weights = [float(weight) for weight in leaf_weights]
 
-        _validate_leaves(leaf_names, "leaf_labels")
+        _validate_leaves(leaf_names, "leaf_names")
         _validate_leaves(leaf_weights, "leaf_weights")
 
         if any(not (0.0 <= weight <= 1.0) for weight in leaf_weights):
@@ -179,6 +187,7 @@ class LinkageTree(HasExpressionRepr):
 
         :param node: the node for which to get the children
         :return: ``None`` if the node is a leaf, otherwise the pair of children
+        :raises ValueError: if the node is not a node in this linkage tree
         """
         node_index = node.index
         nodes = self._nodes
@@ -200,7 +209,7 @@ class LinkageTree(HasExpressionRepr):
     @property
     def n_leaves(self) -> int:
         """
-        The number of leave nodes in this linkage tree.
+        The number of leaf nodes in this linkage tree.
         """
         return len(self) - len(self.scipy_linkage_matrix)
 
@@ -209,7 +218,8 @@ class LinkageTree(HasExpressionRepr):
         Create a copy of this linkage tree with sorted branches.
 
         Switches the left and right nodes of branches such that the mean leaf weight of
-        any left node is always greater than the mean leaf weight in the right node.
+        any left node is always greater than or equal to the mean leaf weight of the
+        right node.
 
         :return: a copy of this linkage tree with sorting applied
         """
@@ -247,9 +257,12 @@ class LinkageTree(HasExpressionRepr):
         """
         Traverse this linkage tree depth-first and return all nodes.
 
-        :param inner: if ``True``, iterate inner nodes; if ``False``, iterate
-           leaf nodes only
-        :return: an iterator for all nodes
+        Traverses from left to right, and returns each inner node before its children
+        (pre-order).
+
+        :param inner: if ``True``, iterate inner nodes as well as leaf nodes; if
+           ``False``, iterate leaf nodes only
+        :return: an iterator for the nodes
         """
 
         def _iter(n: Node) -> Iterator[Node]:

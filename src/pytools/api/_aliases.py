@@ -46,7 +46,7 @@ _RE_PUBLIC_MODULE = re.compile(
     # start of match group for the public part of the module path
     r"("
     # first module component must not start with '_')
-    r"(?:[a-zA-Z]\w+)"
+    r"(?:[a-zA-Z]\w*)"
     # then as many path components as can be matched non-greedily …)
     r"(?:\.\w+)*?"
     # but when we hit the first private path component, we stop matching the
@@ -81,7 +81,7 @@ def public_module_prefix(module_name: str) -> str:
 
     :param module_name: the module name for which to get the public prefix
     :return: the public prefix
-    :raise ValueError: the public prefix is undefined
+    :raises ValueError: if the public prefix is undefined
     """
     match = _RE_PUBLIC_MODULE.fullmatch(module_name)
     if not match:
@@ -96,7 +96,7 @@ def is_type_alias_type(obj: object) -> TypeGuard[TypeAliasType]:
 
     Recognizes aliases declared with the ``type`` statement, and aliases created by
     calling :class:`typing.TypeAliasType` or, if installed,
-    :class:`typing_extensions.TypeAliasType`.
+    ``typing_extensions.TypeAliasType``.
     Specializations of generic aliases, such as ``Pair[int]``, are not type aliases
     themselves; their origin is.
 
@@ -146,8 +146,8 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
     declaration if defined, otherwise its attributes whose names do not start with an
     underscore) for which :func:`get_public_alias_name` returns a name within the
     module, i.e., type aliases declared with the ``type`` statement that are defined in
-    the
-    public module or one of its private submodules, and exported under their own name.
+    the public module or one of its private submodules, and exported under their own
+    name.
 
     :param public_module: the full name of the public module, e.g., ``pytools.repr``
     :return: the exported type aliases by name, in alphabetical order

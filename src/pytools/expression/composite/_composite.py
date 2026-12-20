@@ -92,7 +92,9 @@ class SetLiteral(CollectionLiteral):
     def __init__(self, *elements: Any) -> None:
         """
         :param elements: the set elements
-        """
+        :raises TypeError: if no elements are given (there is no literal for empty
+            sets; use ``Id(set)()`` instead)
+        """  # noqa: D205
         if not elements:
             msg = "set literals must have at least one element"
             raise TypeError(msg)
@@ -150,7 +152,7 @@ class UnaryOperation(SimplePrefixExpression, Operation, metaclass=ABCMeta):
     @property
     def operands_(self) -> tuple[Expression, ...]:
         """See superclass."""
-        return self.subexpressions_
+        return (self.body_,)
 
     @property
     def precedence_(self) -> int:
@@ -161,17 +163,23 @@ class UnaryOperation(SimplePrefixExpression, Operation, metaclass=ABCMeta):
 @inheritdoc(match="See superclass.")
 class BinaryOperation(InfixExpression, Operation):
     """
-    A operation with two or more operands.
+    An operation with two or more operands.
+
+    If the first operand is a binary operation with the same operator, its operands
+    are merged into the operands of this operation, e.g., ``(a + b) + c`` has three
+    operands ``a``, ``b``, and ``c``.
     """
 
     def __init__(self, operator: BinaryOperator, *operands: Any) -> None:
         """
         :param operator: the binary operator applied by this operation
         :param operands: the operands applied to the binary operator
+        :raises TypeError: if the operator is not a :class:`.BinaryOperator`
+        :raises ValueError: if fewer than two operands are given
         """  # noqa: D205
         super().__init__()
         if not isinstance(operator, BinaryOperator):
-            msg = f"arg operator={operator} must be an BinaryOperator"
+            msg = f"arg operator={operator} must be a BinaryOperator"
             raise TypeError(msg)
 
         # a binary operation needs at least two operands
@@ -296,7 +304,7 @@ class Index(Invocation):
     @property
     def collection_(self) -> Expression:
         """
-        The collection to be indexed; same as :attr:`prefix_`.
+        The collection to be indexed; same as :attr:`.PrefixExpression.prefix_`.
         """
         return self.prefix_
 
@@ -349,11 +357,12 @@ class Attr(BinaryOperation):
         """
         :param obj: the object whose attribute is referenced
         :param attribute: the name of the attribute being referenced
+        :raises TypeError: if the attribute is neither a string nor an :class:`.Id`
         """  # noqa: D205
         if isinstance(attribute, str):
             attribute = Id(attribute)
         elif not isinstance(attribute, cast("type", Id)):
-            msg = "arg attribute must be a string or an Identifier"
+            msg = "arg attribute must be a string or an Id"
             raise TypeError(msg)
 
         if isinstance(obj, Attr):

@@ -12,7 +12,7 @@ import numpy.typing as npt
 import pandas as pd
 import pytest
 
-from pytools.text import camel_case_to_snake_case, format_table
+from pytools.text import CharacterMatrix, camel_case_to_snake_case, format_table
 
 log = logging.getLogger(__name__)
 
@@ -166,3 +166,13 @@ def test_format_table_validation() -> None:
         format_table(["A", "B"], [[1, 2]], alignment=["<"])
     with pytest.raises(ValueError, match="alignment options <, \\^, >"):
         format_table(["A", "B"], [[1, 2]], alignment=["<", "x"])
+
+
+def test_character_matrix_invalid_size() -> None:
+    """
+    Test that the size errors of ``CharacterMatrix`` name the actual arguments.
+    """
+    with pytest.raises(ValueError, match="arg n_columns must be positive"):
+        CharacterMatrix(n_rows=1, n_columns=0)
+    with pytest.raises(ValueError, match="arg n_rows must be positive"):
+        CharacterMatrix(n_rows=0, n_columns=1)

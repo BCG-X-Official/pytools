@@ -44,23 +44,27 @@ class DocValidator:
     """
     Validates docstrings and type hints in all Python sources in a given directory tree.
 
-    By default, only validates public classes, methods, and functions, and
-    class initializers (``__init__``).
-    Protected classes, methods, and functions are only validated if their name
-    is provided in parameter ``validate_protected``.
+    Validates the docstrings of public modules, and the docstrings and type hints of
+    public classes, methods, and functions defined in or imported into these modules,
+    and of class initializers (``__init__``).
+    Private modules, and module-level definitions whose names start with an underscore,
+    are not validated. Protected methods (and nested classes) are only validated if
+    their name is provided in parameter ``validate_protected``.
     """
 
     #: The root directory of all Python files to be validated.
     root_dir: str
 
-    #: Names of protected functions and methods to be validated.
+    #: Names of protected methods to be validated.
     validate_protected: tuple[str, ...]
 
-    #: Names of modules for which parameter documentation and type hints should not be
-    #: validated.
+    #: Regular expression matched against the full names of classes and functions;
+    #: matching classes and functions, including all members of matching classes, are
+    #: excluded from validation.
     exclude_from_parameter_validation: Pattern[str] | None
 
-    #: A dictionary mapping definitions to lists of errors identified during validation.
+    #: A dictionary mapping the full names of definitions to lists of errors identified
+    #: during validation.
     validation_errors: dict[str, list[str]]
 
     #: The documentation tests to run on each definition during validation.
@@ -87,13 +91,15 @@ class DocValidator:
     ) -> None:
         """
         :param root_dir: the root directory of all Python files to be validated
-        :param validate_protected: names of protected functions and methods to be
-            validated (default: ``%VALIDATE_PROTECTED%``)
-        :param exclude_from_parameter_validation: do not validate parameter
-            documentation and type hints for classes, methods or functions whose full
-            name (including the module prefix) matches the given regular expression
+        :param validate_protected: names of protected methods to be validated
+            (default: ``%VALIDATE_PROTECTED%``)
+        :param exclude_from_parameter_validation: do not validate classes, methods or
+            functions whose full name (including the module prefix) matches the given
+            regular expression; members of matching classes are not validated either
         :param additional_tests: additional documentation tests to run on each API
             element
+        :raises ValueError: if any name in arg ``validate_protected`` does not start
+            with an underscore
         """  # noqa: D205
         self.root_dir = root_dir
         self.validate_protected = as_tuple(
@@ -128,8 +134,11 @@ class DocValidator:
         """
         Validate documentation, including docstrings and type annotations.
 
+        Validation errors are logged, and stored in :attr:`validation_errors`.
+
         :return: ``True`` if the validation was successful; ``False`` if the validation
             failed
+        :raises ValueError: if no Python modules are found in the root directory
         """
         modules = self._load_modules()
 
