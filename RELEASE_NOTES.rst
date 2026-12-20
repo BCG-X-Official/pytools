@@ -56,9 +56,10 @@ now Python |nbsp| 3.12.
   |nbsp| 1.26, :mod:`pandas` |nbsp| 2.1 and :mod:`scipy` |nbsp| 1.11
 - BUILD: *pytools* no longer depends on :mod:`typing_extensions`; it uses
   :func:`typing.override` and the ``type`` statement of Python |nbsp| 3.12 instead.
-  If :mod:`typing_extensions` is installed, :func:`.is_type_alias_type` and the other
-  functions that look up type aliases still recognise aliases created with
-  :class:`typing_extensions.TypeAliasType`
+  Aliases created with :class:`typing_extensions.TypeAliasType` are no longer
+  recognised as type aliases by :func:`.is_type_alias_type` and the other functions
+  that look up type aliases, even if :mod:`typing_extensions` is installed; declare
+  type aliases with the ``type`` statement instead
 - API: the generic classes and functions of *pytools* are now declared with type
   parameter lists (:pep:`695`), e.g., ``class Matrix[T_Number: np.number[Any]]``,
   instead of module-level :class:`~typing.TypeVar` objects and

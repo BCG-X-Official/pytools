@@ -27,17 +27,6 @@ __all__ = [
 # Constants
 #
 
-# the classes of type aliases declared with the ``type`` statement or with
-# ``TypeAliasType``; pytools does not depend on :mod:`typing_extensions`, but if it is
-# installed, aliases created with its own implementation are recognized as well
-_TYPE_ALIAS_TYPES: tuple[type, ...]
-try:
-    import typing_extensions
-except ImportError:  # pragma: no cover
-    _TYPE_ALIAS_TYPES = (TypeAliasType,)
-else:
-    _TYPE_ALIAS_TYPES = tuple({TypeAliasType, typing_extensions.TypeAliasType})
-
 
 # regular expression to extract the public prefix of a private module
 # this is the module path up to the first submodule with a leading underscore
@@ -95,15 +84,15 @@ def is_type_alias_type(obj: object) -> TypeGuard[TypeAliasType]:
     Check whether an object is a type alias declared with the ``type`` statement.
 
     Recognizes aliases declared with the ``type`` statement, and aliases created by
-    calling :class:`typing.TypeAliasType` or, if installed,
-    :class:`typing_extensions.TypeAliasType`.
+    calling :class:`typing.TypeAliasType`; aliases created with third-party
+    implementations of ``TypeAliasType`` are not recognized.
     Specializations of generic aliases, such as ``Pair[int]``, are not type aliases
     themselves; their origin is.
 
     :param obj: the object to check
     :return: ``True`` if the object is a type alias; ``False`` otherwise
     """
-    return isinstance(obj, _TYPE_ALIAS_TYPES)
+    return isinstance(obj, TypeAliasType)
 
 
 def get_public_alias_name(alias: object) -> str | None:

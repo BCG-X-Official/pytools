@@ -24,21 +24,11 @@ __all__ = [
 # Constants
 #
 
-# the classes of type parameters, which are not considered declarations;
-# typing_extensions, if installed, may provide its own implementations
-_TYPE_PARAMETER_MODULES: list[ModuleType] = [typing]
-try:
-    import typing_extensions
-except ImportError:  # pragma: no cover
-    pass
-else:
-    _TYPE_PARAMETER_MODULES.append(typing_extensions)
-_TYPE_PARAMETER_TYPES: tuple[type, ...] = tuple(
-    {
-        getattr(module, name)
-        for module in _TYPE_PARAMETER_MODULES
-        for name in ("TypeVar", "ParamSpec", "TypeVarTuple")
-    }
+# the classes of type parameters, which are not considered declarations
+_TYPE_PARAMETER_TYPES: tuple[type, ...] = (
+    typing.TypeVar,
+    typing.ParamSpec,
+    typing.TypeVarTuple,
 )
 
 

@@ -436,16 +436,22 @@ def test_type_alias_type_call() -> None:
     assert is_type_alias_type(Alias)
 
 
-def test_typing_extensions_type_alias_type() -> None:
+def test_other_type_alias_type() -> None:
     """
-    Test that aliases created with ``typing_extensions.TypeAliasType`` are recognised.
+    Test that only instances of ``typing.TypeAliasType`` are recognised as type aliases.
 
-    :mod:`typing_extensions` is not a dependency of pytools, but other projects may
-    still use it to declare type aliases.
+    Aliases created with third-party implementations of ``TypeAliasType`` are not;
+    this is represented by a stand-in class.
     """
-    typing_extensions = pytest.importorskip("typing_extensions")
-    Alias = typing_extensions.TypeAliasType("Alias", int)  # noqa: N806
-    assert is_type_alias_type(Alias)
+
+    class TypeAliasType:
+        # stand-in for another implementation of TypeAliasType
+        def __init__(self, name: str, value: object) -> None:
+            self.__name__ = name
+            self.__value__ = value
+            self.__module__ = __name__
+
+    assert not is_type_alias_type(TypeAliasType("Alias", int))
 
 
 def test_alias_substitution() -> None:
