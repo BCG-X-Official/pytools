@@ -1,5 +1,19 @@
-$(document).ready(function() {
-    $('a.reference.external').attr('target', '_blank');
+// Customisations of the documentation pages, in plain JavaScript: Sphinx no longer
+// loads jQuery since Sphinx 6.
+
+// containers for the version selector: "#navbar-end" in pydata-sphinx-theme < 0.13,
+// ".navbar-header-items__end" (header) and ".sidebar-header-items__end" (sidebar on
+// narrow screens) in later versions
+const VERSION_SELECTOR_CONTAINERS = [
+    "#navbar-end",
+    ".navbar-header-items__end",
+    ".sidebar-header-items__end",
+].join(", ");
+
+document.addEventListener("DOMContentLoaded", function() {
+    document.querySelectorAll("a.reference.external").forEach(function(link) {
+        link.setAttribute("target", "_blank");
+    });
     DOCUMENTATION_OPTIONS.VERSION = DOCS_VERSIONS.current;
     buildVersionSelector();
 });
@@ -7,25 +21,29 @@ $(document).ready(function() {
 
 const buildVersionSelector = function() {
 
-    const versionDropdown = $('<div class="navbar-end-item"><select/></div>');
-    const versionSelector = versionDropdown.children()
+    const activeDocsVersion = getActiveDocsVersion();
 
-    versionSelector.change(function() {
-        navigateToDocsVersion($(this).val());
+    document.querySelectorAll(VERSION_SELECTOR_CONTAINERS).forEach(function(container) {
+        const versionDropdown = document.createElement("div");
+        versionDropdown.className = "navbar-end-item navbar-item";
+
+        const versionSelector = document.createElement("select");
+        versionSelector.setAttribute("aria-label", "Documentation version");
+        versionSelector.addEventListener("change", function() {
+            navigateToDocsVersion(versionSelector.value);
+        });
+
+        DOCS_VERSIONS.all.forEach(function(docsVersion) {
+            const option = document.createElement("option");
+            option.textContent = "Version: " + docsVersion;
+            option.value = docsVersion;
+            option.selected = docsVersion.startsWith(activeDocsVersion);
+            versionSelector.appendChild(option);
+        });
+
+        versionDropdown.appendChild(versionSelector);
+        container.appendChild(versionDropdown);
     });
-
-    const activeDocsVersion = getActiveDocsVersion()
-
-    DOCS_VERSIONS.all.forEach(function(docsVersion) {
-        versionSelector
-            .append($('<option/>')
-                .html("Version: " + docsVersion)
-                .attr("value", docsVersion)
-                .attr("selected", docsVersion.startsWith(activeDocsVersion))
-            );
-    });
-
-    $("#navbar-end").append(versionDropdown);
 }
 
 const getActiveDocsVersion = function() {
@@ -38,7 +56,7 @@ const getActiveDocsVersion = function() {
         if (matches && matches.length > 1) {
             // convert back from URL to real version string
             return matches[1].split("-").join(".");
-        } else{
+        } else {
             return DOCS_VERSIONS.current;
         }
     }
@@ -49,9 +67,12 @@ const navigateToDocsVersion = function(targetVersion) {
     const subUrl = "docs-version/" + targetVersion.split(".").slice(0, 2).join("-") + "/index.html";
 
     if (currentLocation.indexOf("docs-version/") > 0) {
-        const startIndex = currentLocation.indexOf("docs-version/")
-        window.location = currentLocation.substring(0, startIndex) + subUrl
+        const startIndex = currentLocation.indexOf("docs-version/");
+        window.location = currentLocation.substring(0, startIndex) + subUrl;
     } else {
-        window.location = subUrl
+        // relative path from the current page to the documentation root, which
+        // Sphinx >= 7.2 stores in the "data-content_root" attribute of <html>
+        const contentRoot = document.documentElement.dataset.content_root || "";
+        window.location = contentRoot + subUrl;
     }
 }
