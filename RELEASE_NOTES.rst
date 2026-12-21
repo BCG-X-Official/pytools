@@ -8,8 +8,23 @@ Release Notes
 *pytools* 3.1
 -------------
 
-*pytools* 3.1 drops support for Python 3.10 and 3.11; the minimum supported version is
-now Python |nbsp| 3.12.
+*pytools* 3.1 requires Python |nbsp| 3.12 or later and drops support for
+Python |nbsp| 3.10 and 3.11. It uses the type system of current Python versions:
+generic classes and functions are declared with type parameter lists (:pep:`695`),
+and exported type aliases are declared with the ``type`` statement, so that they can
+be specialised and are documented under their own names. *pytools* no longer depends
+on ``typing_extensions`` or ``typing_inspect``.
+
+Some API changes break existing calls: boolean flags, and all parameters of
+:func:`.sim_data` except ``n``, are now keyword-only; several functions raise a
+:class:`TypeError` instead of a :class:`ValueError` for arguments of the wrong type;
+and class ``AllTracker`` is removed in favour of the extended
+:func:`.validate__all__declarations`. The Sphinx extensions in :mod:`pytools.sphinx`,
+which *sklearndf* and *facet* also use, now resolve all annotations, and the
+documentation build fails on any cross-reference that does not resolve.
+
+*pytools* is now released on PyPI only, no longer as a conda package, and is built
+with `uv <https://docs.astral.sh/uv/>`__ and GitHub Actions.
 
 *pytools* 3.1.0
 ~~~~~~~~~~~~~~~
@@ -38,6 +53,13 @@ now Python |nbsp| 3.12.
 - BUILD: add ``scripts/check_version.py`` and a unit test, which verify that
   ``__version__`` in ``src/pytools/__init__.py`` matches the version in
   ``pyproject.toml``, the built distributions and the name of the release tag
+- BUILD: the version selector of the documentation, which is shared with *sklearndf*
+  and *facet*, works again with current releases of Sphinx and of
+  *pydata-sphinx-theme*: the script that adds it no longer requires jQuery, which
+  Sphinx no longer loads, and also finds the header of *pydata-sphinx-theme*
+  |nbsp| 0.13 and later. External links open in a new tab again. From a page below
+  the documentation root, the selector now opens the selected version's start page
+  instead of a path relative to the current page
 - BUILD: releases are now made by pushing a tag named after the version (e.g.,
   ``3.1.0``) on the ``3.1.x`` branch, which only repository admins can create. This
   replaces the ``dev/<version>`` and ``release/<version>`` branches, the merge into
