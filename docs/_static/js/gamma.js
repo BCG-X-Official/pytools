@@ -30,7 +30,9 @@ const buildVersionSelector = function() {
         const versionSelector = document.createElement("select");
         versionSelector.setAttribute("aria-label", "Documentation version");
         versionSelector.addEventListener("change", function() {
-            navigateToDocsVersion(versionSelector.value);
+            // look up the version in DOCS_VERSIONS by its index, rather than
+            // navigating to a URL built from the text of the DOM
+            navigateToDocsVersion(DOCS_VERSIONS.all[versionSelector.selectedIndex]);
         });
 
         DOCS_VERSIONS.all.forEach(function(docsVersion) {
@@ -63,8 +65,13 @@ const getActiveDocsVersion = function() {
 }
 
 const navigateToDocsVersion = function(targetVersion) {
+    // only navigate to versions of the form <major>.<minor>[...]
+    const versionMatch = /^(\d+)\.(\d+)/.exec(targetVersion || "");
+    if (!versionMatch) {
+        return;
+    }
     const currentLocation = window.location + "";
-    const subUrl = "docs-version/" + targetVersion.split(".").slice(0, 2).join("-") + "/index.html";
+    const subUrl = "docs-version/" + versionMatch[1] + "-" + versionMatch[2] + "/index.html";
 
     if (currentLocation.indexOf("docs-version/") > 0) {
         const startIndex = currentLocation.indexOf("docs-version/");
@@ -72,7 +79,9 @@ const navigateToDocsVersion = function(targetVersion) {
     } else {
         // relative path from the current page to the documentation root, which
         // Sphinx >= 7.2 stores in the "data-content_root" attribute of <html>
+        // (only accepted if it is a plain relative path such as "./" or "../../")
         const contentRoot = document.documentElement.dataset.content_root || "";
-        window.location = contentRoot + subUrl;
+        const relativeRoot = /^(\.\/|(\.\.\/)+)?$/.test(contentRoot) ? contentRoot : "";
+        window.location = relativeRoot + subUrl;
     }
 }
