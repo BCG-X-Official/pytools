@@ -431,8 +431,26 @@ with `uv <https://docs.astral.sh/uv/>`__ and GitHub Actions.
 *pytools* 3.0
 -------------
 
-*pytools* 3.0 adds support for language features introduced up to and including
-Python 3.10, and drops support for Python versions.
+*pytools* 3.0 requires Python |nbsp| 3.10 or later and drops support for
+Python |nbsp| 3.7 to 3.9. It adds new modules for asynchronous programming
+(:mod:`pytools.asyncio`), for inspecting generic types at runtime
+(:mod:`pytools.typing`), for dictionary representations of objects
+(:mod:`pytools.repr`), for text templates (:mod:`pytools.text`), for downloading files
+(:mod:`pytools.http`) and for hierarchical taxonomies (:mod:`pytools.data.taxonomy`),
+as well as new utilities in :mod:`pytools.api`, :mod:`pytools.expression`,
+:mod:`pytools.sphinx` and :mod:`pytools.viz`. Later 3.0 releases add support for
+:mod:`numpy` |nbsp| 2 and for Python versions up to 3.14.
+
+*pytools* 3.0.5
+~~~~~~~~~~~~~~~
+
+- BUILD: the version selector of the documentation, which is shared with *sklearndf*
+  and *facet*, works again with current releases of Sphinx and of
+  *pydata-sphinx-theme*: the script that adds it no longer requires jQuery, which
+  Sphinx no longer loads, and also finds the header of *pydata-sphinx-theme*
+  |nbsp| 0.13 and later. External links open in a new tab again. From a page below
+  the documentation root, the selector now opens the selected version's start page
+  instead of a path relative to the current page
 
 *pytools* 3.0.4
 ~~~~~~~~~~~~~~~
