@@ -12,6 +12,7 @@ import sys
 import typing
 import zipfile
 from pathlib import Path
+from types import ModuleType
 from typing import Any, TypeVar, cast, get_args, get_origin, get_type_hints
 
 import pytest
@@ -480,3 +481,29 @@ def test_alias_substitution() -> None:
     (_, value) = get_args(substitute(dict[str, JsonLike]))
     assert value is JsonLike
     assert substitute(Pair[int]) == Pair[int]
+
+
+def _raise_import_error(name: str) -> object:
+    # module-level __getattr__ of a fake 3rd party module that raises an ImportError
+    # for every name it does not define, including __all__, like scikit-learn does
+    # for experimental estimators that must be enabled first
+    msg = f"{name} must be enabled first"
+    raise ImportError(msg)
+
+
+def test_alias_in_module_raising_on_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Test that names a 3rd party module raises an ImportError for are not exported.
+    """
+    namespace: dict[str, Any] = {"__name__": "fakealias._impl"}
+    exec("type Fake = int\ntype Missing = str", namespace)  # noqa: S102
+    fake, missing = namespace["Fake"], namespace["Missing"]
+
+    module = ModuleType("fakealias")
+    module.__getattr__ = _raise_import_error  # type: ignore[method-assign]
+    module.Fake = fake  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+
+    assert get_public_alias_name(fake) == "fakealias.Fake"
+    assert get_public_alias_name(missing) is None
+    assert get_public_aliases("fakealias") == {"Fake": fake}

@@ -8,7 +8,7 @@ import logging
 import re
 from importlib import import_module
 from types import ModuleType
-from typing import TYPE_CHECKING, TypeAliasType, TypeGuard
+from typing import TYPE_CHECKING, TypeAliasType, TypeGuard, cast
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -122,7 +122,7 @@ def get_public_alias_name(alias: object) -> str | None:
     except (ValueError, ImportError):
         return None
 
-    if not _is_exported(module, name) or getattr(module, name, None) is not alias:
+    if not _is_exported(module, name) or _lookup_attribute(module, name) is not alias:
         return None
     return f"{public_module}.{name}"
 
@@ -149,7 +149,7 @@ def get_public_aliases(public_module: str) -> dict[str, object]:
 
     aliases: dict[str, object] = {}
     for name in sorted(filter(lambda name: _is_exported(module, name), vars(module))):
-        obj = getattr(module, name, None)
+        obj = _lookup_attribute(module, name)
         if get_public_alias_name(obj) == f"{public_module}.{name}":
             aliases[name] = obj
     return aliases
@@ -165,5 +165,22 @@ def _is_exported(module: ModuleType, name: str) -> bool:
     # listed in the module's __all__ declaration if the module has one, even if empty
     if name.startswith("_"):
         return False
-    all_: Iterable[str] | None = getattr(module, "__all__", None)
+    all_ = cast("Iterable[str] | None", _lookup_attribute(module, "__all__"))
     return all_ is None or name in all_
+
+
+def _lookup_attribute(obj: object, name: str) -> object | None:
+    # Get the attribute with the given name of an object, usually a module; None if
+    # the attribute cannot be looked up.
+    # Unlike getattr with a default, this also catches exceptions other than
+    # AttributeError: the module-level __getattr__ of a 3rd party package may raise
+    # any exception for a name it does not provide, e.g., scikit-learn raises an
+    # ImportError for experimental estimators such as sklearn.impute.IterativeImputer
+    # until they are enabled, and lazy loaders may fail to import a submodule. For a
+    # lookup of a name that a module may or may not export, any such failure means
+    # that the module does not export the name.
+    try:
+        value: object = getattr(obj, name)
+    except Exception:  # noqa: BLE001 - any failed lookup means "no such attribute"
+        return None
+    return value

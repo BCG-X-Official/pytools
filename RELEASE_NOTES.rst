@@ -150,6 +150,12 @@ with `uv <https://docs.astral.sh/uv/>`__ and GitHub Actions.
   ``TYPE_CHECKING`` blocks are deliberately not executed
 - FIX: :class:`.AddInheritance` escapes ``*`` in the base class lists, so that
   variadic type parameters (``*Ts``, ``**P``) no longer raise docutils warnings
+- FIX: the Sphinx extensions, :func:`.get_public_alias_name` and
+  :func:`.get_public_aliases` no longer fail when a name cannot be looked up in a 3rd
+  party module, e.g., an experimental *scikit-learn* estimator such as
+  ``sklearn.impute.IterativeImputer``, for which the module raises an
+  :class:`ImportError` until it is enabled. Any error raised by the lookup now means
+  that the module does not export the name, as an :class:`AttributeError` did before
 - FIX: :class:`.ResolveTypeVariables` now also updates the signature that Sphinx stores
   in ``__signature__`` when it preserves default values, which
   *sphinx-autodoc-typehints* reads instead of the annotations of the function.

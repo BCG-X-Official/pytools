@@ -43,6 +43,7 @@ from pytools.api import (
     is_type_alias_type,
     public_module_prefix,
 )
+from pytools.api._aliases import _lookup_attribute
 from pytools.meta import SingletonABCMeta
 from pytools.sphinx import (
     AutodocBeforeProcessSignature,
@@ -691,7 +692,7 @@ def _resolve_qualified_name(name: str) -> object | None:
         except ImportError:
             continue
         for attribute in parts[n_module_parts:]:
-            obj = getattr(obj, attribute, None)
+            obj = _lookup_attribute(obj, attribute)
             if obj is None:
                 return None
         return obj
@@ -821,8 +822,10 @@ def _public_module_name(obj: object) -> str:
     name = _class_name(target).partition(".")[0]
 
     def _exports(module_name: str) -> bool:
+        # a module does not export the name if the lookup fails for any reason, e.g.,
+        # with an ImportError for an experimental scikit-learn estimator
         module = sys.modules.get(module_name)
-        return module is not None and getattr(module, name, None) is target
+        return module is not None and _lookup_attribute(module, name) is target
 
     if _exports(prefix):
         return prefix
@@ -1726,7 +1729,7 @@ def _defining_class(method: object) -> type | None:
 
     defining_class: type | None = None
     for name in qualname.split(".")[:-1]:
-        container = getattr(container, name, None)
+        container = _lookup_attribute(container, name)
         if not isinstance(container, type):
             return None
         defining_class = container

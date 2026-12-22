@@ -34,11 +34,13 @@ from pytools.sphinx.util import (
 )
 from pytools.sphinx.util._util import (
     _copy_generic_type_with_arguments,
+    _defining_class,
     _format_alias_definition,
     _format_type_parameters,
     _generic_class_origin,
     _get_generic_bases,
     _is_filtered_inherited_member,
+    _resolve_qualified_name,
     _substitute_generic_type_arguments,
 )
 from pytools.typing._introspection import _class_type_parameters
@@ -1773,3 +1775,75 @@ def test_is_filtered_inherited_member_unresolvable_annotations() -> None:
     assert not _is_filtered_inherited_member(
         "value", parent=_Child, inherited_members={"object"}
     )
+
+
+#
+# 3rd party modules whose attributes cannot all be looked up
+#
+
+
+class _Experimental:
+    """
+    Class of a fake 3rd party package, exported by one of two public modules.
+    """
+
+    def method(self) -> None:
+        """
+        Do nothing; a method to find the defining class of.
+        """
+
+
+def _raise_import_error(name: str) -> object:
+    # module-level __getattr__ of a fake 3rd party module: like scikit-learn for
+    # experimental estimators that must be enabled first, it raises an ImportError
+    # rather than an AttributeError for names it knows but does not provide yet
+    if name.startswith("__"):
+        raise AttributeError(name)
+    msg = f"{name} is experimental and must be enabled first"
+    raise ImportError(msg)
+
+
+@pytest.fixture
+def _fake_3rd_party_package(monkeypatch: pytest.MonkeyPatch) -> None:
+    # fake package "fakepkg" with the private module defining _Experimental, a
+    # public module "fakepkg.experimental" whose __getattr__ raises an ImportError for
+    # the class, and a public module "fakepkg.stable" that exports it
+    package = ModuleType("fakepkg")
+    package.__getattr__ = _raise_import_error  # type: ignore[method-assign]
+    experimental = ModuleType("fakepkg.experimental")
+    experimental.__getattr__ = _raise_import_error  # type: ignore[method-assign]
+    stable = ModuleType("fakepkg.stable")
+    stable._Experimental = _Experimental  # type: ignore[attr-defined]  # noqa: SLF001
+    for module in (package, experimental, stable, ModuleType("fakepkg._impl")):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(_Experimental, "__module__", "fakepkg._impl")
+
+
+@pytest.mark.usefixtures("_fake_3rd_party_package")
+def test_unresolvable_3rd_party_module_members(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Test that members of 3rd party modules that raise on lookup are skipped.
+
+    E.g., scikit-learn raises an ImportError for experimental estimators such as
+    ``sklearn.impute.IterativeImputer`` until they are enabled.
+    """
+    # the module that raises an ImportError does not export the class, so the class
+    # is referenced in the module that does
+    assert (
+        _class_name_with_generics(_Experimental)
+        == ":class:`~fakepkg.stable._Experimental`"
+    )
+
+    # if no public module exports the class, it is referenced in the public prefix
+    monkeypatch.delitem(sys.modules, "fakepkg.stable")
+    assert _class_name_with_generics(_Experimental) == ":class:`~fakepkg._Experimental`"
+
+    # names that raise on lookup cannot be resolved
+    assert _resolve_qualified_name("fakepkg.experimental._Experimental") is None
+    assert _resolve_qualified_name("fakepkg.experimental._Experimental.x") is None
+
+    # the defining class of a method cannot be found in a module that raises
+    monkeypatch.setattr(_Experimental.method, "__module__", "fakepkg.experimental")
+    assert _defining_class(_Experimental.method) is None
